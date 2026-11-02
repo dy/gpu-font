@@ -55,7 +55,7 @@ A catalog is a JSON file of reference vectors, bound to the exact model that mad
 
 - **Google Fonts**: every family except color, emoji and letterless ones, from Chromium renders of each face.
 - **Other free sources** (Fontsource, Fontshare, Uncut, Velvetyne and more; each under its own licence): `node scripts/catalog-files.mjs` indexes the font files pinned in `bench/open-fonts.json`, in Chromium, with the same builder My fonts uses. A variable file is indexed as its named instances, static files `node scripts/python.mjs scripts/instances.py` writes to `.data/fonts-open/instances/` with the manifest `instances.json` (run it first, after the inventory changes); the previews draw the same files. Only names, links and vectors are committed; the fonts stay in `.data/`.
-- Sources without verified permission ship only by a decision recorded in `bench/foundries.json` (DaFont, Adobe Fonts, and Pangram Pangram, which gave its permission to train on its library); MyFonts stays local. WhatFontIs, whose terms say nothing on collection, ships from its own renders (`.data/previews/whatfontis-archives`). `catalogs.html` shows each source's terms.
+- Sources without verified permission ship only by a decision recorded in `bench/foundries.json` (DaFont, Adobe Fonts, which has since said by email it has no issues with the approach, and Pangram Pangram, which gave its permission to train on its library); MyFonts stays local. WhatFontIs, whose terms say nothing on collection, ships from its own renders (`.data/previews/whatfontis-archives`). `catalogs.html` shows each source's terms.
 
 A new shipped catalog also needs its entry in `catalogs` (`src/match.mjs`) and its id in `src/match.d.ts`; the tests fail until both list it.
 
