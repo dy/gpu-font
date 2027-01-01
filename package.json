@@ -25,6 +25,7 @@
     "src/reader.mjs",
     "src/references.mjs",
     "src/sametext.mjs",
+    "src/surface.mjs",
     "models/encoder/encoder.json",
     "models/reader/reader.json",
     "models/encoder/google-fonts.json",

@@ -369,7 +369,7 @@ try {
   assert.ok((await page.locator('#results .font-twins').allTextContents()).every(t => t.startsWith('≈ ')), 'Twins read as ≈')
   // A typed text reaches subset rows as they come near: one in view takes it, the last waits until scrolled to.
   await page.locator('#results .result').nth(8).scrollIntoViewIfNeeded(); await page.locator('#preview-text').fill('Hamburg')
-  await page.waitForFunction(() => document.querySelectorAll('#results .result-preview')[7].value === 'Hamburg')
+  await page.waitForFunction(() => document.querySelectorAll('#results .result-preview')[7].value === 'Hamburg' && !document.querySelector('#results').hasAttribute('aria-busy'))
   // The typed text re-ranks the list and the rows are drawn anew, each hidden until its face loads: a far row never shows the typed text before it comes near.
   assert.ok(await page.locator('#results .result').nth(listed.length - 1).locator('.result-preview').evaluate(i => i.style.visibility === 'hidden' || i.value !== 'Hamburg'), 'A far subset row shows its name, or the read words, until it comes near')
   await page.locator('#results .result').last().scrollIntoViewIfNeeded()

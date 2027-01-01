@@ -1,10 +1,11 @@
 import { prepare } from './prepare.mjs'
+import { surface } from './surface.mjs'
 
-// How a crop reaches the preparation: cut into its lines when it holds several, each line read as it stands and, unless it
-// is already two-tone, with its ink found by colour, not by brightness alone, and drawn black on white with soft edges,
-// and a line set steeply on a slant read turned level as well. A photographed or designed crop then reaches the model as the clean renders it learned
-// from: coloured letters on a coloured wall, a grey wall under uneven light, a texture behind the letters (bench/photos.md,
-// Cleaning).
+// How a crop reaches the preparation: what lies round the surface its text stands on painted out (surface.mjs), the crop cut
+// into its lines when it holds several, each line read as it stands and, unless it is already two-tone, with its ink found by
+// colour, not by brightness alone, and drawn black on white with soft edges, and a line set steeply on a slant read turned
+// level as well. A photographed or designed crop then reaches the model as the clean renders it learned from: coloured letters
+// on a coloured wall, a grey wall under uneven light, a texture behind the letters (bench/photos.md, Reading a crop).
 
 // Ink axis: two means in RGB, seeded with the border's median colour (the background) and the pixel farthest from it,
 // so coloured letters on a coloured wall separate by hue, not only by brightness; a pixel's ink is its position between
@@ -200,7 +201,8 @@ export function cut(image, { x, y, width, height }) {
 // number. A caller prepares each image and ranks them together (matchReadings): a line's readings by the better, for a cleaned
 // photograph gains, and a screenshot with a picture behind its letters, which cleaning can hurt, keeps its own; lines by their sum.
 export function readings(image, matte = 255) {
-  const parts = lines(image, matte), crops = parts.length ? parts.map(rect => ({ rect, crop: cut(image, rect) })) : [{ rect: { x: 0, y: 0, width: image.width, height: image.height }, crop: image }]
+  image = surface(image, matte)
+  const parts = lines(image, matte), crops = parts.length ? parts.map(rect => ({ rect, crop: surface(cut(image, rect), matte) })) : [{ rect: { x: 0, y: 0, width: image.width, height: image.height }, crop: image }]
   return crops.flatMap(({ rect, crop }, line) => {
     const cleaned = clean(crop, matte), angle = steepAngle(cleaned, { background: matte })
     return [{ line, rect, crop, image: crop, kind: 'as it is' }, ...(cleaned !== crop ? [{ line, rect, crop, image: cleaned, kind: 'cleaned' }] : []),

@@ -34,7 +34,7 @@ best.face.styleName   // 'Regular'
 best.score            // 0.87
 ```
 
-`match` returns families best first, or `[]` when the image holds no text. A crop of several lines is read line by line; a line that is not already two-tone is read as it stands and cleaned (its ink found by colour and drawn black on white), and a line set steeply on a slant is read turned level as well; each family keeps its best reading. Each match has:
+`match` returns families best first, or `[]` when the image holds no text. Of a button or a banner only the surface its text stands on is read, not the page round it; a crop of several lines is read line by line; a line that is not already two-tone is read as it stands and cleaned (its ink found by colour and drawn black on white), and a line set steeply on a slant is read turned level as well; each family keeps its best reading. Each match has:
 
 - `face`: the closest face: `family`, `styleName`, `weight` (100–900), `style` (`normal` or `italic`), and `sourceUrl` outside Google Fonts. A family Google Fonts no longer lists stays, with `delisted: true` and a `sourceUrl` to its files.
 - `score`: similarity from -1 to 1, higher is closer.
