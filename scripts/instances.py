@@ -118,8 +118,10 @@ def build(inventory, workers, run=None):
     # Workers restart after a few fonts: the largest variable files take a gigabyte each to instance.
     def pooled(jobs):
         with Pool(workers, maxtasksperchild=4) as pool: return pool.map(instance, jobs, chunksize=1)
-    results = list((run or pooled)(jobs))
-    blobs = dict(zip((job[2] for job in jobs), results)); failed = []
+    # An instance already there is only hashed, here: a worker's start costs more, and thousands stand from earlier runs.
+    there, missing = [job for job in jobs if Path(job[2]).exists()], [job for job in jobs if not Path(job[2]).exists()]
+    results = [*map(instance, there), *(run or pooled)(missing)]
+    blobs = dict(zip((job[2] for job in [*there, *missing]), results)); failed = []
     for path in list(faces):
         for r in faces[path]:
             r['blob'], error = blobs[str(store/r['path'])]

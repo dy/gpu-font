@@ -20,6 +20,10 @@
     "name": "Font Library"
   },
   {
+    "id": "latinotype",
+    "name": "Latinotype"
+  },
+  {
     "id": "whatfontis",
     "name": "WhatFontIs"
   },
@@ -28,27 +32,44 @@
     "name": "Pangram Pangram"
   },
   {
+    "id": "in-use",
+    "name": "Seen on websites"
+  },
+  {
+    "id": "apple-system",
+    "name": "Apple system fonts"
+  },
+  {
     "id": "other",
     "name": "Other",
     "sources": [
+      "cast",
       "use-and-modify",
       "uncut",
       "velvetyne",
+      "design-signal",
       "fontshare",
+      "typemates",
+      "muirmcneil",
       "fontsource",
       "bye-bye-binary",
       "luuse",
+      "the-foundry-types",
+      "signal",
       "collletttivo",
       "latin-modern",
       "tunera",
       "tex-gyre",
       "league-of-moveable-type",
+      "studio-type",
       "ms-corefonts",
       "urw-base35",
       "peter-wiegel",
       "roadgeek",
       "fonderie-download",
       "linux-libertine",
+      "naipe",
+      "gallery-type",
       "republish",
       "ctan",
       "dejavu",
@@ -66,11 +87,14 @@
       "fixedsys-excelsior",
       "gnu-unifont",
       "junicode",
+      "local-type",
+      "mira-mayne",
       "opendyslexic",
       "paper-design",
       "railway-sans",
       "sil",
       "smufl",
+      "typographic-systems",
       "ubuntu-titling"
     ]
   }

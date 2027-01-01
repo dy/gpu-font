@@ -2,11 +2,13 @@
 // every font from Google Fonts, so nothing heavy is built, copied or committed. Byte sizes let it show download progress.
 import { readFile, writeFile, mkdir, access, rm, readdir } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
+import { gzipSync } from 'node:zlib'
 import { readNetwork } from '../src/network.mjs'
 import { readCatalog, preparationHash } from '../src/catalog.mjs'
 import { sourceCatalogs } from './catalog-sources.mjs'
-import { joinCatalogs } from '../src/references.mjs'
+import { joinCatalogs, cutCatalog, withLearned } from '../src/references.mjs'
 import { catalogIcon } from './favicons.mjs'
+import { leveled } from './popularity.mjs'
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 const read = async path => JSON.parse(await readFile(path, 'utf8'))
@@ -19,10 +21,11 @@ const binding = { encoderSha256: hash(bytes), preparationSha256: await preparati
 for (const [name, key] of [['input', 'sha256'], ['prepare', 'normalizerSha256'], ['line', 'lineSha256']]) {
   if (hash(await readFile(`src/${name}.mjs`)) !== artifact.preparation[key]) throw new Error(`Encoder preparation changed: ${name}`)
 }
-const options = [], families = new Set(), previews = {}, inventory = await read('bench/corpus.json')
+const options = [], families = new Set(), previews = {}, inventory = await read('bench/corpus.json'), { levels } = await read('bench/popularity.json')
 const byId = new Map(inventory.families.map(f => [f.id, f]))
 async function addCatalog(id, name, file, sources) {
   const bytes = await readFile(file), data = JSON.parse(bytes), decoded = readCatalog(data, binding)
+  if (leveled(data.faces, levels).some((face, i) => face.level !== data.faces[i].level)) throw new Error(`${file} holds other levels of use than bench/popularity.json: run scripts/popularity.mjs`)
   options.push({ id, name, file, sha256: hash(bytes), bytes: bytes.length, families: decoded.families, faces: data.faces.length, ...(sources ? { sources } : {}) })
   for (const face of data.faces) families.add(face.family.toLowerCase())
   return data
@@ -31,6 +34,8 @@ const google = await addCatalog('google-fonts', 'Google Fonts', 'models/encoder/
 // Previews render each family in its own face from Google Fonts; families without Latin show their own letters, read-only.
 for (const familyId of new Set(google.faces.map(f => f.familyId))) {
   const family = byId.get(familyId)
+  // A family Google published after the pinned revision was joined by scripts/catalog-files.mjs, which indexes Latin letters alone.
+  if (!family && familyId.startsWith('google-fonts-')) { previews[familyId] = { latin: true }; continue }
   if (!family) throw new Error(`Unknown catalog family: ${familyId}`)
   previews[familyId] = { sampleText: [...(family.alphabets.Latn || Object.values(family.alphabets)[0])].slice(0, 20).join(''), latin: !!family.alphabets.Latn }
 }
@@ -92,8 +97,22 @@ const cleared = compiled.filter(shippable), small = cleared.filter(source => fam
 let shipped = cleared.filter(source => familyCount(source) >= SMALL)
 if (small.length) shipped.push({ id: 'other', name: 'Other', sources: small.map(s => s.id),
   data: small.map(s => ({ ...s.data, faces: s.data.faces.map(f => ({ ...f, sourceId: s.id })) })).reduce((all, next) => joinCatalogs(all, next)) })
-// A face's referenceIds tie it to its captures at build time; the shipped copy drops them (1.2 MB of DaFont's file).
-shipped = shipped.map(s => ({ ...s, data: { ...s.data, faces: s.data.faces.map(({ referenceIds, ...face }) => face) } }))
+// A face's referenceIds tie it to its captures at build time; the shipped copy drops them (1.2 MB of DaFont's file) and carries
+// how much its family is used, which ranks it (src/catalog.mjs matchReadings).
+shipped = shipped.map(s => ({ ...s, data: { ...s.data, faces: leveled(s.data.faces.map(({ referenceIds, ...face }) => face), levels) } }))
+// The rows learned from the fonts' use on the web (scripts/learned.mjs) follow each catalog's own; one kept in .data goes without its.
+const learned = await read('.data/catalogs/learned.json').catch(() => null)
+if (learned && learned.encoderSha256 !== binding.encoderSha256) throw new Error('Rows learned from another encoder: run scripts/embeddings.mjs screens and scripts/learned.mjs')
+// What the page opens with, Popular: Google Fonts and, in one small file, the families of every other catalog that are met in use,
+// each face naming its source. On web text it finds what All finds at a fifth of the download (bench/style.md, Use).
+const MET = 2, popularFile = `${derived}/popular.json`
+if (compiled.length) {
+  const met = shipped.map(s => ({ ...cutCatalog(s.data, face => face.level >= MET), source: 'popular', name: 'Popular' })), ids = new Set(met.flatMap(data => data.faces.map(f => f.id)))
+  const from = new Map(shipped.flatMap(s => s.data.faces.map(f => [f.id, f.sourceId ?? s.id]))), joined = met.reduce((all, next) => joinCatalogs(all, next))
+  const popular = withLearned({ ...joined, faces: joined.faces.map(f => ({ ...f, sourceId: from.get(f.id) })) }, Object.values(learned?.catalogs ?? {}).flat().filter(row => ids.has(row.face)))
+  await mkdir(derived, { recursive: true }); await writeFile(popularFile, JSON.stringify(popular) + '\n')
+}
+if (learned) shipped = shipped.map(s => ({ ...s, data: withLearned(s.data, learned.catalogs[s.id] ?? []) }))
 if (compiled.length) {
   await mkdir(derived, { recursive: true }); await mkdir(withheld, { recursive: true })
   for (const source of compiled.filter(source => !shippable(source))) await writeFile(`${withheld}/${source.id}.json`, JSON.stringify(source.data) + '\n')
@@ -109,9 +128,13 @@ for (const source of compiled.filter(source => !shippable(source))) console.log(
 // A grouped catalog names each source in it, so a link can search one alone: ?catalog=collletttivo.
 const named = id => ({ id, name: ledger.get(id)?.name.replace(/\s*\(.*\)$/, '') ?? id })
 for (const source of shipped) await addCatalog(source.id, source.name, `${derived}/${source.id}.json`, source.sources?.map(named))
+// Popular's second file, its faces' sources named and marked as Other's are.
+const popularBytes = await readFile(popularFile), popularFaces = readCatalog(JSON.parse(popularBytes), binding).faces
+const popular = { id: 'popular', name: 'Popular', file: popularFile, sha256: hash(popularBytes), bytes: popularBytes.length, families: options[0].families + new Set(popularFaces.map(f => f.familyId)).size,
+  sources: [...new Set(popularFaces.map(f => f.sourceId))].sort().map(named) }
 // The menu marks each catalog with its source's favicon, and a match found in All or Other shows its own source's, once
 // scripts/favicons.mjs has fetched them.
-for (const option of options.flatMap(option => [option, ...option.sources ?? []])) {
+for (const option of [...options, popular].flatMap(option => [option, ...option.sources ?? []])) {
   const icon = catalogIcon(ledger.get(option.id)?.url)
   if (icon && await access(icon).then(() => true, () => false)) option.icon = icon
 }
@@ -141,11 +164,15 @@ const photos = await read('bench/whatfontis.json'), requests = await read('bench
 for (const [name, report] of [['whatfontis', photos], ['dafont', requests]]) if (report.encoderSha256 !== binding.encoderSha256) throw new Error(`Changed encoder ${name} report; run scripts/${name}.mjs`)
 metrics = { ...metrics, photosTop1: photos.results.final.top1, photosTop5: photos.results.final.top5, photosCount: photos.results.final.images,
   requestsTop1: requests.gpuFont.top1, requestsTop5: requests.gpuFont.top5, requestsCount: requests.gpuFont.requests }
-// Speed and download (checks/encoder.mjs): one whole match on WebGPU and on the CPU, and the gzipped model and Google catalog.
+// Text as websites set it, searched as the page opens, in Popular (scripts/popular.mjs).
+const { encoderSha256: metBy, sets: { web } } = await read('bench/popular.json')
+if (metBy !== binding.encoderSha256) throw new Error('Changed encoder popular report; run scripts/popular.mjs')
+metrics = { ...metrics, websitesTop1: web.popular.top1, websitesTop5: web.popular.top5, websitesCount: web.pictures }
+// Speed and download (checks/encoder.mjs): one whole match on WebGPU and on the CPU, and the gzipped model and what Popular searches.
 const runtime = await read('bench/style-runtime.json'), measuredFiles = new Map(runtime.payload.map(file => [file.path, file]))
 if (runtime.encoderSha256 !== binding.encoderSha256 || measuredFiles.get(modelPath)?.sha256 !== binding.encoderSha256 || measuredFiles.get(options[0].file)?.sha256 !== options[0].sha256 || !runtime.match?.cpuMs) throw new Error('Changed encoder/catalog runtime; run checks/encoder.mjs')
 metrics = { ...metrics, matchWebgpuSeconds: runtime.match.webgpuMs / 1000, matchCpuSeconds: runtime.match.cpuMs / 1000,
-  downloadMegabytes: (measuredFiles.get(modelPath).gzipBytes + measuredFiles.get(options[0].file).gzipBytes) / 1e6 }
-await writeFile('site.json', JSON.stringify({ ...binding, modelSha256: binding.encoderSha256, model: modelPath, modelBytes: bytes.length, ...reader, fonts, catalogs: options, families: families.size, previews,
+  downloadMegabytes: (measuredFiles.get(modelPath).gzipBytes + measuredFiles.get(options[0].file).gzipBytes + gzipSync(popularBytes, { level: 9 }).length) / 1e6 }
+await writeFile('site.json', JSON.stringify({ ...binding, modelSha256: binding.encoderSha256, model: modelPath, modelBytes: bytes.length, ...reader, fonts, catalogs: options, popular, families: families.size, previews,
   parameters: model.layers.reduce((sum, l) => sum + l.weights.length + l.bias.length, 0), weightBits: [...new Set(artifact.layers.map(l => l.bits ?? 8))].sort((a, b) => a - b), metrics }) + '\n')
 console.log(`Wrote site.json: ${options.map(o => `${o.name} (${o.families})`).join(', ')}. Fonts load from Google Fonts.`)

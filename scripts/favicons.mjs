@@ -21,8 +21,8 @@ if (import.meta.main) {
     // and a catalog of its own keeps the icon stored by hand from the site itself (Pangram Pangram's favicon.ico, 2026-10-09).
     const missing = !response.ok || response.headers.get('content-type') !== 'image/png'
     if (missing && needed.has(host) && await access(`favicons/${host}.png`).then(() => true, () => false)) { console.log(`favicons/${host}.png kept: the service has none`); continue }
-    if (missing && needed.has(host)) throw new Error(`No favicon for ${host}: ${response.status}`)
-    if (missing) { console.log(`No favicon for ${host}: its matches show the catalog icon`); continue }
+    if (missing && named.includes(host)) throw new Error(`No favicon for ${host}: ${response.status}`)
+    if (missing) { console.log(`No favicon for ${host}: its ${needed.has(host) ? 'catalog and ' : ''}matches show the catalog icon`); continue }  // Latinotype's site has none
     await writeFile(`favicons/${host}.png`, new Uint8Array(await response.arrayBuffer()))
     console.log(`favicons/${host}.png`)
   }

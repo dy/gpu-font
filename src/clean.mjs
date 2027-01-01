@@ -195,7 +195,7 @@ export function cut(image, { x, y, width, height }) {
 // How a crop is read: each of its lines (the crop itself when it holds one) as it stands; a line that is not two-tone,
 // cleaned as well; and a line set steeply on a slant, turned level as well, cleaned when it was. Each reading is `crop`
 // (the line as it is), `image` (what the preparation gets) and `kind` ('as it is', 'cleaned' or 'turned'). A caller
-// prepares each image, matches each and keeps each family's best (bestOf): a cleaned photograph gains, and a screenshot
+// prepares each image, and ranks each family by its best (matchReadings): a cleaned photograph gains, and a screenshot
 // with a picture behind its letters, which cleaning can hurt, keeps its own reading.
 export function readings(image, matte = 255) {
   const parts = lines(image, matte), crops = parts.length ? parts.map(rect => ({ rect, crop: cut(image, rect) })) : [{ rect: { x: 0, y: 0, width: image.width, height: image.height }, crop: image }]

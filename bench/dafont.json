@@ -7,14 +7,16 @@
  "coverage": {
   "requests": 4887,
   "answered": 1573,
-  "indexed": 1017,
+  "indexed": 1026,
   "byCatalog": {
    "dafont": 775,
    "google-fonts": 119,
-   "adobe-fonts": 99,
-   "other": 11,
+   "adobe-fonts": 102,
+   "other": 10,
    "github": 9,
-   "fontlibrary": 4
+   "apple-system": 8,
+   "fontlibrary": 2,
+   "latinotype": 1
   },
   "missing": [
    {
@@ -39,10 +41,6 @@
    },
    {
     "font": "Copperplate Gothic",
-    "requests": 3
-   },
-   {
-    "font": "Gazzetta",
     "requests": 3
    },
    {
@@ -91,10 +89,6 @@
    },
    {
     "font": "Daubenton",
-    "requests": 2
-   },
-   {
-    "font": "Didot",
     "requests": 2
    },
    {
@@ -194,11 +188,11 @@
  "browser": "151.0.7922.34",
  "adapter": "apple metal-3",
  "encoderSha256": "6e35d208a2549812be98f0a0dac6e6eaabca5528d4295086c62d4db5c8476076",
- "date": "2026-10-12",
+ "date": "2027-01-01",
  "gpuFont": {
   "requests": 151,
-  "top1": 0.2848,
-  "top5": 0.5033
+  "top1": 0.3775,
+  "top5": 0.649
  },
  "chatbots": {
   "gemini-2.5-flash-preview-05-20": {
@@ -213,8 +207,8 @@
     "top5": 0.0615,
     "gpuFont": {
      "requests": 65,
-     "top1": 0.2308,
-     "top5": 0.4615
+     "top1": 0.3846,
+     "top5": 0.6308
     }
    }
   },
@@ -230,8 +224,8 @@
     "top5": 0.1892,
     "gpuFont": {
      "requests": 37,
-     "top1": 0.1892,
-     "top5": 0.4595
+     "top1": 0.4054,
+     "top5": 0.6216
     }
    }
   }
@@ -240,30 +234,30 @@
   {
    "task": "577036",
    "font": "Essays 1743",
-   "rank": 3,
+   "rank": 2,
    "first": "Broadsheet",
    "score": 0.842
   },
   {
    "task": "577014",
    "font": "Sansation",
-   "rank": 6,
-   "first": "Postmaster",
-   "score": 0.873
+   "rank": 3,
+   "first": "Kanit",
+   "score": 0.841
   },
   {
    "task": "576992",
    "font": "Sonsie One",
    "rank": null,
-   "first": "BM EULJIRO",
-   "score": 0.493
+   "first": "Antonietta",
+   "score": 0.752
   },
   {
    "task": "576991",
    "font": "Quando",
-   "rank": 2,
-   "first": "Amstelvar Roman",
-   "score": 0.882
+   "rank": 1,
+   "first": "Quando",
+   "score": 0.869
   },
   {
    "task": "576942",
@@ -275,7 +269,7 @@
   {
    "task": "576524",
    "font": "Archivo Black",
-   "rank": 6,
+   "rank": 5,
    "first": "Archivo",
    "score": 0.931
   },
@@ -290,29 +284,29 @@
    "task": "560347",
    "font": "Cooper Hewitt",
    "rank": null,
-   "first": "Ad Gothic Variable",
-   "score": 0.8
+   "first": "HelveticaNeue",
+   "score": 0.809
   },
   {
    "task": "576861",
    "font": "Dancing Script",
-   "rank": 7,
+   "rank": 2,
    "first": "Holly Jolly",
    "score": 0.852
   },
   {
    "task": "562393",
    "font": "Arial Black",
-   "rank": 4,
-   "first": "PP Fragment",
-   "score": 0.768
+   "rank": 1,
+   "first": "Arial Black",
+   "score": 0.749
   },
   {
    "task": "577067",
    "font": "Modak",
    "rank": null,
-   "first": "DD Hearts",
-   "score": 0.773
+   "first": "Roboto Condensed",
+   "score": 0.748
   },
   {
    "task": "577077",
@@ -324,37 +318,37 @@
   {
    "task": "577089",
    "font": "Impact",
-   "rank": 4,
-   "first": "Arnel",
-   "score": 0.859
+   "rank": 1,
+   "first": "Impact",
+   "score": 0.835
   },
   {
    "task": "577125",
    "font": "Orbitron",
-   "rank": 6,
-   "first": "Tenika",
-   "score": 0.864
+   "rank": 1,
+   "first": "Orbitron",
+   "score": 0.849
   },
   {
    "task": "577157",
    "font": "Cantata One",
-   "rank": 6,
+   "rank": 4,
    "first": "Vinegar",
    "score": 0.857
   },
   {
    "task": "577177",
    "font": "Cookie",
-   "rank": 4,
-   "first": "Anthurium",
-   "score": 0.826
+   "rank": 2,
+   "first": "Rochester",
+   "score": 0.825
   },
   {
    "task": "577251",
    "font": "Ubuntu",
    "rank": 1,
-   "first": "Earthbound",
-   "score": 0.837
+   "first": "Ubuntu",
+   "score": 0.818
   },
   {
    "task": "577256",
@@ -367,15 +361,15 @@
    "task": "577290",
    "font": "Grandstander",
    "rank": null,
-   "first": "DiscoRush",
-   "score": 0.734
+   "first": "Alegreya Sans SC",
+   "score": 0.753
   },
   {
    "task": "577316",
    "font": "Imbue",
    "rank": null,
-   "first": "Hotliner",
-   "score": 0.756
+   "first": "Oswald",
+   "score": 0.727
   },
   {
    "task": "577348",
@@ -388,13 +382,13 @@
    "task": "577347",
    "font": "Paytone One",
    "rank": null,
-   "first": "Qahiri",
-   "score": 0.685
+   "first": "Inter",
+   "score": 0.841
   },
   {
    "task": "577355",
    "font": "Merriweather",
-   "rank": 9,
+   "rank": 2,
    "first": "Martel",
    "score": 0.886
   },
@@ -408,7 +402,7 @@
   {
    "task": "384803",
    "font": "Squealer",
-   "rank": null,
+   "rank": 19,
    "first": "Ardenwood",
    "score": 0.765
   },
@@ -423,29 +417,29 @@
    "task": "577480",
    "font": "Josefin Sans",
    "rank": null,
-   "first": "LEMON MILK Pro FTR",
-   "score": 0.85
+   "first": "Helvetica",
+   "score": 0.801
   },
   {
    "task": "577508",
    "font": "Supreme",
-   "rank": 11,
-   "first": "Gear6",
-   "score": 0.703
+   "rank": 6,
+   "first": "Alice",
+   "score": 0.662
   },
   {
    "task": "577511",
    "font": "Roboto",
-   "rank": 2,
-   "first": "Cheyenne Sans",
-   "score": 0.829
+   "rank": 1,
+   "first": "Roboto",
+   "score": 0.82
   },
   {
    "task": "577534",
    "font": "Bebas Neue",
-   "rank": null,
-   "first": "Bebas Neue v1.4 (deprecated)",
-   "score": 0.9
+   "rank": 1,
+   "first": "Bebas Neue",
+   "score": 0.893
   },
   {
    "task": "577546",
@@ -465,8 +459,8 @@
    "task": "577600",
    "font": "Homemade Apple",
    "rank": null,
-   "first": "Rafaela Grante",
-   "score": 0.733
+   "first": "Blackpool",
+   "score": 0.726
   },
   {
    "task": "577640",
@@ -485,7 +479,7 @@
   {
    "task": "577678",
    "font": "Verdana",
-   "rank": 15,
+   "rank": 2,
    "first": "Nevermind",
    "score": 0.898
   },
@@ -506,14 +500,14 @@
   {
    "task": "577798",
    "font": "Teko",
-   "rank": 4,
-   "first": "AlterousDisplay",
-   "score": 0.879
+   "rank": 1,
+   "first": "Teko",
+   "score": 0.861
   },
   {
    "task": "577858",
    "font": "Petit Formal Script",
-   "rank": 4,
+   "rank": 2,
    "first": "Nandola",
    "score": 0.87
   },
@@ -527,35 +521,35 @@
   {
    "task": "577874",
    "font": "Arial",
-   "rank": null,
-   "first": "Ayar",
-   "score": 0.911
+   "rank": 2,
+   "first": "Helvetica",
+   "score": 0.899
   },
   {
    "task": "577898",
    "font": "Fredoka",
-   "rank": 14,
-   "first": "Troye Sans",
-   "score": 0.838
+   "rank": 8,
+   "first": "Gotham",
+   "score": 0.788
   },
   {
    "task": "577924",
    "font": "Philosopher",
    "rank": 1,
-   "first": "El Messiri",
-   "score": 0.866
+   "first": "Philosopher",
+   "score": 0.855
   },
   {
    "task": "577955",
    "font": "Pirata One",
    "rank": 1,
-   "first": "Bokor",
-   "score": 0.849
+   "first": "Pirata One",
+   "score": 0.843
   },
   {
    "task": "578004",
    "font": "Cinzel",
-   "rank": null,
+   "rank": 3,
    "first": "Cinzel Decorative",
    "score": 0.859
   },
@@ -569,23 +563,23 @@
   {
    "task": "577991",
    "font": "Cormorant",
-   "rank": 2,
-   "first": "Cormorant SC",
-   "score": 0.887
+   "rank": 1,
+   "first": "Cormorant",
+   "score": 0.885
   },
   {
    "task": "577983",
    "font": "Instrument Serif",
-   "rank": 3,
+   "rank": 2,
    "first": "Plaimanas07",
    "score": 0.871
   },
   {
    "task": "578063",
    "font": "Impact",
-   "rank": null,
-   "first": "Genesize Grotesk",
-   "score": 0.822
+   "rank": 3,
+   "first": "Anton",
+   "score": 0.784
   },
   {
    "task": "578128",
@@ -604,14 +598,14 @@
   {
    "task": "578178",
    "font": "Anton",
-   "rank": 4,
+   "rank": 2,
    "first": "Thanks",
    "score": 0.945
   },
   {
    "task": "578183",
    "font": "Miss Fajardose",
-   "rank": 3,
+   "rank": 4,
    "first": "Zentaiges",
    "score": 0.816
   },
@@ -619,20 +613,20 @@
    "task": "578225",
    "font": "League Spartan",
    "rank": null,
-   "first": "Slurp",
-   "score": 0.873
+   "first": "Poppins",
+   "score": 0.876
   },
   {
    "task": "578259",
    "font": "Permanent Marker",
-   "rank": null,
+   "rank": 2,
    "first": "Berscare",
    "score": 0.792
   },
   {
    "task": "578263",
    "font": "Bangers",
-   "rank": 7,
+   "rank": 2,
    "first": "Grandstander",
    "score": 0.851
   },
@@ -646,7 +640,7 @@
   {
    "task": "578459",
    "font": "Condiment",
-   "rank": 18,
+   "rank": null,
    "first": "Wonderful Night",
    "score": 0.814
   },
@@ -660,9 +654,9 @@
   {
    "task": "579272",
    "font": "Cinzel",
-   "rank": 2,
-   "first": "Cinzel Decorative",
-   "score": 0.901
+   "rank": 1,
+   "first": "Cinzel",
+   "score": 0.898
   },
   {
    "task": "579263",
@@ -682,22 +676,22 @@
    "task": "489348",
    "font": "Road Rage",
    "rank": null,
-   "first": "Hillshort",
-   "score": 0.767
+   "first": "Yerbaluisa",
+   "score": 0.758
   },
   {
    "task": "579241",
    "font": "Arial",
-   "rank": null,
-   "first": "Schibsted Grotesk",
-   "score": 0.899
+   "rank": 3,
+   "first": "SF Pro",
+   "score": 0.875
   },
   {
    "task": "579161",
    "font": "Pinyon Script",
-   "rank": 6,
-   "first": "Filmotype Yale",
-   "score": 0.857
+   "rank": 2,
+   "first": "Parfumerie Script",
+   "score": 0.844
   },
   {
    "task": "579181",
@@ -724,15 +718,15 @@
    "task": "579116",
    "font": "Exo 2",
    "rank": null,
-   "first": "Hei dots follow me!",
-   "score": 0.902
+   "first": "Work Sans",
+   "score": 0.866
   },
   {
    "task": "579046",
    "font": "Cinzel",
-   "rank": 5,
-   "first": "Coldiac",
-   "score": 0.877
+   "rank": 2,
+   "first": "Cinzel Decorative",
+   "score": 0.872
   },
   {
    "task": "578939",
@@ -759,8 +753,8 @@
    "task": "578851",
    "font": "Luckiest Guy",
    "rank": null,
-   "first": "Toeris",
-   "score": 0.738
+   "first": "Tahoma",
+   "score": 0.675
   },
   {
    "task": "578837",
@@ -772,9 +766,9 @@
   {
    "task": "571459",
    "font": "Do Hyeon",
-   "rank": 1,
-   "first": "Do Hyeon",
-   "score": 0.701
+   "rank": 5,
+   "first": "Apple SD Gothic Neo",
+   "score": 0.695
   },
   {
    "task": "578736",
@@ -793,23 +787,23 @@
   {
    "task": "578617",
    "font": "Times New Roman",
-   "rank": null,
-   "first": "Romande ADF Std",
-   "score": 0.786
+   "rank": 3,
+   "first": "Times",
+   "score": 0.741
   },
   {
    "task": "578559",
    "font": "Rambla",
-   "rank": 1,
-   "first": "Rambla",
-   "score": 0.855
+   "rank": 3,
+   "first": "Fontanella",
+   "score": 0.879
   },
   {
    "task": "578544",
    "font": "Times New Roman",
    "rank": null,
-   "first": "AMoshref-Thulth",
-   "score": 0.832
+   "first": "Apple Garamond",
+   "score": 0.828
   },
   {
    "task": "436350",
@@ -828,7 +822,7 @@
   {
    "task": "579322",
    "font": "Euphorigenic",
-   "rank": null,
+   "rank": 16,
    "first": "Black Friday",
    "score": 0.881
   },
@@ -850,8 +844,8 @@
    "task": "579484",
    "font": "Nanum Brush Script",
    "rank": null,
-   "first": "Bee Paradise",
-   "score": 0.66
+   "first": "Helvetica",
+   "score": 0.585
   },
   {
    "task": "579551",
@@ -870,16 +864,16 @@
   {
    "task": "579754",
    "font": "Road Rage",
-   "rank": 5,
-   "first": "Slowdex",
-   "score": 0.854
+   "rank": 1,
+   "first": "Road Rage",
+   "score": 0.818
   },
   {
    "task": "579793",
    "font": "Montserrat",
-   "rank": 3,
-   "first": "Google Sans Flex 9pt",
-   "score": 0.861
+   "rank": 1,
+   "first": "Montserrat",
+   "score": 0.866
   },
   {
    "task": "579797",
@@ -892,50 +886,50 @@
    "task": "579816",
    "font": "Deftone Stylus",
    "rank": null,
-   "first": "Perec Scripte Deco",
-   "score": 0.716
+   "first": "Din Kursivschrift",
+   "score": 0.738
   },
   {
    "task": "580055",
    "font": "Caudex",
-   "rank": 4,
-   "first": "Nyght Serif",
-   "score": 0.889
+   "rank": 7,
+   "first": "The Seasons",
+   "score": 0.872
   },
   {
    "task": "580099",
    "font": "Impact",
-   "rank": 3,
-   "first": "Robusta II Sans",
-   "score": 0.884
+   "rank": 1,
+   "first": "Impact",
+   "score": 0.882
   },
   {
    "task": "580126",
    "font": "Capriola",
    "rank": null,
-   "first": "MTF Sweet Cheeks",
-   "score": 0.752
+   "first": "Poppins",
+   "score": 0.72
   },
   {
    "task": "580123",
    "font": "Reggae One",
    "rank": 1,
-   "first": "Tiejili SC",
+   "first": "Reggae One",
    "score": 0.819
   },
   {
    "task": "580240",
    "font": "Architect's Daughter",
-   "rank": null,
-   "first": "The Great Escape",
-   "score": 0.799
+   "rank": 7,
+   "first": "Shadows Into Light",
+   "score": 0.777
   },
   {
    "task": "580254",
    "font": "Poppins",
-   "rank": 12,
-   "first": "PP Neue York",
-   "score": 0.796
+   "rank": 2,
+   "first": "DM Sans",
+   "score": 0.802
   },
   {
    "task": "580345",
@@ -954,16 +948,16 @@
   {
    "task": "580442",
    "font": "Playfair Display",
-   "rank": 3,
-   "first": "Maumere",
-   "score": 0.845
+   "rank": 1,
+   "first": "Playfair Display",
+   "score": 0.828
   },
   {
    "task": "580497",
    "font": "Cinzel",
-   "rank": 7,
-   "first": "RosveliT",
-   "score": 0.904
+   "rank": 4,
+   "first": "Trajan Pro 3",
+   "score": 0.896
   },
   {
    "task": "580492",
@@ -983,8 +977,8 @@
    "task": "580519",
    "font": "Arial Black",
    "rank": null,
-   "first": "GR Milesons Three",
-   "score": 0.848
+   "first": "Bricolage Grotesque",
+   "score": 0.839
   },
   {
    "task": "580541",
@@ -996,7 +990,7 @@
   {
    "task": "580537",
    "font": "Allison",
-   "rank": null,
+   "rank": 15,
    "first": "Lovelyou",
    "score": 0.855
   },
@@ -1004,8 +998,8 @@
    "task": "580637",
    "font": "Die Nasty",
    "rank": null,
-   "first": "Monaspace Krypton",
-   "score": 0.821
+   "first": "Open Sans",
+   "score": 0.802
   },
   {
    "task": "580631",
@@ -1017,14 +1011,14 @@
   {
    "task": "580666",
    "font": "Homemade Apple",
-   "rank": 15,
-   "first": "Caligendings",
-   "score": 0.86
+   "rank": 10,
+   "first": "Samantha",
+   "score": 0.845
   },
   {
    "task": "580681",
    "font": "Playfair Display",
-   "rank": null,
+   "rank": 5,
    "first": "Presti Display",
    "score": 0.913
   },
@@ -1052,9 +1046,9 @@
   {
    "task": "580780",
    "font": "Playfair Display",
-   "rank": 4,
-   "first": "TT Tsars",
-   "score": 0.835
+   "rank": 1,
+   "first": "Playfair Display",
+   "score": 0.807
   },
   {
    "task": "580806",
@@ -1066,7 +1060,7 @@
   {
    "task": "580814",
    "font": "Quattrocento",
-   "rank": 8,
+   "rank": 3,
    "first": "Averia Serif",
    "score": 0.79
   },
@@ -1074,29 +1068,29 @@
    "task": "580813",
    "font": "IBM Plex Sans",
    "rank": null,
-   "first": "Bergman Sans",
-   "score": 0.827
+   "first": "Hiragino Kaku Gothic ProN",
+   "score": 0.771
   },
   {
    "task": "580823",
    "font": "Times New Roman",
-   "rank": 3,
-   "first": "TSCu_Times",
-   "score": 0.885
+   "rank": 1,
+   "first": "Times New Roman",
+   "score": 0.871
   },
   {
    "task": "580864",
    "font": "Tinos",
-   "rank": 1,
-   "first": "Libra Serif Modern",
-   "score": 0.848
+   "rank": 4,
+   "first": "Times",
+   "score": 0.807
   },
   {
    "task": "581024",
    "font": "Cinzel",
    "rank": null,
-   "first": "IvyPresto Headline",
-   "score": 0.828
+   "first": "Playfair Display",
+   "score": 0.814
   },
   {
    "task": "581047",
@@ -1108,7 +1102,7 @@
   {
    "task": "581059",
    "font": "Krona One",
-   "rank": 5,
+   "rank": 2,
    "first": "Inconsolata ExtraExpanded",
    "score": 0.87
   },
@@ -1123,8 +1117,8 @@
    "task": "581165",
    "font": "Unbounded",
    "rank": null,
-   "first": "Explore",
-   "score": 0.8
+   "first": "Helvetica Neue",
+   "score": 0.735
   },
   {
    "task": "581190",
@@ -1136,16 +1130,16 @@
   {
    "task": "581212",
    "font": "Arapey",
-   "rank": 2,
-   "first": "Mastro",
-   "score": 0.888
+   "rank": 1,
+   "first": "Arapey",
+   "score": 0.874
   },
   {
    "task": "581257",
    "font": "Audiowide",
    "rank": 1,
-   "first": "Myanmar Phetsot",
-   "score": 0.874
+   "first": "Audiowide",
+   "score": 0.868
   },
   {
    "task": "581250",
@@ -1157,9 +1151,9 @@
   {
    "task": "581274",
    "font": "Calistoga",
-   "rank": 19,
-   "first": "Pitagon Serif",
-   "score": 0.84
+   "rank": 14,
+   "first": "Kefa III",
+   "score": 0.816
   },
   {
    "task": "581284",
@@ -1192,7 +1186,7 @@
   {
    "task": "581607",
    "font": "Orbitron",
-   "rank": 8,
+   "rank": 2,
    "first": "Mechanoid",
    "score": 0.913
   },
@@ -1220,7 +1214,7 @@
   {
    "task": "581767",
    "font": "Dancing Script",
-   "rank": 20,
+   "rank": 8,
    "first": "Thuckies",
    "score": 0.809
   },
@@ -1234,7 +1228,7 @@
   {
    "task": "581988",
    "font": "Batang",
-   "rank": 17,
+   "rank": 20,
    "first": "PP Eiko",
    "score": 0.858
   },
@@ -1248,21 +1242,21 @@
   {
    "task": "582024",
    "font": "Sansation",
-   "rank": 4,
-   "first": "Devlin",
-   "score": 0.798
+   "rank": 1,
+   "first": "Sansation",
+   "score": 0.788
   },
   {
    "task": "582116",
    "font": "Pompiere",
-   "rank": 7,
+   "rank": 4,
    "first": "Strawbale",
    "score": 0.891
   },
   {
    "task": "582167",
    "font": "Cinzel",
-   "rank": 9,
+   "rank": 2,
    "first": "Happynicth",
    "score": 0.899
   },
@@ -1284,8 +1278,8 @@
    "task": "582436",
    "font": "Rock Salt",
    "rank": null,
-   "first": "IBM Plex Sans JP",
-   "score": 0.581
+   "first": "Saturday Sunday Monday",
+   "score": 0.727
   },
   {
    "task": "582459",

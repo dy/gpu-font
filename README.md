@@ -8,11 +8,12 @@ Find the font in an image, in your browser. Crop a line of text from a screensho
 
 - Runs on the user's device, on WebGPU or the CPU: no server, no API key, the image is never uploaded.
 - Names the face, not only the family: Bold Italic, Light and so on.
-- Searches 2,004 Google Fonts families, every weight and italic, or one of seven other catalogs: DaFont, Adobe Fonts, GitHub font repositories, Debian, Font Library, WhatFontIs and Other, 102,726 distinct families in all.
+- Searches the 8,700 families people meet most, Google Fonts and the classics among them, or 103,752 in all, from Google Fonts, DaFont, Adobe Fonts, macOS, GitHub font repositories, Debian, Font Library, Latinotype, WhatFontIs, Pangram Pangram and others.
+- Where a crop leaves doubt, a font in wide use comes before its rare look-alikes; a clear crop of a rare font still names it.
 - Kinds of one family with identical letters fold into one row, in every catalog: IBM Plex Sans KR and IBM Plex Sans Arabic show under IBM Plex Sans, Khmer OS Fasthand with Khmer OS Freehand. A different font that borrows the letters, like Parastoo with Lora's Latin, keeps its own row.
 - Finds a family by name anywhere in the ranking, at its rank for the crop.
 
-It is experimental: on rendered crops of every Google Fonts family, on text it never trained on, the right family is in the top five 93% of the time and first 73%.
+It is experimental: on lines of text from websites it never learned from, the right font is among the first five 71% of the time and first 47%.
 
 ## Usage
 
@@ -35,15 +36,16 @@ best.score            // 0.87
 
 `match` returns families best first, or `[]` when the image holds no text. A crop of several lines is read line by line; a line that is not already two-tone is read as it stands and cleaned (its ink found by colour and drawn black on white), and a line set steeply on a slant is read turned level as well; each family keeps its best reading. Each match has:
 
-- `face`: the closest face: `family`, `styleName`, `weight` (100–900), `style` (`normal` or `italic`), and `sourceUrl` outside Google Fonts.
+- `face`: the closest face: `family`, `styleName`, `weight` (100–900), `style` (`normal` or `italic`), and `sourceUrl` outside Google Fonts. A family Google Fonts no longer lists stays, with `delisted: true` and a `sourceUrl` to its files.
 - `score`: similarity from -1 to 1, higher is closer.
+- `likely`: the score with what the family's use adds, the order of the matches: the less certain the crop, the more use weighs ([measured](https://github.com/dy/gpu-font/blob/main/bench/style.md#use)).
 - `siblings`: names of same-named families with the same letters, folded into this one.
 
 `matcher.threshold` is a score below which the crop's font is probably in no catalog, when the model ships one; it is `null` now. Whether a photographed font is in the catalog turned out not to be readable from its match ([measured](https://github.com/dy/gpu-font/blob/main/bench/photos.md#rejection)): the closest design comes back either way, and a low score means a far design, not an absent one.
 
 `matcher.destroy()` releases the GPU.
 
-The crop's own words rank better than any reference line. `createReader()` loads a 156 KB line reader; `rerank` sets the first 30 matches in a text, drawn by a function you supply for the faces you can load, and sorts them by the catalog score plus the match in that text ([measured](https://github.com/dy/gpu-font/blob/main/bench/reader.md): first place 26% → 44% on photographs):
+The crop's own words rank better than any reference line. `createReader()` loads a 156 KB line reader; `rerank` sets the first 30 matches in a text, drawn by a function you supply for the faces you can load, and moves each one's score toward its match in that text ([measured](https://github.com/dy/gpu-font/blob/main/bench/reader.md): first place 38% → 56% on photographs, 52% → 56% on websites):
 
 ```js
 import { createMatcher, createReader, rerank } from 'gpu-font'
@@ -51,8 +53,9 @@ import { createMatcher, createReader, rerank } from 'gpu-font'
 const matcher = await createMatcher(), reader = await createReader()
 const matches = await matcher.match(imageData)
 const text = reader.read(imageData)?.text ?? ''   // 'HUGGING'; or let the person type it
-const ranked = await rerank(matches, text, { embedding: await matcher.embed(imageData), encoder: matcher.encoder, draw })
+const ranked = await rerank(matches, text, { embedding: await matcher.embed(imageData), encoder: matcher.encoder, draw, height: imageData.height })
 // draw(match, text, size) → ImageData of the match's face drawing `text` at `size` px, or null when you cannot load that face
+// height: the line's, in pixels; under 48 the drawn words count for less, since the crop's small letters were enlarged
 ```
 
 Without a bundler, import it from a CDN:
@@ -82,19 +85,24 @@ import { createMatcher, catalogs } from 'gpu-font'
 const matcher = await createMatcher(catalogs.debian)
 ```
 
+`createMatcher(popular)` searches what the page opens with: Google Fonts and every family of the other catalogs in wide use (`import { popular } from 'gpu-font'`, in the repository now, on npm with the next release).
+
 | `catalogs.` | Families | |
 |---|---:|---|
-| `google-fonts` (default) | 2,004 | [Google Fonts](https://fonts.google.com) |
+| `google-fonts` (default) | 2,014 | [Google Fonts](https://fonts.google.com) |
 | `debian` | 2,165 | [Debian's font packages](https://packages.debian.org/sid/fonts/) |
 | `fontlibrary` | 1,221 | [Font Library](https://fontlibrary.org/) |
 | `dafont` | 96,212 | [DaFont](https://www.dafont.com/), from its preview images: one face a family, weight and style unknown |
 | `adobe-fonts` | 4,784 | [Adobe Fonts](https://fonts.adobe.com/), from its specimen pages: one face a family |
-| `github` | 3,564 | Openly licensed font repositories on GitHub, from their files |
+| `github` | 3,586 | Openly licensed font repositories on GitHub, from their files |
+| `latinotype` | 283 | [Latinotype](https://www.latinotype.com/), from its typeface pages: every style shown there, named as the foundry names it |
 | `whatfontis` | 226 | [WhatFontIs](https://www.whatfontis.com/), from its own renders: the fonts of its benchmark no other catalog holds, one face a family |
-| `pangram-pangram` | 201 | [Pangram Pangram](https://pangrampangram.com/), from its font files, by the foundry's permission: every cut and its variable twin, weight and style known; the page draws each face from the web fonts the foundry's site serves, for its preview and the second stage |
-| `other` | 576 | Sources under 100 families: Uncut, Use & Modify, Velvetyne, Fontshare, Fontsource, Bye Bye Binary, Collletttivo, Tunera, Latin Modern, TeX Gyre, Paper Mono and more |
+| `pangram-pangram` | 202 | [Pangram Pangram](https://pangrampangram.com/), from its font files, by the foundry's permission: every cut and its variable twin, weight and style known; the page draws each face from the web fonts the foundry's site serves, for its preview and the second stage |
+| `apple-system` | 126 | The typefaces macOS installs, Helvetica, Times, Futura and San Francisco among them, from their files; the page draws them where they are installed |
+| `in-use` | 172 | Fonts met on three websites or more that no other catalog holds, learned from text on those sites: a name, its weights and style vectors |
+| `other` | 930 | Sources under 100 families: Uncut, Use & Modify, Velvetyne, Fontshare, Fontsource, Bye Bye Binary, Collletttivo, Tunera, Latin Modern, TeX Gyre, Paper Mono and more, and eleven foundries from their own pages: CAST, Design Signal, TypeMates, MuirMcNeil, The Foundry Types, Signal, Studio Type, Naipe, Gallery Type, Local Type and Mira Mayne |
 
-DaFont, Adobe Fonts and WhatFontIs are indexed from the images their sites show, not from font files, and ship as names, links and style vectors, the first two by the maintainer's decision, to which Adobe has since said by email it has no issues; Pangram Pangram ships the same way from its files, under the permission it gave to train on its library. Their terms are recorded in [bench/foundries.json](https://github.com/dy/gpu-font/blob/main/bench/foundries.json), and any of these catalogs comes down at its source's request.
+DaFont, Adobe Fonts and WhatFontIs are indexed from the images their sites show, not from font files, and ship as names, links and style vectors, the first two by the maintainer's decision, to which Adobe has since said by email it has no issues; Latinotype and the eleven foundries in Other ship the same way, by the maintainer's decision, from pictures of the words their pages set, or the pictures they show; Pangram Pangram ships the same way from its files, under the permission it gave to train on its library. Their terms are recorded in [bench/foundries.json](https://github.com/dy/gpu-font/blob/main/bench/foundries.json), and any of these catalogs comes down at its source's request.
 
 A catalog built for this model also works from its URL: `createMatcher('https://example.com/my-catalog.json')`. To build one from your own font files, index them on the [Catalogs](https://dy.github.io/gpu-font/catalogs.html#my-fonts) page and press Download JSON.
 
@@ -108,7 +116,7 @@ Everything the matcher needs ships in the package: the model, the catalogs and t
 
 The page's address holds what is on show. A font sample is its font, `?sample=`, and its text, `?text=`; any other source is `?style=`, the crop's style, the numbers the model reads from it, never its pixels; `?catalog=` is the catalog searched. Copy the address, or press Link under the matches, to share them. A link made with another model says so over the page's own sample.
 
-`?catalog=` takes `all`, `google-fonts`, `dafont`, `adobe-fonts`, `github`, `debian`, `fontlibrary`, `other`, `my-fonts`, or one source inside Other, such as `collletttivo` or `fontshare`. With `embed`, the page shows the matcher alone, searching only that catalog, to put on your own site:
+`?catalog=` takes `popular`, which the page opens with, `all`, `google-fonts`, `dafont`, `adobe-fonts`, `github`, `debian`, `fontlibrary`, `latinotype`, `whatfontis`, `pangram-pangram`, `in-use`, `apple-system`, `other`, `my-fonts`, or one source inside Other, such as `collletttivo` or `typemates`. With `embed`, the page shows the matcher alone, searching only that catalog, to put on your own site:
 
 ```html
 <iframe src="https://dy.github.io/gpu-font/?catalog=collletttivo&embed" allow="clipboard-write" style="width: 100%; height: 960px; border: 0"></iframe>
@@ -116,32 +124,26 @@ The page's address holds what is on show. A font sample is its font, `?sample=`,
 
 ## How good it is
 
-On rendered crops of 5–10 characters from every Google Fonts family, on text the model never trained on ([method and full results](https://github.com/dy/gpu-font/blob/main/bench/style.md)):
+Every picture here shows a font whose name is known, on sites, threads, photographs and text the model never trained on and the ranking never counted, ranked as the page ranks:
 
-| | |
-|---|---:|
-| Right family in the top five | 93% |
-| Right family first | 73% |
-| Top five: Latin, other scripts, Chinese | 94%, 85%, 68% |
-| Top five at 16 px, at 32 px and larger | 88%, 95% |
-| Weight of the matched face, 100–900 | off by 6 on average |
-| Italic or upright | 99.8% right |
+| | First | Top five |
+|---|---:|---:|
+| [Text on websites](https://github.com/dy/gpu-font/blob/main/bench/photos.md#popular-fonts), each font as often as websites use it, 1,200 lines | 47% | 71% |
+| [One word on a real surface](https://github.com/dy/gpu-font/blob/main/bench/reader.md#on-the-photographs), photographed, in a Google font, 400 photographs | 56% | 77% |
+| [Requests on the DaFont forum](https://github.com/dy/gpu-font/blob/main/bench/photos.md#results), cropped by hand, 151 | 38% | 65% |
+| [Requests on the DaFont forum](https://github.com/dy/gpu-font/blob/main/bench/photos.md#forum-threads), cropped by a machine, 5,703 | 15% | 25% |
+| [Rendered crops](https://github.com/dy/gpu-font/blob/main/bench/style.md#by-requirement) of 5–10 characters, every Google Fonts family equally often, 20,851 | 67% | 91% |
 
-Families the model never trained on are found more often than Google's own: 751 held-out open families, searched with all nine catalogs at once (110,953 families) and scored on the exact family, 74% top five, against 71% for Google Fonts families under the same search ([other catalogs](https://github.com/dy/gpu-font/blob/main/bench/style.md#other-catalogs)).
+- **Websites** counts a font no catalog holds as missed: 9% of those lines. Arial, Helvetica and their kin are taken for one another at text sizes, so the right one is among the five more often than first. The page's second stage, which sets the first thirty fonts in the crop's own words, adds four points of first place where a catalog holds the font ([reader.md](https://github.com/dy/gpu-font/blob/main/bench/reader.md#websites)).
+- **Photographs** include that stage. Over all 8,955 photographs of 448 fonts, most known to their catalog by a picture or two, the first stage alone finds 48% in the top five and 25% first; WhatFontIs, which built the set from its own catalog of over 1.2 million fonts, finds 93% and 84% of the whole set.
+- **Requests** are scored where a catalog holds the answer: 65% of the first set, 71% of the second. On the same ones of the first Gemini 2.5 Flash finds 6% and GPT-4o-mini 19% in the top five, gpu-font 63% and 62%.
+- **Rendered crops** ask for a rare font as often as for Roboto, and putting the fonts people use first costs there: by likeness alone the same model finds 73% first and 93% in the top five. Latin reads 91%, other scripts 83%, Chinese 62%; 16 px 84%, 24 px and up 92%. The matched face's weight is off by 7 of 900 on average, its slant right 99.6% of the time.
 
-On photographs of one word printed or painted on real surfaces ([WhatFontIs-Bench](https://github.com/dy/gpu-font/blob/main/bench/photos.md)), searched across all nine catalogs (111,000 families), 597 of the set's 600 fonts indexed: 49% top five and 68% top twenty on the 8,955 images of 448 fonts the model never trained on, 26% first, each crop read as the page reads it: line by line, each line as it stands and cleaned, a steep line turned level as well; WhatFontIs itself reads 93% on the set, which was built from its catalogue. On DaFont forum requests, cropped by hand, 48% top five, with two thirds of the forum's confirmed answers indexed. On lines cut from the top websites' homepages, labelled by the font the browser drew them with and never trained on, 29% top five, 40% for web fonts.
-
-On 5,546 real "what font is this?" requests from the DaFont forum, held out from training ([forum threads](https://github.com/dy/gpu-font/blob/main/bench/photos.md#forum-threads)): 18.7% top five and 10.5% first, with seven answers in ten DaFont fonts the catalog knows by one preview line.
-
-On Pangram Pangram's own 667 product pictures ([photos.md](https://github.com/dy/gpu-font/blob/main/bench/photos.md#pangram-pangrams-own-pictures)), the design is in the first ten for 63% of whole pictures and 62% of their largest lines, from 11% and 17%: the catalogs hold every named weight and style of a variable font and a cover line "Aa" for every face, and a picture's lines are read one by one.
-
-With the crop's own words ([reader.md](https://github.com/dy/gpu-font/blob/main/bench/reader.md)): on 400 of those photographs, held-out Google families, the page's second stage lifts first place from 31% to 46% and the top five from 56% to 72%, the words read by a 156 KB line reader (character error 11%) or typed.
-
-Not yet: hand-drawn letters, icons, symbols and emoji, and matching capitals when a catalog holds only lowercase (57% top five).
+Not yet: hand-drawn letters, icons, symbols and emoji, a font told by its punctuation alone (28% top five; by its digits alone, 82%), and matching capitals when a catalog holds only lowercase (60% top five).
 
 ## Speed and size
 
-- `createMatcher()` downloads about 1.2 MB, compressed: the model (6-bit weights, 0.34 MB) and the Google Fonts catalog (4-bit vectors, 0.88 MB). DaFont's catalog adds 5.8 MB, GitHub 1.0 MB, Adobe Fonts 0.84 MB, Debian 0.37 MB, Font Library 0.32 MB, Pangram Pangram 0.31 MB, Other 0.18 MB and WhatFontIs 0.03 MB; the page's All downloads them all, about 9.7 MB.
+- `createMatcher()` downloads about 1.9 MB, compressed: the model (6-bit weights, 0.34 MB) and the Google Fonts catalog (4-bit vectors, 1.6 MB). The page opens with Popular, 1.1 MB more. DaFont's catalog is 5.8 MB, GitHub 1.7 MB, Adobe Fonts 0.86 MB, Debian 0.61 MB, Font Library 0.56 MB, Pangram Pangram 0.53 MB, Other 0.45 MB, Latinotype 0.23 MB, macOS 0.16 MB, Seen on websites 0.06 MB and WhatFontIs 0.03 MB; the page's All downloads them all, about 13 MB.
 - With WebGPU, a match takes 0.02 to 0.06 s by the machine's load. Reading a photograph's lines as they stand and cleaned adds about 0.2 s; a screenshot, two-tone, about 0.05. Without it, it runs on the CPU: about 1.1 s in Chromium and 1.1–1.7 s in Node. All measured on an Apple M4 Max.
 - The line reader is 0.16 MB compressed and reads a line in about 0.07 s on the CPU; setting the first 30 matches in its text takes about 0.24 s on WebGPU once their fonts are loaded. Without WebGPU the page shows the words read but keeps the catalog's order: on the CPU the thirty faces at three sizes would take half a minute.
 

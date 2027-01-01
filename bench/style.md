@@ -291,6 +291,24 @@ The first attempt stopped past step 3,000: the view pairs couple the batch's vie
 
 No check passed the start on validation, so nothing ships. The view pairs at this weight are the cheapest change tried on the converged model, a tenth to a third of a point of validation against a point for the cleaned views, and from 5,000 on the photographs' first place sat above the start, nine tenths above at 9,000; their top five did not. What the run could not show is the read it was for, the forum threads and their one-line DaFont rows, because only a checkpoint that passes the selection is saved: a run aimed at a read the training cannot evaluate should keep every checkpoint, so the target read can judge them after. Three of the tenth step's changes and this one are now measured alone on the ninth step's model, and none passes it on rendered text; what moved the reads this cycle were the references and the line finder, not the weights.
 
+## Thirteenth step, a probe: style across glyphs, and the forum's answers
+
+What the model should read is a face's style, whatever glyphs show it. Two reads now say how far it is from that, with nothing but the glyphs changed (`train.style cross_read`): capitals against lowercase references, 70.0% in the top five; Latin references and a query in the family's other script, 37.2%; a line of eight digits against letters, 47.6%; a line of punctuation against letters, 24.1% (`train.style_marks`: 1,968 and 1,961 validation families, FreeType, 48 px, clean). The training text explains the last two: the letter pools hold no digit, so the generator's share of digits never fired, and no line ever held a mark.
+
+`probe-style` ran 2,500 steps from `pangram-30k` with four changes: lines of digits and punctuation as a face's second view (`--marks .3`), 32 views a step from DaFont's forum threads and the previews that answered them, 9,405 of those faces as classes of their own (`--answers 32`), the view pairs with look-alikes set in the same letters, size and damage (`--pairs .3 --matched`), and the teacher at three times its weight (`--distill 3`), learning rate 1e-4. The start and the end on the same queries, with an exact sign test over the queries that changed:
+
+| Top five | Queries | Start | Step 2,500 | Gained | Lost | p |
+|---|---:|---:|---:|---:|---:|---:|
+| Capitals to lowercase | 3,946 | 70.1% | 70.1% | 98 | 98 | 1.00 |
+| Latin to another script | 871 | 37.2% | 38.0% | 23 | 16 | 0.34 |
+| Letters to digits | 1,968 | 47.6% | 48.8% | 84 | 60 | 0.06 |
+| Letters to punctuation | 1,961 | 24.1% | 25.7% | 108 | 77 | 0.03 |
+| DaFont requests among 20,000 previews | 2,782 | 27.2% | 27.9% | 85 | 64 | 0.10 |
+
+Catalog validation fell from 93.4% to 92.5% and the development photographs from 82.0% to 80.5%, the dip every continued run shows. One read in five under 0.05 is what five reads can give by chance, and a point is not the size of the gap. The recipe does not earn a full run. It was a probe, a twelfth of one: it shows the direction is not wrong, not where 30,000 steps would end.
+
+A batch is taken in shares, and `--cut` now sets how many: 192 views in two shares held 13 GB on the device, in four 4.7 GB, at 1.9 to 2.2 seconds a step against 1.6 on the same shared machine.
+
 ## Other rasterizers, and 12 px
 
 Queries and references both come from Chromium on macOS. `scripts/style-bench-engines.mjs` renders the catalog validation queries through Playwright's WebKit (Safari's engine) and Firefox, and through Chromium at 12 px, packed as benchmarks of their own; the 64-number model against the same Chromium references:
@@ -376,22 +394,22 @@ The exact-family rule gives no credit to a clone: TeX Gyre and URW base 35 are t
 
 ## By requirement
 
-`train.style breakdown` splits the catalog benchmark's test queries, every family on text never trained on, by the requirements ([report](style-breakdown.json)), with the same script-aware search and twin credit; the figures are the shipped model's (`pangram-30k`).
+`train.style breakdown` splits the catalog benchmark's test queries, every family on text never trained on, by the requirements ([report](style-breakdown.json)), with the same script-aware search and twin credit; the figures are the shipped model's (`pangram-30k`), ranked as the page ranks since use counts ([below](#use)). Whole, 90.6% in the top five and 67.0% first; by likeness alone the same model read 93.1% and 73.2%, and the benchmark asks for every family equally often, where the page is asked for some far more.
 
-Decorative styles are the easy ones: slab geometric 100.0% (153 queries), serif didone 100.0% (206), theme shaded 100.0%, slab clarendon 99.4%, slab humanist 99.1%, theme medieval 98.8%; display 97.2% and handwriting 96.3% as categories. Plain text faces are the hard ones, because many of them look alike: sans geometric 89.2%, sans humanist 89.4%, serif transitional 90.5%, sans neo-grotesque 91.4%, sans serif overall 90.4%. So a collected catalog of brush or script faces needs coverage, not training.
+Decorative styles are the easy ones: slab geometric 99.3% (153 queries), serif didone 99.0% (206), theme medieval 98.8%, slab humanist 98.5%, theme shaded 98.1%; display 96.2% and handwriting 95.9% as categories. Plain text faces are the hard ones, because many of them look alike and the best known of them comes first: sans geometric 84.4%, sans humanist 86.7%, sans neo-grotesque 87.5%, serif transitional 89.9%, sans serif overall 86.1%. So a collected catalog of brush or script faces needs coverage, not training.
 
-Length matters as expected: 91.1% at 5–7 characters, 95.3% at 8–10. Other scripts trail Latin because of the script filter, not the encoder: Latin 93.9%, other scripts 85.5% on their own letters (the open fonts brought 158 scripts into the head; on rare ones the detection is still the weak link, see todo.md). Chinese is 67.7% (418 queries).
+Length matters as expected: 88.4% at 5–7 characters, 93.3% at 8–10. Latin reads 91.4%, other scripts 83.3% on their own letters, Chinese 62.2% (418 queries).
 
 The shipped catalog holds every case and script of a face, which hides how little style crosses between letterforms. With one kind of reference removed for every family:
 
 | Query | References kept | Top-5 | With every reference |
 |---|---|---:|---:|
-| Capitals | lowercase only | 59.5% | 93.9% |
-| Lowercase | capitals only | 67.3% | 92.7% |
-| Other scripts | Latin only | 64.3% | 85.5% |
-| Chinese | Latin only | 41.5% | 67.0% |
+| Capitals | lowercase only | 59.8% | 91.9% |
+| Lowercase | capitals only | 64.4% | 90.5% |
+| Other scripts | Latin only | 57.2% | 83.3% |
+| Chinese | Latin only | 41.0% | 61.6% |
 
-A catalog built from one case or from Latin alone, like most collected previews, finds capitals, other scripts and Chinese far less often. Every cross row rose one to three points with the sixth step's data, other scripts another two with the seventh's, and every row one to four with the ninth's. Style transfer across case and script is still the next thing to train.
+A catalog built from one case or from Latin alone, like most collected previews, finds capitals, other scripts and Chinese far less often. Style transfer across case and script is still the next thing to train.
 
 ## Catalog
 
@@ -402,6 +420,45 @@ The page shows one row per family. Kinds of one family that are twins in the cro
 DaFont's catalog is built from the site's own preview pictures, one line a face. The collector fetched three lines a face in the ninth step's cycle, and the catalog compiled from them was read beside the one-line catalog with the model fixed: on the forum threads it read 19.3% top five against 17.5%, on the final photographs 41.8% against 43.1% (DaFont's own answers 32.4% against 30.4%, Google's 49.8% against 51.0%), on Halford's requests 39.1% against 41.1%, for 4.2 MB more gzipped (9.9 MB against 5.8). The one-line catalog ships; the three-line compile stays under `.data/catalogs-aside` for the next model, and the preview preparation now skips a face's line that is blank (a font without digits) and says how many.
 
 **The cover line.** A specimen's cover is two letters of both cases, "Aa", and a two-glyph crop matches neither case line of a dozen letters: on Pangram Pangram's 206 covers the design was in the first ten 46.1% of the time among every catalog. Since 0.4.2 every face with both cases carries a third Latin row, the cover line "Aa" drawn at the three sizes as the case lines are (`SHORT` in train/style_catalog.py and src/references.mjs, `Latn-mixed`), in the Google catalog, the file-built catalogs and the browser's own My fonts alike. Measured first with the row in Pangram's catalog alone, the covers read 98.1% in the first ten and 75.7% first, the tallest lines of all its pictures 62.4% from 47.1%, lines that are not covers 48.3% from 46.5% ([photos.md](photos.md), Next). With the row in every catalog, Google's included, the reads of single lines hold or gain: the 151 forum crops 48.3% to 50.3% top five and 27.2% to 28.5% first, the 5,546 forum threads 18.7% to 18.8%, the final photographs 49.2% as before, the same-text read and the finder set unchanged; on the catalog test the row costs 0.07 points of top five (92.99% against 93.06%). On Pangram Pangram's pictures the gain stands with every catalog's rows in the race: whole pictures 47.5% to 63.4% in the first ten, the tallest lines 47.1% to 62.1%, the covers 97.1% and 61.2% first, 56 of 58 designs found from some picture. The held-out web screens read 29.1% as before and the Commons photographs 4.5%.
+
+## Digits
+
+A catalog knew a font by its letters alone, and a price, a date or a phone number holds none. Since the thirteenth step's probe showed what the gap costs, each face that draws all ten digits has one more row, the line "0123456789" at the three reference sizes (`DIGITS` in train/style_catalog.py and src/references.mjs): 8,135 of Google's 8,186 faces and 26,599 of the 31,773 in the other file-built catalogs, most of the rest lacking a digit. Catalogs built from pictures of a site's own words (DaFont, Adobe Fonts, Latinotype, WhatFontIs) have none to add. The letter rows are byte for byte as they were.
+
+Lines of eight digits, and of punctuation, in the validation families (`train.style_reads`, [report](style-reads.json)), by likeness alone, the fonts of every script the crop may be in searched:
+
+| Top five / first | Queries | Without the digit line | With it |
+|---|---:|---:|---:|
+| Digits alone | 1,991 | 43.7% / 25.8% | 81.6% / 56.3% |
+| Punctuation alone | 1,982 | 25.4% / 15.0% | 27.9% / 15.0% |
+| The catalog benchmark's validation lines, letters | 6,852 | 93.4% / 75.4% | 92.9% / 75.0% |
+
+Half a point on letters is the price: a row more for every face is a row more that can be wrongly nearest.
+
+The line reader learned digits with them ([reader.md](reader.md)): before, it read no digit line right, so the second stage set the shortlist in the wrong text.
+
+## Use
+
+Two fonts that look alike in a crop are not equally likely to be the one on the page. Ranked by likeness alone among a hundred thousand families, Helvetica lost its own crops to fonts few have met. Four changes, none touching the model, answer that.
+
+**Use counts where a crop leaves doubt.** `scripts/popularity.mjs` gives each family a level from 0 to 13: the whole doublings of its share of use above one in 100,000, its share being the mean of two, the sites its text was drawn on (32,214 development sites of the web screens, [photos.md](photos.md#web-screens)) and the forum answers that named it (87,233 development threads). The ranking adds to a family's score an eighteenth of the doubt for each level, the doubt being what the best likeness leaves below 1, at most 0.15 (`matchReadings`, src/catalog.mjs). A near-perfect match leaves almost none, so a clear crop of a rare font still names it. The sites were drawn on a Mac; where a Mac draws San Francisco, Times or Courier, Windows draws Segoe UI, Times New Roman or Courier New, and such a site counts for both.
+
+**Rows learned from use.** A reference is drawn clean, black on white; on a page the same font is fourteen pixels tall, grey on blue and hinted. `scripts/learned.mjs` takes the crops of a font on the development sites, 600 a font at most, and adds their centres, one for every two crops and 300 at most, to the font's rows: 16,108 rows. They count a twenty-fifth less than a drawn one: made of real crops they lie nearer every real crop, the wrong ones too. 172 families no catalog held, met on three sites or more, make a catalog of their own, Seen on websites (`in-use`): a name, its weights and those centres, nothing of a file.
+
+**Every script a crop may be in.** The search used to keep the fonts of the one script the model thought likeliest; digits, which every script shares, could read as Cyrillic and hide every font that draws Latin alone. It keeps now the fonts of each script given a twentieth or more, and a font is matched in the scripts it is met in, so Hiragino, indexed by its Latin letters, is found by its kana.
+
+**Popular.** The page opens with the families people meet: Google Fonts and every other family of level 2 and up, 8,719 in all, 3.05 MB with the model where All is 13. On websites it finds what All finds.
+
+The weight is a trade. Exact family, in Popular, on pictures held out from all of the above, and on two sets where every font is asked for equally often:
+
+| First / top five | Queries | Likeness alone | 1/36 | 1/27 | 1/18 (shipped) | 1/12 |
+|---|---:|---:|---:|---:|---:|---:|
+| Text on held-out websites, fonts as often as met | 1,200 | 34.1 / 53.2% | 42.8 / 62.1% | 43.8 / 63.9% | 44.1 / 66.6% | 44.6 / 67.8% |
+| Held-out forum requests | 800 | 9.6 / 15.6% | 10.8 / 16.9% | 10.6 / 17.0% | 10.8 / 17.6% | 10.6 / 17.5% |
+| WhatFontIs-Bench photographs, 20 a font | 800 | 18.0 / 32.1% | 19.5 / 31.4% | 18.6 / 31.1% | 16.6 / 30.8% | 14.4 / 29.1% |
+| Rendered crops, every Google family equally | 1,200 | 63.0 / 88.3% | 59.0 / 86.2% | 58.3 / 85.0% | 54.8 / 82.0% | 48.8 / 77.3% |
+
+**The price is real:** a rarely used family comes among the first five on its own rendered crop six points less often than by likeness alone, and first eight points less. The page is for the fonts people ask about, and there the same weight gains thirteen. The benchmark tables above this section, read by likeness alone, stand for the model, not for the ranking. The weight was first chosen on 2,929 held-out website lines, the 1,200 of [photos.md](photos.md#popular-fonts) among them; this table's are others, and it stays. The density of the learned rows and their twenty-fifth were chosen on this table's website lines, so its column for the shipped weight is a little kind; photos.md's lines had no part in that choice.
 
 ## Crop edges
 

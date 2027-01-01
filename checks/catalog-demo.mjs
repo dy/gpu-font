@@ -3,7 +3,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { openSync, readSync, closeSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { chromium } from 'playwright'
-import { readCatalog, subsetCatalog, matchCatalog, bestOf, foldTwins, embedWindows, unit, rowBytes, unpack, readHeads, verdict, writeStyle, readStyle } from '../src/catalog.mjs'
+import { readCatalog, unionCatalogs, subsetCatalog, matchReadings, foldTwins, possible, embedWindows, unit, rowBytes, unpack, readHeads, verdict, writeStyle, readStyle } from '../src/catalog.mjs'
 import { packVectors } from '../src/references.mjs'
 import { SHORTLIST } from '../src/sametext.mjs'
 import { previewAddress } from '../previews.mjs'
@@ -20,7 +20,7 @@ const expectedIntro = [`Finds the closest of ${data.families.toLocaleString('en-
 const intro = page => page.locator('#intro-lead, #intro-scope').allTextContents()
 // The verdict: one pill per label, category, then an optional fine class, posture and script as a word, not an ISO 15924 code.
 const verdictPills = async page => (await page.locator('#result-summary > .pill').allTextContents()).join('|'), VERDICT = /^[^|]+(\|[^|]+)?\|(Upright|Italic)\|Latin$/
-const base = `http://127.0.0.1:${process.env.PORT || 4179}`
+const base = `http://127.0.0.1:${process.env.PORT || 4179}`, GOOGLE = `${base}/?catalog=google-fonts`  // the page opens with Popular; what is checked in one catalog names it
 execFileSync(process.execPath, ['scripts/python.mjs', '-m', 'scripts.encoder_reference', 'models/encoder/encoder.json', '.data/encoder/runtime-reference.json'], { stdio: 'inherit' })
 const reference = await read('.data/encoder/runtime-reference.json')
 assert.equal(reference.encoderSha256, data.encoderSha256)
@@ -52,28 +52,28 @@ async function choose(page, id) {
 async function verify(page, value, option) {
   assert.deepEqual(await intro(page), expectedIntro, 'Shipped figures and measured accuracy stay fixed through catalog switches')
   assert.doesNotMatch(await page.locator('body').textContent(), /never leaves|nothing is uploaded|images stay/i)
-  const catalog = readCatalog(await read(option.file), data), expected = value.embeddings ? bestOf(value.embeddings.map(e => matchCatalog(e, catalog, value.verdict))) : matchCatalog(value.embedding, catalog, value.verdict)
+  const catalog = readCatalog(await read(option.file), data), expected = matchReadings(value.embeddings ?? [value.embedding], catalog, value.verdict)
   assert.deepEqual(value.matches, expected)
   assert.equal(value.catalog.sha256, option.sha256); assert.equal(value.accepted, null); assert.equal(value.scoreType, 'cosine')
-  // Only families that can draw the detected script are ranked; a catalog with none of them ranks every family by style.
-  const script = value.verdict?.script?.[0]?.label, drawable = new Set(catalog.faces.filter(f => !script || !Array.isArray(f.scripts) || f.scripts.includes(script)).map(f => f.familyId)).size
+  // Only families that can draw a script the crop may be in are ranked; a catalog with none of them ranks every family by style.
+  const script = value.verdict?.script?.[0]?.label, scripts = possible(value.verdict), drawable = new Set(catalog.faces.filter(f => !script || !Array.isArray(f.scripts) || scripts.some(s => f.scripts.includes(s))).map(f => f.familyId)).size
   assert.equal(value.matches.length, drawable || catalog.families)
   if (artifact.heads) assert.ok(value.verdict && script, 'Encoders with heads report a typed verdict')
   // The page shows one row per family (its kinds with identical letters in the crop's script folded); the saved result keeps every family.
-  // With the crop's words read, the first rows are set in them (src/sametext.mjs): the saved result says the order and the scores, catalog
-  // and text added, and the page shows their mean; each row's combined score is its catalog score plus its text score, or twice the catalog's
-  // where its face could not be drawn.
-  let shown = foldTwins(value.matches, catalog, { script, limit: 5 }), scores = shown.map(m => m.score.toFixed(3))
+  // With the crop's words read, the first rows are set in them (src/sametext.mjs): the saved result says the order and the
+  // scores the page shows: the mean of a row's catalog and text scores and what use adds, a face that could not be drawn gaining the drawn ones' mean.
+  let shown = foldTwins(value.matches, catalog, { script, limit: 5 }), scores = shown.map(m => m.likely.toFixed(3))
   if (value.sametext) {
     const first = foldTwins(value.matches, catalog, { script, limit: SHORTLIST }), byFamily = new Map(first.map(m => [m.family, m]))
     assert.ok(value.sametext.text.trim().length >= 2, 'A text ranked by has at least two characters')
     assert.deepEqual(new Set(value.sametext.rows.map(r => r.family)), new Set(first.map(m => m.family)), 'The text ranks exactly the shortlist')
+    const drawn = value.sametext.rows.filter(r => r.textScore !== null), gain = drawn.reduce((sum, r) => sum + r.textScore - byFamily.get(r.family).score, 0) / (drawn.length || 1)
     for (const row of value.sametext.rows) {
-      const { score } = byFamily.get(row.family)
-      assert.ok(row.textScore === null || (row.textScore >= -1 && row.textScore <= 1)); assert.ok(Math.abs(row.combined - (score + (row.textScore ?? score))) < 1e-9, `${row.family}: combined is catalog plus text`)
+      const { score, likely } = byFamily.get(row.family)
+      assert.ok(row.textScore === null || (row.textScore >= -1 && row.textScore <= 1)); assert.ok(Math.abs(row.combined - (likely + (row.textScore === null ? gain : row.textScore - score) * Math.min(1, value.lineHeight / 48) / 2)) < 1e-9, `${row.family}: combined is the mean of catalog and text, and use`)
     }
     assert.ok(value.sametext.rows.every((r, i) => !i || r.combined <= value.sametext.rows[i - 1].combined), 'Sorted by the combined score')
-    shown = value.sametext.rows.slice(0, 5).map(r => byFamily.get(r.family)); scores = value.sametext.rows.slice(0, 5).map(r => (r.combined / 2).toFixed(3))
+    shown = value.sametext.rows.slice(0, 5).map(r => byFamily.get(r.family)); scores = value.sametext.rows.slice(0, 5).map(r => Math.min(1, r.combined).toFixed(3))
   }
   assert.equal(await page.locator('.result').count(), Math.min(5, shown.length))
   assert.deepEqual(await page.locator('.result-score').allTextContents(), scores)
@@ -99,7 +99,7 @@ try {
   // DaFont's previews come from a local copy of one of them: the check never loads DaFont's site.
   const dafontPicture = await readFile('.data/previews/dafont/images/-aula-402.png')
   await page.route('https://www.dafont.com/img/preview/**', route => route.fulfill({ contentType: 'image/png', body: dafontPicture }))
-  await page.goto(base); await page.waitForFunction(() => document.body.dataset.ready === 'true')
+  await page.goto(GOOGLE); await page.waitForFunction(() => document.body.dataset.ready === 'true')
   const original = await result(page)
   assert.equal(original.backend, 'WebGPU'); await verify(page, original, data.catalogs[0])
   // Parastoo draws Lora's Latin letters identically (below the renderer noise); either is the correct first match.
@@ -154,7 +154,7 @@ try {
   // accuracy panel ends with what it measured.
   const measures = await page.locator('#how-it-works .metrics > div').evaluateAll(cols => cols.map(c => { const r = c.getBoundingClientRect(); return [c.id, Math.round(r.left), Math.round(r.top), Math.round(r.bottom), c.querySelectorAll('p').length] }))
   const [text, copy, facts, figure] = await page.locator('#how-it-works :is(.split > :nth-child(2), .explanation-copy, .facts, .split > :nth-child(3))').evaluateAll(e => e.map(x => x.getBoundingClientRect()).map(r => ({ left: Math.round(r.left), top: Math.round(r.top), bottom: Math.round(r.bottom) })))
-  assert.deepEqual(measures.map(([id, left, , , prose]) => [id, left, prose]), [['how-accurate', figure.left, 3], ['how-fast', figure.left, 0]], 'Accuracy and speed sit in the right column of How it works')
+  assert.deepEqual(measures.map(([id, left, , , prose]) => [id, left, prose]), [['how-accurate', figure.left, 4], ['how-fast', figure.left, 0]], 'Accuracy and speed sit in the right column of How it works')
   assert.ok(measures[1][2] >= measures[0][3], 'Speed sits under accuracy')
   assert.ok(facts.left === text.left && facts.top >= copy.bottom, 'The model\'s facts sit under the text')
   // How does it compare is its table alone and follows the questions; Goals are gone, answered by the questions; the API lives in the README.
@@ -178,13 +178,13 @@ try {
   // Accuracy: a tab for each kind of input, rendered text first. Each panel has two bars, the first result and the top 5,
   // filled to its shipped metric, and ends with what was measured. No title over the other questions.
   const panels = () => page.locator('#how-accurate [role="tabpanel"]').evaluateAll(ps => ps.map(p => [p.id, p.inert, p.checkVisibility({ visibilityProperty: true }), [...p.querySelectorAll('.meter')].map(e => [e.previousElementSibling.textContent, e.dataset.metric, Number(e.style.getPropertyValue('--value'))]), p.querySelector('.meters-note').textContent]))
-  const accuracy = [['rendered-accuracy', 'top1', 'top5Accuracy', `${data.metrics.renderedCount.toLocaleString('en-US')} crops`], ['photos-accuracy', 'photosTop1', 'photosTop5', `${data.metrics.photosCount.toLocaleString('en-US')} photos`], ['requests-accuracy', 'requestsTop1', 'requestsTop5', `${data.metrics.requestsCount} “What font is this?” posts`]]
+  const accuracy = [['rendered-accuracy', 'top1', 'top5Accuracy', `${data.metrics.renderedCount.toLocaleString('en-US')} crops`], ['websites-accuracy', 'websitesTop1', 'websitesTop5', `${data.metrics.websitesCount.toLocaleString('en-US')} lines`], ['photos-accuracy', 'photosTop1', 'photosTop5', `${data.metrics.photosCount.toLocaleString('en-US')} photos`], ['requests-accuracy', 'requestsTop1', 'requestsTop5', `${data.metrics.requestsCount} “What font is this?” posts`]]
   const expectPanels = shown => accuracy.map(([id, top1, top5], i) => [id, i !== shown, i === shown, [['1st result', top1, data.metrics[top1]], ['Top 5', top5, data.metrics[top5]]]])
   assert.deepEqual((await panels()).map(p => p.slice(0, 4)), expectPanels(0), 'Accuracy opens on rendered text')
   assert.ok((await panels()).every((p, i) => p[4].startsWith(accuracy[i][3])), 'Each accuracy panel says what it measured')
   const accuracyHeight = await page.locator('#how-accurate').evaluate(e => e.offsetHeight)
-  await page.locator('#photos-tab').click(); assert.deepEqual((await panels()).map(p => p.slice(0, 4)), expectPanels(1))
-  await page.keyboard.press('ArrowRight'); assert.deepEqual((await panels()).map(p => p.slice(0, 4)), expectPanels(2), 'Arrow keys move between tabs')
+  await page.locator('#photos-tab').click(); assert.deepEqual((await panels()).map(p => p.slice(0, 4)), expectPanels(2))
+  await page.keyboard.press('ArrowRight'); assert.deepEqual((await panels()).map(p => p.slice(0, 4)), expectPanels(3), 'Arrow keys move between tabs')
   assert.equal(await page.evaluate(() => document.activeElement.id), 'requests-tab')
   assert.equal(await page.locator('#how-accurate').evaluate(e => e.offsetHeight), accuracyHeight, 'Switching tabs never moves the page')
   await page.keyboard.press('Home'); assert.deepEqual((await panels()).map(p => p.slice(0, 4)), expectPanels(0))
@@ -320,7 +320,7 @@ try {
   // With the crop's words read, the first rows come in the text's order with averaged scores, the rest as the catalog ranks them (app.mjs ranking).
   const firstFaces = new Map(foldTwins(original.matches, googleCatalog, { script: googleScript, limit: SHORTLIST }).map(m => [m.family, m])), past = foldTwins(original.matches, googleCatalog, { script: googleScript, limit: 101 }).slice(SHORTLIST)
   const listed = original.sametext ? [...original.sametext.rows.map(r => firstFaces.get(r.family)), ...past].slice(0, 100) : all
-  const listedScores = original.sametext ? [...original.sametext.rows.map(r => (r.combined / 2).toFixed(3)), ...past.map(m => m.score.toFixed(3))].slice(0, 100) : all.map(m => m.score.toFixed(3))
+  const listedScores = original.sametext ? [...original.sametext.rows.map(r => Math.min(1, r.combined).toFixed(3)), ...past.map(m => m.likely.toFixed(3))].slice(0, 100) : all.map(m => m.likely.toFixed(3))
   // A face Google Fonts refuses says so instead of leaving a gap (the sixth row's subset request is made to fail).
   const refused = url => url.href.includes('&text=') && url.href.includes(`family=${encodeURIComponent(listed[5].face.family).replaceAll('%20', '+')}`)
   await page.route(refused, route => route.fulfill({ status: 400, body: '' }))
@@ -372,6 +372,7 @@ try {
   assert.ok(await page.locator('#results .result').nth(listed.length - 1).locator('.result-preview').evaluate(i => i.style.visibility === 'hidden' || i.value !== 'Hamburg'), 'A far subset row shows its name, or the read words, until it comes near')
   await page.locator('#results .result').last().scrollIntoViewIfNeeded()
   await page.waitForFunction(() => { const input = [...document.querySelectorAll('#results .result-preview')].at(-1); return input.value === 'Hamburg' && input.style.visibility === '' })
+  await page.locator('#results .result').first().scrollIntoViewIfNeeded()  // redrawn while far from view, the first row too waits to come near
   await page.locator('#preview-text').fill('')
   await page.waitForFunction(() => !document.querySelector('#results').hasAttribute('aria-busy'))  // the list settles after the text changed it
   await page.unroute(refused)
@@ -412,9 +413,10 @@ try {
   // All searches every shipped catalog as one; a Google family keeps its specimen link there. Menu rows centre their text.
   assert.ok(await page.locator('.catalog-option').evaluateAll(options => options.every(o => getComputedStyle(o).alignItems === 'center')), 'Catalog menu rows centre their name and count')
   // Each shipped catalog shows its source's favicon, stored with the site; All and Other, which mix sources, the catalog icon.
-  assert.ok(data.catalogs.every(c => c.icon || c.sources), 'Every single-source catalog has a favicon')
+  // Latinotype's site has no icon (2026-12-31), so its catalog shows the catalog icon too.
+  assert.deepEqual(data.catalogs.filter(c => !c.icon && !c.sources).map(c => c.id), ['latinotype', 'in-use'], 'Every other single-source catalog has a favicon')
   assert.deepEqual(await page.locator('#catalog-list .catalog-option').evaluateAll(options => options.map(o => { const icon = o.firstElementChild; return [o.dataset.catalog, icon.tagName, icon.tagName !== 'IMG' || (icon.complete && icon.naturalWidth > 0 && icon.getAttribute('src'))] })),
-    [['all', 'svg', true], ...data.catalogs.map(c => [c.id, c.icon ? 'IMG' : 'svg', c.icon ?? true])], 'Catalog menu icons')
+    [['popular', 'svg', true], ['all', 'svg', true], ...data.catalogs.map(c => [c.id, c.icon ? 'IMG' : 'svg', c.icon ?? true])], 'Catalog menu icons')
   await choose(page, 'all')
   const shippedFaces = (await Promise.all(data.catalogs.map(c => read(c.file)))).flatMap(c => c.faces)
   assert.equal(await page.locator('#catalog-size').textContent(), `All: ${new Set(shippedFaces.map(f => f.familyId)).size.toLocaleString('en-US')} families, ${shippedFaces.length.toLocaleString('en-US')} faces`)
@@ -495,16 +497,17 @@ try {
     await verify(page, value, option); assert.deepEqual(value.embedding, original.embedding); assert.deepEqual(value.inputs, original.inputs)
     assert.equal(value.cachedEmbedding, true)
     if (option.id !== 'google-fonts') {
-      // Each match shows the words in its face when the face's host serves the file, else DaFont's own preview for a DaFont face,
+      // Each match shows the words in its face when the face's host serves the file or this machine has the font, else DaFont's own preview for a DaFont face,
       // the picture stored with the site for any other, or says it has none.
       // The rows as shown: the same-text stage re-sorts the shortlist once faces the page can draw take part.
       const folded = foldTwins(value.matches, readCatalog(await read(option.file), data), { script: value.verdict?.script?.[0]?.label, limit: SHORTLIST }), byFamily = new Map(folded.map(m => [m.family, m]))
       const faces = (value.sametext ? value.sametext.rows.map(r => byFamily.get(r.family)) : folded).slice(0, 5).map(m => m.face)
-      assert.equal(await page.locator('.result-preview').count(), faces.filter(f => f.file).length, 'Only a face its host serves is drawn')
+      const here = await page.evaluate(async faces => { const { installed } = await import('./installed.mjs'); return Promise.all(faces.map(installed)) }, faces), drawn = faces.map((f, i) => Boolean(f.file || here[i]))
+      await page.waitForFunction(n => document.querySelectorAll('.result-preview').length === n, drawn.filter(Boolean).length)  // only a face its host serves, or the machine has, is drawn
       assert.equal(await page.locator('.reference-preview').count(), 0, 'Captured specimens are never shipped')
-      assert.ok((await page.locator('.result .font-name a').evaluateAll(links => links.map(a => a.href))).every(href => /^https:\/\//.test(href)), 'Each match links to its source instead')
+      assert.deepEqual(await page.locator('.result .font-name a').evaluateAll(links => links.map(a => /^https?:\/\//.test(a.href))), faces.map(f => Boolean(f.sourceUrl) || option.id === 'google-fonts'), 'Each match links to its source instead, a font only seen on websites to its maker when known')
       await page.waitForFunction(() => [...document.querySelectorAll('#results .result')].every(previewState))
-      assert.deepEqual((await page.locator('#results .result').evaluateAll(rows => rows.map(previewState))).map(state => state?.startsWith('font ') ? 'font' : state), await Promise.all(faces.map(async f => f.file ? 'font' : pictureless.has(f.id) ? 'No preview available' : `image ${new URL(await previewAddress(f), `${base}/`)}`)), option.id)
+      assert.deepEqual((await page.locator('#results .result').evaluateAll(rows => rows.map(previewState))).map(state => state?.startsWith('font ') ? 'font' : state), await Promise.all(faces.map(async (f, i) => drawn[i] ? 'font' : option.id === 'in-use' || pictureless.has(f.id) ? 'No preview available' : `image ${new URL(await previewAddress(f), `${base}/`)}`)), option.id)
     }
   }
   assert.deepEqual((await result(page)).matches, original.matches)
@@ -513,7 +516,7 @@ try {
   const broken = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
   await broken.addInitScript(`globalThis.previewState = ${previewState}`)
   for (const pictures of ['**/previews/**', 'https://www.dafont.com/img/preview/**']) await broken.route(pictures, route => route.fulfill({ status: 404, body: '' }))
-  await broken.goto(base); await result(broken)
+  await broken.goto(GOOGLE); await result(broken)
   for (const catalogId of ['debian', 'dafont']) {
     await choose(broken, catalogId); await result(broken)
     await broken.waitForFunction(() => [...document.querySelectorAll('#results .result')].every(previewState))
@@ -529,7 +532,7 @@ try {
   const custom = await read(data.catalogs[0].file)
   // Smallest compatible catalog, retaining one real vector and exact owner.
   custom.faces = custom.faces.slice(0, 1)
-  custom.vectors = { ...custom.vectors, shape: [1, custom.dimensions], data: Buffer.from(custom.vectors.data, 'base64').subarray(0, rowBytes(custom.vectors, custom.dimensions)).toString('base64'), scales: custom.vectors.scales.slice(0, 1), owners: [0] }
+  custom.vectors = { ...custom.vectors, shape: [1, custom.dimensions], data: Buffer.from(custom.vectors.data, 'base64').subarray(0, rowBytes(custom.vectors, custom.dimensions)).toString('base64'), scales: custom.vectors.scales.slice(0, 1), owners: [0], learned: 0 }
   await page.locator('#catalog-file').setInputFiles({ name: 'myfonts.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(custom)) })
   await page.waitForFunction(() => document.querySelector('#catalog-label').textContent === 'myfonts.json')
   const imported = await result(page)
@@ -544,7 +547,7 @@ try {
   if (data.catalogs.length > 2) {
     const fresh = await browser.newPage(); fresh.on('pageerror', e => issues.push(e.message))
     await fresh.addInitScript(() => Object.defineProperty(Navigator.prototype, 'connection', { get: () => ({ effectiveType: '4g', saveData: true }), configurable: true }))
-    await fresh.goto(base); const before = await result(fresh)
+    await fresh.goto(GOOGLE); const before = await result(fresh)
     let release, entered
     const gate = new Promise(r => { release = r }), started = new Promise(r => { entered = r })
     const slow = data.catalogs[1]
@@ -720,7 +723,14 @@ try {
   const heads = readHeads(artifact), shared = await browser.newContext({ viewport: { width: 1440, height: 1000 } })
   shared.on('page', p => p.on('pageerror', e => issues.push(e.message)))
   await shared.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base })
-  const sender = await shared.newPage(); await sender.goto(base); await result(sender)
+  // It opens with Popular: Google Fonts and the other catalogs' families in use, two files, each match marked with its source.
+  const google = readCatalog(await read(data.catalogs[0].file), data), opening = unionCatalogs([google, readCatalog(await read(data.popular.file), data)])
+  const sender = await shared.newPage(), senderFiles = requested(sender); await sender.goto(base); const initial = await result(sender)
+  assert.deepEqual(initial.matches, matchReadings(initial.embeddings ?? [initial.embedding], opening, initial.verdict)); assert.deepEqual([initial.catalog.id, initial.catalog.sha256], ['popular', [data.catalogs[0].sha256, data.popular.sha256]])
+  assert.equal(opening.families, data.popular.families); assert.ok([data.catalogs[0].file, data.popular.file].every(file => senderFiles.has(file)))
+  assert.deepEqual([await sender.locator('#catalog-label').textContent(), await sender.locator('[data-catalog="popular"]').getAttribute('aria-pressed'), await sender.locator('#catalog-loading-name').textContent()], ['Popular', 'true', ''])
+  const titles = await sender.locator('#results .match-source').evaluateAll(all => all.map(m => m.title)), sources = new Set([data.catalogs[0].name, ...data.popular.sources.map(s => s.name)])
+  assert.ok(titles.length >= 5 && titles.every(name => sources.has(name)), `Under Popular each match shows its source: ${titles}`)
   // The page's own sample needs no address. Another sample is named by its font, and a link to it draws it again.
   await sender.waitForTimeout(700); assert.equal(new URL(sender.url()).search, '', 'The page\'s own sample needs no address')
   const named = data.fonts.find(f => f.id !== 'lora')
@@ -748,26 +758,38 @@ try {
   const link = sender.url(), style = new URL(link).searchParams.get('style'), decoded = readStyle(style).embedding
   assert.equal(style, writeStyle(sent.embedding, data.modelSha256)); assert.equal(new URL(link).searchParams.has('catalog'), false, 'The default catalog needs no name')
   await sender.locator('#copy-link').click(); assert.equal(await sender.evaluate(() => navigator.clipboard.readText()), link, 'Link copies the address')
-  const receiver = await shared.newPage(); await receiver.goto(link); const got = await result(receiver), google = readCatalog(await read(data.catalogs[0].file), data)
-  assert.equal(got.shared, true); assert.deepEqual(got.embedding, Array.from(decoded)); assert.deepEqual(got.matches, matchCatalog(decoded, google, verdict(decoded, heads)))
-  const top = value => foldTwins(value.matches, google, { script: value.verdict?.script?.[0]?.label, limit: 5 }).map(m => m.family)
+  const receiver = await shared.newPage(); await receiver.goto(link); const got = await result(receiver)
+  assert.equal(got.shared, true); assert.deepEqual(got.embedding, Array.from(decoded)); assert.deepEqual(got.matches, matchReadings([decoded], opening, verdict(decoded, heads)))
+  const top = value => foldTwins(value.matches, opening, { script: value.verdict?.script?.[0]?.label, limit: 5 }).map(m => m.family)
   assert.deepEqual(top(got), top(sent), 'The receiver sees the sender\'s five families')
   assert.deepEqual([await receiver.locator('#message').textContent(), await receiver.locator('#empty').isVisible()], ['Matches from a shared link: it holds the crop’s style, not its image.', true])
   await receiver.waitForTimeout(700); assert.equal(receiver.url(), link, 'An opened link keeps its address')
+  // A family Google no longer lists is still found, marked, and linked to its files; a face Google no longer serves shows its
+  // stored picture; an ExtraLight whose file calls itself 275 is asked for at 200, the weight Google serves.
+  const styleOf = id => { const row = google.owners.indexOf(google.faces.findIndex(f => f.id === id)); return writeStyle(google.vectors.subarray(row * google.dimensions, (row + 1) * google.dimensions), data.modelSha256) }
+  for (const [id, family, face, marks, drawn] of [['yaldevicolombo/300', 'Yaldevi Colombo', 'Light', ['Delisted'], 'image'], ['poppins/275', 'Poppins', 'ExtraLight', [], 'font']]) {
+    const page = await shared.newPage(); await page.goto(`${GOOGLE}&style=${styleOf(id)}`); await result(page)
+    const row = page.locator('#results .result').first(), settled = `(${previewState})(document.querySelector('#results .result'))`
+    await page.waitForFunction(settled); const state = await page.evaluate(settled)
+    assert.deepEqual([await row.locator('.font-name a').textContent(), await row.locator('.font-style').textContent(), await row.locator('.font-delisted').allTextContents()], [`${family} ↗`, face, marks])
+    assert.equal(state, drawn === 'image' ? `image ${base}/${await previewAddress({ id })}` : `font ${family}`)
+    if (marks.length) assert.match(await row.locator('.font-name a').getAttribute('href'), /^https:\/\/github\.com\/google\/fonts\/tree\//)
+    await page.close()
+  }
   // Another catalog re-ranks the shared style, and the address names it.
   await choose(receiver, data.catalogs[1].id); const moved = await result(receiver)
-  assert.deepEqual(moved.matches, matchCatalog(decoded, readCatalog(await read(data.catalogs[1].file), data), moved.verdict))
+  assert.deepEqual(moved.matches, matchReadings([decoded], readCatalog(await read(data.catalogs[1].file), data), moved.verdict))
   await receiver.waitForFunction(id => new URLSearchParams(location.search).get('catalog') === id, data.catalogs[1].id)
   // One source of a grouped catalog searches alone, by its id: its faces only, under its name.
   const group = data.catalogs.find(c => c.sources?.some(s => s.id === 'collletttivo')), alone = await shared.newPage()
   await alone.goto(`${base}/?catalog=collletttivo&style=${style}`); const lone = await result(alone)
-  assert.deepEqual(lone.matches, matchCatalog(decoded, subsetCatalog(readCatalog(await read(group.file), data), f => f.sourceId === 'collletttivo'), lone.verdict))
+  assert.deepEqual(lone.matches, matchReadings([decoded], subsetCatalog(readCatalog(await read(group.file), data), f => f.sourceId === 'collletttivo'), lone.verdict))
   assert.ok(lone.matches.length && lone.matches.every(m => m.face.sourceId === 'collletttivo'))
   assert.deepEqual([await alone.locator('#catalog-label').textContent(), lone.catalog.id], [group.sources.find(s => s.id === 'collletttivo').name, 'collletttivo'])
   // Once the first matches show, the page keeps every shipped catalog under its checksum, beside the model; a later visit
   // downloads none of them, even searching All. An embed, which searches one catalog, downloads no other.
   await idle(alone)
-  const kept = [[data.model, data.modelSha256], ...(data.reader ? [[data.reader, data.readerSha256]] : []), ...data.catalogs.map(c => [c.file, c.sha256])].sort()  // the line reader is kept beside the model
+  const kept = [[data.model, data.modelSha256], ...(data.reader ? [[data.reader, data.readerSha256]] : []), ...[...data.catalogs, data.popular].map(c => [c.file, c.sha256])].sort()  // the line reader is kept beside the model
   const keptFiles = async page => (await page.evaluate(async () => (await (await caches.open('gpu-font')).keys()).map(r => new URL(r.url)).map(u => [u.pathname.slice(1), u.search.slice(1)]))).sort()
   for (let tries = 0; (await keptFiles(alone)).length < kept.length && tries < 100; tries++) await alone.waitForTimeout(100)
   assert.deepEqual(await keptFiles(alone), kept, 'The model and every catalog are kept under their checksums')
@@ -812,7 +834,7 @@ try {
   await shared.close(); await separate.close()
   const cpu = await browser.newPage()
   await cpu.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
-  await cpu.goto(base); const fallback = await result(cpu)
+  await cpu.goto(GOOGLE); const fallback = await result(cpu)
   assert.equal(fallback.backend, 'CPU'); assert.ok(error(fallback.embedding, original.embedding) < 1e-4)
   await cpu.close(); assert.deepEqual(issues, [])
   // My fonts, indexed in the page as the repository indexes Google Fonts: Lora Regular's static catalog instance, drawn and
@@ -842,12 +864,12 @@ try {
     const refs = await read('.data/style/references-browser.json'), refFile = openSync('.data/style/references-browser.u8', 'r')
     const refPixels = w => { const bytes = Buffer.alloc(w.width * w.height); readSync(refFile, bytes, 0, bytes.length, w.offset); return bytes }
     const faceIndex = (await read('.data/style/faces.json')).faces.findIndex(f => f.id === 'lora/400')
-    const expected = ['Latn-lower', 'Latn-upper', 'Latn-mixed'].map(kind => unit(refs.samples.flatMap((sample, i) => sample.face === faceIndex && sample.kind === kind
+    const expected = ['Latn-lower', 'Latn-upper', 'Latn-mixed', 'digits'].map(kind => unit(refs.samples.flatMap((sample, i) => sample.face === faceIndex && sample.kind === kind
       ? [embedWindows(refs.windows.filter(w => w.source === i).map(w => inferCPU(model, { width: w.width, height: w.height, pixels: Float32Array.from(refPixels(w), v => v / 255) })))] : [])
       .reduce((sum, e) => sum.map((v, d) => v + e[d]), new Float32Array(model.outputs))))
     closeSync(refFile)
     const cosine = (a, b) => a.reduce((sum, v, d) => sum + v * b[d], 0), near = ours.map(row => Math.max(...theirs.map(other => cosine(row, other))))
-    assert.equal(ours.length, 3, 'Lowercase, capitals and the cover line')
+    assert.equal(ours.length, 4, 'Lowercase, capitals, the cover line and the digits')
     // The browser packs its rows at 4 bits, so its integers are compared with the encoder's vector packed the same way:
     // equal, except where a value sits on a rounding boundary and float noise tips it one step.
     const saved = (await stored()).catalog, raw = saved.vectors, dims = saved.dimensions, packed = unpack(Buffer.from(raw.data, 'base64'), 4, raw.shape[0] * dims)

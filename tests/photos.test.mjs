@@ -22,7 +22,8 @@ test('catalog names cover every shipped family, each in the catalog that ships i
     }
     seen.push(id)
   }
-  assert.equal(names.size, all.size); assert.ok([...names.values()].some(e => e.catalogs.length > 1), 'some family name is in more than one catalog')
+  for (const [key, { family }] of names) if (!all.has(key)) assert.ok(family.endsWith(' Variable') && normalize(family) === key + 'variable', `${key} names ${family}`)
+  assert.ok([...names.values()].some(e => e.catalogs.length > 1), 'some family name is in more than one catalog')
 })
 test('the DaFont crops are integer boxes inside their pictures, and every skip gives its reason', async () => {
   const { rule, crops, skipped } = JSON.parse(await readFile(new URL('../bench/dafont-crops.json', import.meta.url)))

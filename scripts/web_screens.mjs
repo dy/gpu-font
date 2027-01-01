@@ -82,7 +82,7 @@ async function capture(browser, options, origin) {
     await client.send('DOM.enable'); await client.send('CSS.enable')
     const { root } = await client.send('DOM.getDocument', { depth: 0 })
     const { nodeIds } = await client.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '[data-screen]' })
-    const seen = new Set(), host = new URL(page.url()).hostname
+    const seen = new Set()
     for (const nodeId of nodeIds) {
       if (records.length >= PER_PAGE) break
       const { attributes } = await client.send('DOM.getAttributes', { nodeId })
@@ -101,7 +101,7 @@ async function capture(browser, options, origin) {
       const clip = { x: Math.max(0, box.x - pad), y: Math.max(0, box.y - pad) }
       clip.width = Math.min(view.width, box.x + box.width + pad) - clip.x; clip.height = Math.min(view.height, box.y + box.height + pad) - clip.y
       if (clip.width < 8 || clip.height < 8) continue
-      const image = `images/${host}-${records.length}.png`
+      const image = `images/${new URL(origin).host}-${records.length}.png`  // by the site asked for: two can lead to one host
       await page.screenshot({ path: `${OUT}/${image}`, clip, animations: 'disabled' })
       records.push({ origin, url: page.url(), capturedAt: new Date().toISOString(), text: item.text, image,
         font: { family: font.familyName, postScriptName: font.postScriptName, custom: font.isCustomFont, glyphs: font.glyphCount },

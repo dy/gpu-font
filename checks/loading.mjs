@@ -30,13 +30,14 @@ try {
   assert.equal(waiting.busy, 'true'); assert.equal(waiting.content, 'hidden', 'The loader stands alone while the catalog is outstanding')
   assert.match(waiting.loader, /^Loading the model \d{1,2}%$/, 'The loader names the wait and counts it, short of 100%')
   release(); await held.page.waitForSelector('body[data-ready="true"]')
-  assert.deepEqual(await bar(held.page), { busy: null, content: 'visible', loader: null, value: data.modelBytes + catalog.bytes, max: data.modelBytes + catalog.bytes })
+  const all = data.modelBytes + catalog.bytes + data.popular.bytes  // Popular: Google Fonts and its own file
+  assert.deepEqual(await bar(held.page), { busy: null, content: 'visible', loader: null, value: all, max: all })
   assert.equal(await held.page.locator('#loading-percent').textContent(), '100%')
   await held.page.waitForFunction(() => document.querySelectorAll('.result').length === 5)
   assert.deepEqual(held.errors, []); await held.page.close()
   // A failed or altered download stops loading with its own message and no unhandled rejection, even with the other still in flight.
   for (const [file, response, expected] of [[catalog.file, { status: 404, body: '' }, 'Could not load the initial catalog.'],
-    [data.model, { status: 404, body: '' }, `Could not load ${data.model}.`],
+    [data.popular.file, { status: 404, body: '' }, 'Could not load the initial catalog.'], [data.model, { status: 404, body: '' }, `Could not load ${data.model}.`],
     [catalog.file, { status: 200, contentType: 'application/json', body: '{}' }, 'Catalog checksum failed.']]) {
     const failed = await open({ file, handle: route => route.fulfill(response) })
     await failed.page.waitForFunction(() => document.querySelector('#backend').textContent === 'Model unavailable')

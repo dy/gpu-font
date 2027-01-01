@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { deflateSync } from 'node:zlib'
-import { LATIN, plan, packVectors, joinCatalogs } from '../src/references.mjs'
+import { LATIN, DIGITS, plan, packVectors, joinCatalogs, cutCatalog, addLines, withLearned } from '../src/references.mjs'
 import { readFontFile, styleOf, FONT_FILE } from '../src/font-file.mjs'
 import { readCatalog, unit, unpack } from '../src/catalog.mjs'
 
@@ -139,14 +139,43 @@ test('font file edges: one-face collection, stored WOFF tables, no OS/2, Mac nam
 test('reference plan: fixed lines for a full case, own letters when some are missing, nothing under eight', () => {
   // A letter the face lacks measures differently under the two fallbacks.
   const ctx = missing => ({ font: '', measureText(letter) { return { width: missing.includes(letter) && this.font.endsWith('monospace') ? 1 : 2 } } })
-  assert.deepEqual(plan(ctx(''), 'F'), { 'Latn-lower': LATIN.lower, 'Latn-upper': LATIN.upper, 'Latn-mixed': ['Aa'] }, 'both cases, and the cover line')
-  assert.deepEqual(plan(ctx('qxz'), 'F'), { 'Latn-lower': ['abcdefghijkl', 'mnoprstuvwy'], 'Latn-upper': LATIN.upper, 'Latn-mixed': ['Aa'] })
-  assert.deepEqual(plan(ctx('ABCDEFGHIJKLMNOPQRSTU'), 'F'), { 'Latn-lower': LATIN.lower }, 'Five capitals are too few, and no cover line without capitals')
-  assert.deepEqual(plan(ctx('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'), 'F'), {}, 'No Latin letters, no references')
+  assert.deepEqual(plan(ctx(''), 'F'), { 'Latn-lower': LATIN.lower, 'Latn-upper': LATIN.upper, 'Latn-mixed': ['Aa'], digits: DIGITS }, 'both cases, the cover line and the digits')
+  assert.deepEqual(plan(ctx('7'), 'F'), { 'Latn-lower': LATIN.lower, 'Latn-upper': LATIN.upper, 'Latn-mixed': ['Aa'] }, 'a digit missing, no digits line')
+  assert.deepEqual(plan(ctx('qxz'), 'F'), { 'Latn-lower': ['abcdefghijkl', 'mnoprstuvwy'], 'Latn-upper': LATIN.upper, 'Latn-mixed': ['Aa'], digits: DIGITS })
+  assert.deepEqual(plan(ctx('ABCDEFGHIJKLMNOPQRSTU'), 'F'), { 'Latn-lower': LATIN.lower, digits: DIGITS }, 'Five capitals are too few, and no cover line without capitals')
+  assert.deepEqual(plan(ctx('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'), 'F'), { digits: DIGITS }, 'No Latin letters: the digits, which index a face only when its catalog holds it')
+  assert.deepEqual(plan(ctx('0abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'), 'F'), {})
+})
+
+test('adding lines: rows for faces a catalog holds follow its own, which stay as packed; other faces and packings are left out', () => {
+  const rows = [1, 2, 3, 4, 5].map(s => Array.from(unit(random(s)))), a = catalogOf(['a', 'b'], rows.slice(0, 3), [0, 1, 1]), more = catalogOf(['b', 'c', 'a'], [rows[3], rows[4], rows[0]], [0, 1, 2]), out = addLines(a, more)
+  assert.deepEqual([out.faces, out.vectors.owners, out.vectors.shape], [a.faces, [0, 1, 1, 1, 0], [5, rows[0].length]])
+  assert.deepEqual(out.vectors.scales, [...a.vectors.scales, more.vectors.scales[0], more.vectors.scales[2]])
+  assert.deepEqual(out.vectors.data, catalogOf(['a', 'b'], [...rows.slice(0, 3), rows[3], rows[0]], [0, 1, 1, 1, 0]).vectors.data)
+  assert.deepEqual(addLines(a, catalogOf(['z'], [rows[4]], [0])).vectors, a.vectors, 'no face in common, nothing added')
+  assert.throws(() => addLines(a, { ...more, vectors: { ...more.vectors, encoding: 'int8-base64' } }), /differently/)
 })
 
 test('joining edges: a catalog with itself, and one replacing every face', () => {
   const rows = [1, 2, 3].map(s => Array.from(unit(random(s)))), a = catalogOf(['a', 'b'], rows.slice(0, 2), [0, 1]), b = catalogOf(['a', 'b'], rows.slice(2).concat([rows[0]]), [1, 0])
   assert.deepEqual(joinCatalogs(a, a).vectors, a.vectors)
   assert.deepEqual(joinCatalogs(a, b), b)
+})
+
+test('rows learned from use follow a catalog\'s own, are replaced when learned again, and stay out of joins', () => {
+  const binding = { encoderSha256: '1'.repeat(64), preparationSha256: '2'.repeat(64) }, axis = i => Array.from({ length: 64 }, (_, d) => d === i ? 1 : 0)
+  const make = (ids, rows) => ({ version: 3, kind: 'font-catalog', ...binding, dimensions: 64, faces: ids.map(id => ({ id, familyId: id, family: id })), vectors: { ...packVectors(rows.map(r => axis(r[1]))), owners: rows.map(r => r[0]) } })
+  const own = make(['a', 'b'], [[0, 0], [1, 1]]), once = withLearned(own, [{ face: 'b', vector: axis(5) }, { face: 'a', vector: axis(6) }])
+  assert.deepEqual([once.vectors.owners, once.vectors.learned, once.vectors.shape], [[0, 1, 1, 0], 2, [4, 64]])
+  const read = readCatalog(once, binding); assert.equal(read.vectors[0], 1); for (const at of [2 * 64 + 5, 3 * 64 + 6]) assert.ok(Math.abs(read.vectors[at] - .96) < 1e-6)  // a learned row counts a twenty-fifth less
+  assert.throws(() => readCatalog({ ...once, vectors: { ...once.vectors, learned: 5 } }, binding), /learned/)
+  const again = withLearned(once, [{ face: 'a', vector: axis(7) }]); assert.deepEqual([again.vectors.owners, again.vectors.learned], [[0, 1, 0], 1])
+  assert.deepEqual(withLearned(again, []), { ...own, vectors: { ...own.vectors } })
+  assert.deepEqual(joinCatalogs(once, make(['c'], [[0, 2]])).vectors.owners, [0, 1, 2]); assert.equal(joinCatalogs(once, own).vectors.learned, undefined)
+  const cut = cutCatalog(once, face => face.id === 'b'); assert.deepEqual([cut.faces.map(f => f.id), cut.vectors.owners, cut.vectors.learned, cut.vectors.shape], [['b'], [0], undefined, [1, 64]])
+  assert.equal(readCatalog(cut, binding).vectors[axis(1).indexOf(1)], readCatalog(own, binding).vectors[64 + 1])
+  assert.throws(() => withLearned(own, [{ face: 'z', vector: axis(1) }]), /does not hold: z/)
+  // Scripts the font was met in join the declared ones of the face the row is for; a face that declares none stays open to all.
+  const latin = { ...own, faces: own.faces.map(f => ({ ...f, scripts: ['Latn'] })) }, kana = { face: 'b', scripts: ['Hira', 'Latn'], vector: axis(5) }
+  assert.deepEqual(withLearned(latin, [kana]).faces.map(f => f.scripts), [['Latn'], ['Hira', 'Latn']]); assert.equal(withLearned(own, [kana]).faces[1].scripts, undefined)
 })

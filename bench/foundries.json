@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-11-02",
+ "updated": "2026-12-31",
  "purpose": "Every font source considered: what it offers, its licence, what its terms allow, and where work with it stands. Work never proceeds against a written ban without recorded permission.",
  "sources": [
   {
@@ -17,7 +17,7 @@
    "work": {
     "status": "indexed",
     "route": "font files, trained and catalogued",
-    "familiesIndexed": 2004
+    "familiesIndexed": 2014
    },
    "log": [
     {
@@ -31,6 +31,10 @@
     {
      "date": "2026-09-23",
      "event": "Complete at google/fonts e44c4b0 (2026-09-20): 2,055 folders, 2,004 eligible; 25 unpublished, 23 colour, 3 without usable letters"
+    },
+    {
+     "date": "2026-12-31",
+     "event": "82 of the 2,004 families are gone from Google's list (bench/google-listing.json): kept, marked Delisted and linked to their folder in google/fonts; 10 families Google added since e44c4b0 joined from google/fonts d50d12f: Agrave Pro, Firjar, Xmind and seven of Redaction"
     }
    ]
   },
@@ -96,6 +100,554 @@
     {
      "date": "2026-10-07",
      "event": "Paper Mono v1.0 added by the maintainer: 8 weights in OTF, OFL-1.1; trains the model and ships in Other"
+    }
+   ]
+  },
+  {
+   "id": "typographic-systems",
+   "name": "Typographic Systems",
+   "url": "https://typographic.systems/",
+   "kind": "foundry",
+   "access": "files",
+   "licence": "OFL-1.1",
+   "terms": {
+    "status": "permitted",
+    "checked": "2026-12-31",
+    "url": "https://typographic.systems/license",
+    "quote": "Obel Mono is free under the SIL Open Font License 1.1: use it for anything, change it, share it; just don't sell the font on its own."
+   },
+   "work": {
+    "status": "indexed",
+    "route": "the release zip linked from typographic.systems/obel-mono, pinned by its hash in bench/open-releases.json",
+    "familiesIndexed": 1
+   },
+   "log": [
+    {
+     "date": "2026-12-31",
+     "event": "Obel Mono 1.004 added: 18 styles in TTF, OFL-1.1"
+    }
+   ]
+  },
+  {
+   "id": "latinotype",
+   "name": "Latinotype",
+   "url": "https://www.latinotype.com/",
+   "kind": "foundry",
+   "access": "previews",
+   "licence": "commercial",
+   "terms": {
+    "status": "none-found",
+    "url": "https://www.latinotype.com/licensing",
+    "note": "Licensing and privacy pages read: nothing on automated reading, indexing or AI; robots.txt allows the typeface pages.",
+    "checked": "2026-12-31"
+   },
+   "work": {
+    "status": "indexed"
+   },
+   "log": [
+    {
+     "date": "2026-12-31",
+     "event": "Terms read: nothing against indexing its public pages; to be indexed from its own specimens at the maintainer's decision"
+    },
+    {
+     "date": "2026-12-31",
+     "event": "Indexed from its pages' own words, set in its web fonts: 283 families, 4890 faces, 5237 lines (scripts/specimens.mjs)"
+    }
+   ],
+   "decision": {
+    "ship": true,
+    "date": "2026-12-31",
+    "note": "Shipped at the maintainer's decision, 2026-12-31: names, links and style vectors from the words its typeface pages show, taken in the page's own fonts, black on white, and a 64-pixel picture of each face from them; no images or font files kept in the release, nothing trained on them; the catalog comes down at Latinotype's request."
+   }
+  },
+  {
+   "id": "typemates",
+   "name": "TypeMates",
+   "url": "https://www.typemates.com/",
+   "kind": "foundry",
+   "access": "previews",
+   "licence": "commercial",
+   "terms": {
+    "status": "none-found",
+    "url": "https://www.typemates.com/terms-of-service",
+    "note": "Terms of service, licences and imprint read: they govern bought fonts; nothing on automated reading, indexing or AI.",
+    "checked": "2026-12-31"
+   },
+   "work": {
+    "status": "indexed"
+   },
+   "log": [
+    {
+     "date": "2026-12-31",
+     "event": "Terms read: nothing against indexing its public pages; to be indexed from its own specimens at the maintainer's decision"
+    },
+    {
+     "date": "2026-12-31",
+     "event": "Indexed from its pages' own words, set in its web fonts: 60 families, 1005 faces, 1281 lines (scripts/specimens.mjs)"
+    }
+   ],
+   "decision": {
+    "ship": true,
+    "date": "2026-12-31",
+    "note": "Shipped at the maintainer's decision, 2026-12-31: names, links and style vectors from the words its typeface pages show, taken in the page's own fonts, black on white, and a 64-pixel picture of each face from them; no images or font files kept in the release, nothing trained on them; the catalog comes down at TypeMates's request."
+   }
+  },
+  {
+   "id": "signal",
+   "name": "Signal Type Foundry",
+   "url": "https://signalfoundry.com/",
+   "kind": "foundry",
+   "access": "previews",
+   "licence": "commercial",
+   "terms": {
+    "status": "none-found",
+    "url": "https://signalfoundry.com/licensing",
+    "note": "Licensing, trial and privacy pages read: nothing against reading its pages. The trial licence keeps the trial fonts out of any AI training set; no trial font is downloaded and nothing of the foundry trains the model.",
+    "checked": "2026-12-31"
+   },
+   "work": {
+    "status": "indexed"
+   },
+   "log": [
+    {
+     "date": "2026-12-31",
+     "event": "Terms read: nothing against indexing its public pages; to be indexed from its own specimens at the maintainer's decision"
+    },
+    {
+     "date": "2026-12-31",
+     "event": "Indexed from its pages' own words, set in its web fonts: 19 families, 202 faces, 332 lines (scripts/specimens.mjs)"
+    }
+   ],
+   "decision": {
+    "ship": true,
+    "date": "2026-12-31",
+    "note": "Shipped at the maintainer's decision, 2026-12-31: names, links and style vectors from the words its typeface pages show, taken in the page's own fonts, black on white, and a 64-pixel picture of each face from them; no images or font files kept in the release, nothing trained on them; the catalog comes down at Signal Type Foundry's request."
+   }
+  },
+  {
+   "id": "the-foundry-types",
+   "name": "The Foundry Types",
+   "url": "https://www.thefoundrytypes.com/",
+   "kind": "foundry",
+   "access": "previews",
+   "licence": "commercial",
+   "terms": {
+    "status": "none-found",
+    "url": "https://www.thefoundrytypes.com/licensing/",
+    "note": "Licensing page, FAQ and font licences read: nothing against reading its pages. The trial licence (D12) permits no use of the trial fonts with AI; no trial font is downloaded and nothing of the foundry trains the model.",
+    "checked": "2026-12-31"
+   },
+   "work": {
+    "status": "indexed"
+   },
+   "log": [
+    {
+     "date": "2026-12-31",
+     "event": "Terms read: nothing against indexing its public pages; to be indexed from its own specimens at the maintainer's decision"
+    },
+    {
+     "date": "2026-12-31",
+     "event": "Indexed from its own pictures: 41 families, 240 faces, 240 lines (scripts/specimens.mjs)"
+    }
+   ],
+   "decision": {
+    "ship": true,
+    "date": "2026-12-31",
+    "note": "Shipped at the maintainer's decision, 2026-12-31: names, links and style vectors from the weight pictures on its typeface pages, and a 64-pixel picture of each face from them; no images or font files kept in the release, nothing trained on them; the catalog comes down at The Foundry Types's request."
+   }
+  },
+  {
+   "id": "cast",
+   "name": "CAST",
+   "url": "https://www.c-a-s-t.com/",
+   "kind": "foundry",
+   "access": "previews",
+   "licence": "commercial",
+   "terms": {
+    "status": "none-found",
+    "url": "https://www.c-a-s-t.com/licences/",
+    "note": "Licences (December 2026) and privacy policy read: nothing against reading its pages. The Canva licence keeps licensed fonts out of AI training; no font is downloaded and nothing of the foundry trains the model.",
+    "checked": "2026-12-31"
+   },
+   "work": {
+    "status": "indexed"
+   },
+   "log": [
+    {
+     "date": "2026-12-31",
+     "event": "Terms read: nothing against indexing its public pages; to be indexed from its own specimens at the maintainer's decision"
+    },
+    {
+     "date": "2026-12-31",
+     "event": "Indexed from its own pictures: 88 families, 88 faces, 176 lines (scripts/specimens.mjs)"
+    }
+   ],
+   "decision": {
+    "ship": true,
+    "date": "2026-12-31",
+    "note": "Shipped at the maintainer's decision, 2026-12-31: names, links and style vectors from the specimen pictures of its typefaces page, and a 64-pixel picture of each face from them; no images or font files kept in the release, nothing trained on them; the catalog comes down at CAST's request."
+   }
+  },
+  {
+   "id": "naipe",
+   "name": "Naipe Foundry",
+   "url": "https://naipefoundry.com/",
+   "kind": "foundry",
+   "access": "previews",
+   "licence": "commercial",
+   "terms": {
+    "status": "none-found",
+    "url": "https://store.naipefoundry.com/licenses",
+    "note": "Licences page read: nothing on automated reading, indexing or AI.",
+    "checked": "2026-12-31"
+   },
+   "work": {
+    "status": "indexed"
+   },
+   "log": [
+    {
+     "date": "2026-12-31",
+     "event": "Terms read: nothing against indexing its public pages; to be indexed from its own specimens at the maintainer's decision"
+    },
+    {
+     "date": "2026-12-31",
+     "event": "Indexed from its pages' own words, set in its web fonts: 6 families, 45 faces, 73 lines (scripts/specimens.mjs)"
+    }
+   ],
+   "decision": {
+    "ship": true,
+    "date": "2026-12-31",
+    "note": "Shipped at the maintainer's decision, 2026-12-31: names, links and style vectors from the words its typeface pages show, taken in the page's own fonts, black on white, and a 64-pixel picture of each face from them; no images or font files kept in the release, nothing trained on them; the catalog comes down at Naipe Foundry's request."
+   }
+  },
+  {
+   "id": "studio-type",
+   "name": "Studio Type",
+   "url": "https://studiotype.be/",
+   "kind": "foundry",
+   "access": "previews",
+   "licence": "commercial",
+   "terms": {
+    "status": "none-found",
+    "url": "https://studiotype.be/licenses",
+    "note": "Licences, FAQ and privacy policy read: nothing on automated reading, indexing or AI.",
+    "checked": "2026-12-31"
+   },
+   "work": {
+    "status": "indexed"
+   },
+   "log": [
+    {
+     "date": "2026-12-31",
+     "event": "Terms read: nothing against indexing its public pages; to be indexed from its own specimens at the maintainer's decision"
+    },
+    {
+     "date": "2026-12-31",
+     "event": "Indexed from its pages' own words, set in its web fonts: 12 families, 12 faces, 16 lines (scripts/specimens.mjs)"
+    }
+   ],
+   "decision": {
+    "ship": true,
+    "date": "2026-12-31",
+    "note": "Shipped at the maintainer's decision, 2026-12-31: names, links and style vectors from the words its typeface pages show, taken in the page's own fonts, black on white, and a 64-pixel picture of each face from them; no images or font files kept in the release, nothing trained on them; the catalog comes down at Studio Type's request."
+   }
+  },
+  {
+   "id": "gallery-type",
+   "name": "Gallery Type",
+   "url": "https://gallerytype.com/",
+   "kind": "foundry",
+   "access": "previews",
+   "licence": "commercial",
+   "terms": {
+    "status": "none-found",
+    "url": "https://gallerytype.com/about",
+    "note": "Legal section and font licence read: nothing on reading or indexing its pages, or on AI; the shop is guarded by reCAPTCHA and is not touched.",
+    "checked": "2026-12-31"
+   },
+   "work": {
+    "status": "indexed"
+   },
+   "log": [
+    {
+     "date": "2026-12-31",
+     "event": "Terms read: nothing against indexing its public pages; to be indexed from its own specimens at the maintainer's decision"
+    },
+    {
+     "date": "2026-12-31",
+     "event": "Indexed from its pages' own words, set in its web fonts: 5 families, 102 faces, 177 lines (scripts/specimens.mjs)"
+    }
+   ],
+   "decision": {
+    "ship": true,
+    "date": "2026-12-31",
+    "note": "Shipped at the maintainer's decision, 2026-12-31: names, links and style vectors from the words its typeface pages show, taken in the page's own fonts, black on white, and a 64-pixel picture of each face from them; no images or font files kept in the release, nothing trained on them; the catalog comes down at Gallery Type's request."
+   }
+  },
+  {
+   "id": "local-type",
+   "name": "Local Type",
+   "url": "https://localtype.co/",
+   "kind": "foundry",
+   "access": "previews",
+   "licence": "commercial",
+   "terms": {
+    "status": "none-found",
+    "url": "https://localtype.co/licensing",
+    "note": "Licensing page read: it governs the font software; nothing on automated reading, indexing or AI.",
+    "checked": "2026-12-31"
+   },
+   "work": {
+    "status": "indexed"
+   },
+   "log": [
+    {
+     "date": "2026-12-31",
+     "event": "Terms read: nothing against indexing its public pages; to be indexed from its own specimens at the maintainer's decision"
+    },
+    {
+     "date": "2026-12-31",
+     "event": "Indexed from its pages' own words, set in its web fonts: 1 family, 1 face, 7 lines (scripts/specimens.mjs)"
+    }
+   ],
+   "decision": {
+    "ship": true,
+    "date": "2026-12-31",
+    "note": "Shipped at the maintainer's decision, 2026-12-31: names, links and style vectors from the words its typeface pages show, taken in the page's own fonts, black on white, and a 64-pixel picture of each face from them; no images or font files kept in the release, nothing trained on them; the catalog comes down at Local Type's request."
+   }
+  },
+  {
+   "id": "mira-mayne",
+   "name": "Mira Mayne",
+   "url": "https://www.mira.design/",
+   "kind": "foundry",
+   "access": "previews",
+   "licence": "commercial",
+   "terms": {
+    "status": "none-found",
+    "url": "https://www.mira.design/typefaces/",
+    "note": "No terms page found; robots.txt asks ten seconds between pages.",
+    "checked": "2026-12-31"
+   },
+   "work": {
+    "status": "indexed"
+   },
+   "log": [
+    {
+     "date": "2026-12-31",
+     "event": "Terms read: nothing against indexing its public pages; to be indexed from its own specimens at the maintainer's decision"
+    },
+    {
+     "date": "2026-12-31",
+     "event": "Indexed from its pages' own words, set in its web fonts: 1 family, 1 face, 1 lines (scripts/specimens.mjs)"
+    }
+   ],
+   "decision": {
+    "ship": true,
+    "date": "2026-12-31",
+    "note": "Shipped at the maintainer's decision, 2026-12-31: names, links and style vectors from the words its typeface pages show, taken in the page's own fonts, black on white, and a 64-pixel picture of each face from them; no images or font files kept in the release, nothing trained on them; the catalog comes down at Mira Mayne's request."
+   }
+  },
+  {
+   "id": "design-signal",
+   "name": "Design Signal",
+   "url": "https://design-signal.co.jp/",
+   "kind": "foundry",
+   "access": "previews",
+   "licence": "commercial",
+   "terms": {
+    "status": "none-found",
+    "url": "https://design-signal.co.jp/typefaces/permission.html",
+    "note": "Font licence read in Japanese: it governs the fonts; nothing on automated reading, indexing or AI; no robots.txt.",
+    "checked": "2026-12-31"
+   },
+   "work": {
+    "status": "indexed"
+   },
+   "log": [
+    {
+     "date": "2026-12-31",
+     "event": "Terms read: nothing against indexing its public pages; to be indexed from its own specimens at the maintainer's decision"
+    },
+    {
+     "date": "2026-12-31",
+     "event": "Indexed from its own pictures: 65 families, 65 faces, 130 lines (scripts/specimens.mjs)"
+    }
+   ],
+   "decision": {
+    "ship": true,
+    "date": "2026-12-31",
+    "note": "Shipped at the maintainer's decision, 2026-12-31: names, links and style vectors from the picture of each face on its typefaces page, and a 64-pixel picture of each face from them; no images or font files kept in the release, nothing trained on them; the catalog comes down at Design Signal's request."
+   }
+  },
+  {
+   "id": "typetype",
+   "name": "TypeType",
+   "url": "https://typetype.org/",
+   "kind": "foundry",
+   "access": "previews",
+   "licence": "commercial",
+   "terms": {
+    "status": "ban",
+    "url": "https://typetype.org/agreement/",
+    "quote": "It is forbidden for the User to … access the Websites using web bots other than official web crawlers belonging to search engines;",
+    "checked": "2026-12-31"
+   },
+   "work": {
+    "status": "permission-to-request"
+   },
+   "log": [
+    {
+     "date": "2026-12-31",
+     "event": "Site agreement read: clause 3.5 forbids automated access except by search engines; nothing collected"
+    }
+   ]
+  },
+  {
+   "id": "blaze-type",
+   "name": "Blaze Type",
+   "url": "https://blazetype.eu/",
+   "kind": "foundry",
+   "access": "previews",
+   "licence": "commercial",
+   "terms": {
+    "status": "ban",
+    "url": "https://blazetype.eu/eula",
+    "quote": "Under no circumstances may possible access to the information and elements of the Site … allow the User to consider that he may extract, substantially or otherwise, and/or use outside the consultation of the Site … any data from the Site or any element from the Site",
+    "note": "Unless approved by Blaze Type.",
+    "checked": "2026-12-31"
+   },
+   "work": {
+    "status": "permission-to-request"
+   },
+   "log": [
+    {
+     "date": "2026-12-31",
+     "event": "Site terms read: clause 05 forbids extracting or using any element of the site without approval; nothing collected"
+    }
+   ]
+  },
+  {
+   "id": "205tf",
+   "name": "205TF",
+   "url": "https://www.205.tf/",
+   "kind": "foundry",
+   "access": "previews",
+   "licence": "commercial",
+   "terms": {
+    "status": "ban",
+    "url": "https://www.205.tf/legal",
+    "quote": "Any use, reproduction, or exploitation of these materials, in whole or in part, is strictly prohibited without prior written permission from 205 Corp.",
+    "checked": "2026-12-31"
+   },
+   "work": {
+    "status": "permission-to-request"
+   },
+   "log": [
+    {
+     "date": "2026-12-31",
+     "event": "Legal page read: any use of the site's images, text and fonts needs written permission; nothing collected"
+    }
+   ]
+  },
+  {
+   "id": "muirmcneil",
+   "name": "MuirMcNeil",
+   "url": "https://muirmcneil.com/",
+   "kind": "foundry",
+   "access": "previews",
+   "licence": "commercial",
+   "terms": {
+    "status": "none-found",
+    "url": "https://muirmcneil.com/about/licensing-and-usage/",
+    "note": "Licensing and usage read: it governs the fonts; nothing on automated reading, indexing or AI.",
+    "checked": "2026-12-31"
+   },
+   "work": {
+    "status": "indexed"
+   },
+   "log": [
+    {
+     "date": "2026-12-31",
+     "event": "Terms read: nothing against indexing its public pages; to be indexed from its own specimens at the maintainer's decision"
+    },
+    {
+     "date": "2026-12-31",
+     "event": "Indexed from its own pictures: 55 families, 55 faces, 102 lines (scripts/specimens.mjs)"
+    }
+   ],
+   "decision": {
+    "ship": true,
+    "date": "2026-12-31",
+    "note": "Shipped at the maintainer's decision, 2026-12-31: names, links and style vectors from the specimen picture of each family on its typefaces page, and a 64-pixel picture of each face from them; no images or font files kept in the release, nothing trained on them; the catalog comes down at MuirMcNeil's request."
+   }
+  },
+  {
+   "id": "floodfonts",
+   "name": "Floodfonts",
+   "url": "https://www.floodfonts.com/",
+   "kind": "foundry",
+   "access": "previews",
+   "licence": "commercial",
+   "terms": {
+    "status": "restricted",
+    "url": "https://www.floodfonts.com/",
+    "quote": "The reproduction, editing, distribution and any kind of utilization outside the limits of copyright require the written consent of the respective author or creator. Copies of this site are only permitted for private, non-commercial use.",
+    "checked": "2026-12-31"
+   },
+   "work": {
+    "status": "permission-to-request"
+   },
+   "log": [
+    {
+     "date": "2026-12-31",
+     "event": "Imprint read: use of the site beyond copyright limits needs written consent; nothing collected"
+    }
+   ]
+  },
+  {
+   "id": "claire-wilde",
+   "name": "Claire Wilde Designs",
+   "url": "https://www.clairewildedesigns.co.uk/",
+   "kind": "foundry",
+   "access": "previews",
+   "licence": "commercial",
+   "terms": {
+    "status": "none-found",
+    "url": "https://www.clairewildedesigns.co.uk/store",
+    "note": "Store page and the licence of Vestige read: the licence governs the font file; nothing on automated reading, indexing or AI.",
+    "checked": "2026-12-31"
+   },
+   "work": {
+    "status": "paused",
+    "reason": "one typeface, Vestige, shown in photographs and posters"
+   },
+   "log": [
+    {
+     "date": "2026-12-31",
+     "event": "Surveyed: one typeface, Vestige, shown in photographs and posters"
+    }
+   ]
+  },
+  {
+   "id": "nina-type",
+   "name": "Nina Type",
+   "url": "https://ninatype.com/",
+   "kind": "foundry",
+   "access": "previews",
+   "licence": "commercial",
+   "terms": {
+    "status": "not-verified",
+    "checked": "2026-12-31"
+   },
+   "work": {
+    "status": "paused",
+    "reason": "the shop is paused and its typeface pages answer 404"
+   },
+   "log": [
+    {
+     "date": "2026-12-31",
+     "event": "Surveyed: the site is paused; its typeface pages answer 404"
     }
    ]
   },
@@ -318,7 +870,7 @@
    "work": {
     "status": "indexed",
     "route": "scripts/github_fonts.py lists the repositories, open_releases.py pins each to a commit and its release folder, open_fonts.py takes each family unless a source earlier in its order has it",
-    "familiesIndexed": 3565
+    "familiesIndexed": 3576
    },
    "familiesAvailable": 11892,
    "availableUnit": "families",
@@ -327,6 +879,10 @@
     {
      "date": "2026-09-24",
      "event": "Started: 11,892 OFL repositories plus those tagged font, fonts or typeface under other open licences"
+    },
+    {
+     "date": "2026-12-31",
+     "event": "Autumn 2026 releases added: Allo, Geist Serif, Reyk, Sixrow, OpenMono, Helix Mono, Involta Volki and five of Katagami"
     }
    ]
   },
@@ -440,6 +996,10 @@
     {
      "date": "2026-09-24",
      "event": "robots.txt read: download paths disallowed for every crawler"
+    },
+    {
+     "date": "2026-12-31",
+     "event": "The maintainer allows the site's preview images as training references for forum answers"
     }
    ],
    "familiesAvailable": 40000,
@@ -448,7 +1008,12 @@
    "decision": {
     "ship": true,
     "date": "2026-09-25",
-    "note": "Shipped at the maintainer's decision, 2026-09-25: names, links and style vectors from the site's own preview images, which the page shows loaded from DaFont's site; no images or font files kept in the release; the catalog comes down at DaFont's request."
+    "note": "Shipped at the maintainer's decision, 2026-09-25: names, links and style vectors from the site's own preview images, which the page shows loaded from DaFont's site; no images or font files kept in the release; the catalog comes down at DaFont's request.",
+    "training": {
+     "allowed": true,
+     "date": "2026-12-31",
+     "note": "Previews may train the model, the maintainer's decision, 2026-12-31: the preview images and the preview lines kept from the site stand as references of their faces beside forum crops whose answer is that face; no font file is downloaded, and no image leaves the training set."
+    }
    }
   },
   {
@@ -1782,27 +2347,67 @@
   {
    "id": "apple-system",
    "name": "Apple system fonts",
-   "url": "https://developer.apple.com/fonts/",
+   "url": "https://support.apple.com/en-us/120414",
    "kind": "platform",
    "access": "files",
-   "licence": "Apple licences; SF Pro, SF Mono and New York limited to Apple-platform mockups",
+   "licence": "Apple's macOS licence",
    "terms": {
-    "status": "not-verified",
-    "checked": "2026-09-23"
+    "status": "none-found",
+    "checked": "2026-12-31",
+    "url": "https://www.apple.com/legal/sla/",
+    "quote": "you may use the fonts included with the Apple Software to display and print content while running the Apple Software",
+    "note": "Section 2.E of the licence on this Mac (/Library/Documentation/License.lpdf), read first-hand. Text is displayed on a Mac; embedding, which 2.E limits, is not done."
    },
    "work": {
-    "status": "excluded",
-    "reason": "not permissively licensed; licence text not yet read first-hand"
+    "status": "indexed",
+    "route": "the faces a Mac installs, gathered by scripts/system_fonts.py into .data/manual/macos.zip, pinned; built into a catalogue from those files"
    },
    "log": [
     {
      "date": "2026-09-23",
      "event": "About 4,000 faces on this Mac; excluded while focusing on permissive fonts"
+    },
+    {
+     "date": "2026-12-31",
+     "event": "Licence read; 542 faces of 145 families gathered"
     }
    ],
    "familiesAvailable": 1690,
    "availableUnit": "fonts",
-   "availableNote": "1,387 installed or downloadable plus 303 document-support fonts listed on \"Fonts included with macOS Sequoia\", https://support.apple.com/en-us/120414, counted 2026-09-24"
+   "availableNote": "1,387 installed or downloadable plus 303 document-support fonts listed on \"Fonts included with macOS Sequoia\", https://support.apple.com/en-us/120414, counted 2026-09-24",
+   "decision": {
+    "ship": true,
+    "date": "2026-12-31",
+    "note": "Shipped at the maintainer's decision, 2026-12-31: names, links, style vectors and a 64-pixel picture of each face drawn on a Mac; no font files kept in the release; the catalog comes down at Apple's request."
+   }
+  },
+  {
+   "id": "in-use",
+   "name": "Seen on websites",
+   "url": "https://dy.github.io/gpu-font/",
+   "kind": "platform",
+   "access": "previews",
+   "licence": "No files: fonts as public websites show them",
+   "terms": {
+    "status": "none-found",
+    "checked": "2026-12-31",
+    "note": "Not one source: text as the homepages of the top sites set it, where their robots.txt allows a visit (scripts/web_screens.mjs). Nothing is taken from a foundry's site or files."
+   },
+   "work": {
+    "status": "indexed",
+    "route": "the centres of the pictures of each font, labelled by the name the browser drew it under, from three sites or more (scripts/learned.mjs)"
+   },
+   "log": [
+    {
+     "date": "2026-12-31",
+     "event": "Learned for the first time: Graphik, GT America, Söhne, Circular, Gilroy, Roobert and others no catalog holds"
+    }
+   ],
+   "decision": {
+    "ship": true,
+    "date": "2026-12-31",
+    "note": "Shipped at the maintainer's decision, 2026-12-31: names, the makers' pages and style vectors, as any designer names a font they see; no pictures, no font files; a font comes down at its maker's request."
+   }
   },
   {
    "id": "windows",
@@ -2311,14 +2916,15 @@
     "checked": "2026-09-23"
    },
    "work": {
-    "status": "planned",
+    "status": "indexed",
     "permission": {
      "grantedBy": "Mat, Pangram Pangram (François, lead developer, in copy)",
      "date": "2026-10-07",
      "via": "email reply to a request",
      "scope": "training the model with its font library; an integration of gpu-font on its site is to be discussed with its lead developer",
      "quote": "yes, you have my permission to train your model with our library."
-    }
+    },
+    "familiesIndexed": 201
    },
    "log": [
     {
@@ -2705,7 +3311,8 @@
     "note": "The terms say nothing on collection; robots.txt closes only search, redirect and tag paths to every agent, and the whole site to the Meta crawlers. Font pages and their images on d1ly52g9wjvbd2.cloudfront.net are open."
    },
    "work": {
-    "status": "planned"
+    "status": "indexed",
+    "familiesIndexed": 226
    },
    "log": [
     {

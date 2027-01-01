@@ -74,12 +74,12 @@ await page.evaluate(async () => {
     const taken = readings(ctx.getImageData(0, 0, w, h)), embeddings = [], kept = []
     for (const r of taken) {
       const prepared = prepareLine(r.image, { ...encoder.preparation, deskew: true, sampler: 'windows' })
-      if (prepared.status === 'ok') { embeddings.push(c.embedWindows(await encoder.project(prepared.windows))); kept.push(r) }
+      if (prepared.status === 'ok') { embeddings.push(c.embedWindows(await encoder.project(prepared.windows))); kept.push({ ...r, height: prepared.windows[0].rect.height }) }
     }
     if (!embeddings.length) return { rows: [] }
     const embedding = embeddings[principal(kept)], judged = encoder.heads ? c.verdict(embedding, encoder.heads) : null
-    const rows = c.foldTwins(c.bestOf(embeddings.map(e => c.matchCatalog(e, catalog, judged))), catalog, { script: judged?.script?.[0]?.label, limit })
-    const read = reader.read(taken[0].crop)?.text ?? '', options = { embedding, encoder, draw }
+    const rows = c.foldTwins(c.matchReadings(embeddings, catalog, judged), catalog, { script: judged?.script?.[0]?.label, limit })
+    const read = reader.read(taken[0].crop)?.text ?? '', options = { embedding, encoder, draw, height: kept[principal(kept)].height }
     const pangram = rows.filter(r => r.family.startsWith('pangram-pangram'))
     return {
       read, embedding: Array.from(c.unit(embedding)), rows: plain(rows.slice(0, 100)), pangram: plain(pangram.slice(0, 100)), all: plain(rows).map(r => ({ family: r.family, name: r.name, siblings: r.siblings })),

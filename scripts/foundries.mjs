@@ -46,13 +46,12 @@ export function validateRegistry(registry) {
 }
 
 /** Family counts per source, read from the artifacts: families in each shipped catalogue
- *  (models/encoder/catalogs, plus the Google corpus) and in the open-font inventory. */
+ *  (models/encoder/catalogs, plus Google's own) and in the open-font inventory. */
 export async function familyCounts() {
   const indexed = new Map(), inventoried = new Map()
   const tally = (map, id, key) => (map.get(id) ?? map.set(id, new Set()).get(id)).add(key)
   const read = async file => { try { return JSON.parse(await readFile(file, 'utf8')) } catch { return null } }
-  // The corpus is counted by its own entries, matching the published 2,004.
-  for (const family of (await read('bench/corpus.json'))?.families ?? []) if (!family.excluded) tally(indexed, 'google-fonts', family.id)
+  for (const face of (await read('models/encoder/google-fonts.json'))?.faces ?? []) tally(indexed, 'google-fonts', face.familyId)
   for (const file of (await readdir(CATALOGS)).filter(name => name.endsWith('.json') && name !== 'index.json'))
     // A grouped catalogue (Other) tags each face with the source it came from; that source is the one indexed.
     for (const face of (await read(`${CATALOGS}/${file}`))?.faces ?? []) tally(indexed, face.sourceId ?? file.slice(0, -5), face.familyId)

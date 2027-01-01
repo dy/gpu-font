@@ -8,9 +8,9 @@
    "bytes": 6020412
   },
   "github": {
-   "faces": 11731,
-   "pictures": 11731,
-   "bytes": 15636048
+   "faces": 11991,
+   "pictures": 11991,
+   "bytes": 15865294
   },
   "debian": {
    "faces": 4451,
@@ -20,7 +20,12 @@
   "fontlibrary": {
    "faces": 3996,
    "pictures": 3996,
-   "bytes": 4383388
+   "bytes": 4383664
+  },
+  "latinotype": {
+   "faces": 4890,
+   "pictures": 4890,
+   "bytes": 5975404
   },
   "whatfontis": {
    "faces": 226,
@@ -28,14 +33,24 @@
    "bytes": 0
   },
   "pangram-pangram": {
-   "faces": 4580,
-   "pictures": 4580,
-   "bytes": 8234538
+   "faces": 4611,
+   "pictures": 4611,
+   "bytes": 8269564
+  },
+  "apple-system": {
+   "faces": 481,
+   "pictures": 481,
+   "bytes": 531220
   },
   "other": {
-   "faces": 2148,
-   "pictures": 2147,
-   "bytes": 2373864
+   "faces": 3982,
+   "pictures": 3981,
+   "bytes": 3786424
+  },
+  "google-fonts": {
+   "faces": 153,
+   "pictures": 153,
+   "bytes": 214554
   }
  },
  "missing": [

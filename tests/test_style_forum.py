@@ -15,6 +15,7 @@ def request(thread, name='Lobster', url='https://www.dafont.com/lobster.font', f
 class ForumViewTests(unittest.TestCase):
     def test_a_thread_is_held_out_by_the_hash_of_its_id_one_in_ten(self):
         self.assertEqual([thread_role(t) for t in [603084, 603080, 464694, 384803]], ['development', 'development', 'held-out', 'development'])
+        self.assertEqual([thread_role(t) for t in [603085, 610000]], ['fresh', 'fresh'])
         held = sum(thread_role(t) == 'held-out' for t in range(400000, 402000)); self.assertTrue(150 < held < 250, held)
 
     def test_the_answer_s_style_words_give_the_face(self):

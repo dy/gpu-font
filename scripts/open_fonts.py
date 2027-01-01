@@ -8,6 +8,7 @@ Files stay local under .data/fonts-open; bench/open-fonts.json pins the archives
 
     python scripts/open_fonts.py                        download (verifying pins) and inventory
     python scripts/open_fonts.py --without-long-tail    the same without GitHub's long tail, recorded as longTail: false
+    python scripts/open_fonts.py --add "Allo,Reyk"      only these rows of bench/open-releases.json, added to the inventory as it stands
 """
 import hashlib, io, json, re, subprocess, sys, tarfile, urllib.parse, zipfile
 from pathlib import Path, PurePosixPath
@@ -47,6 +48,10 @@ SOURCES = [
 COREFONTS = ['andale32', 'arial32', 'arialb32', 'comic32', 'courie32', 'georgi32', 'impact32', 'times32', 'trebuc32', 'verdan32', 'webdin32']
 SOURCES += [{'source': 'ms-corefonts', 'licence': 'Microsoft Core Fonts for the Web EULA (use unlimited; no alteration; non-profit redistribution of true copies only)',
              'url': f'https://downloads.sourceforge.net/corefonts/{name}.exe', 'include': r'\.ttf$', 'format': 'cab'} for name in COREFONTS]
+# The typefaces macOS installs, Helvetica, Times, Futura, Gill Sans and San Francisco among them: scripts/system_fonts.py gathers them
+# on a Mac, whose licence lets its fonts be used "to display and print content while running the Apple Software".
+SOURCES += [{'source': 'apple-system', 'family': 'macOS', 'licence': 'macOS Software License Agreement, 2.E Fonts (display and print content on a Mac)',
+             'url': 'manual/macos.zip', 'include': r'\.ttf$'}]
 GITHUB = 'https://github.com/{}/archive/{}.zip'  # a commit archive: the repository exactly as pinned
 CTAN = 'https://mirrors.ctan.org/fonts/{}.zip'   # CTAN keeps one live version; the pin catches any change
 # The last Google Fonts revision that still carried Droid, before its removal in 4930caf (2017).
@@ -124,7 +129,7 @@ SOURCES += [{'source': 'league-of-moveable-type', 'licence': 'OFL-1.1', 'include
 # Families from open catalogues (Velvetyne, Collletttivo, Uncut, Font Library), after every source above:
 # pinned to their designers' repositories by scripts/open_releases.py, or a release file on a site.
 SOURCES += [{'source': row['source'], 'licence': row['licence'], 'include': row['include'], 'listed': True,
-             **{key: row[key] for key in ('url', 'files', 'format', 'folder', 'page', 'design') if key in row},
+             **{key: row[key] for key in ('family', 'name', 'url', 'files', 'format', 'folder', 'page', 'design') if key in row},
              **({'commit': row['commit']} if row.get('format') == 'git' else {})}
             for row in json.loads((ROOT / 'bench/open-releases.json').read_text())['releases'] if row.get('include')]
 # Fontshare publishes its whole catalogue through a public API. Its font files carry
@@ -278,7 +283,8 @@ def colour_letters(path):
         coloured = set()
         if 'COLR' in font:
             colr = font['COLR']
-            if colr.version == 0: coloured |= set(colr.ColorLayers)
+            # Colour 0xFFFF is the text's own: a letter whose every layer takes it is a plain letter (Slop Sans).
+            if colr.version == 0: coloured |= {name for name, layers in colr.ColorLayers.items() if any(layer.colorID != 0xFFFF for layer in layers)}
             else:
                 if colr.table.BaseGlyphRecordArray: coloured |= {r.BaseGlyph for r in colr.table.BaseGlyphRecordArray.BaseGlyphRecord}
                 if colr.table.BaseGlyphList: coloured |= {r.BaseGlyph for r in colr.table.BaseGlyphList.BaseGlyphPaintRecord}
@@ -331,9 +337,12 @@ def long_tail_files(spec, held):
     return [url for url in spec['files'] if url in kept or (kept and not font(url))]
 
 
+def tier(source):
+    return 2 if source in CATALOGUES else 3 if source in LONG_TAIL else 0
+
+
 def claim_order(specs, debian=(), long_tail=True):
     """Rights holders' own releases, Fontshare's library, the catalogues, Debian, then GitHub's long tail."""
-    tier = lambda source: 2 if source in CATALOGUES else 3 if source in LONG_TAIL else 0
     return [*(spec for spec in specs if tier(spec['source']) == 0), FONTSHARE, *(spec for spec in specs if tier(spec['source']) == 2),
             *debian, *(spec for spec in specs if tier(spec['source']) == 3 and long_tail)]
 
@@ -472,22 +481,38 @@ def single_line(path):
         return False
 
 
-def main(long_tail=True):
+def merged(previous, families, archives):
+    """The inventory with families and archives added, each in the order a full run writes; a family or an archive already
+    there is replaced, and so is a catalogue's copy of a family its own source now brings."""
+    ids, urls, brought = {f['id'] for f in families}, {a['url'] for a in archives}, {name_key(f['family']): tier(f['source']) for f in families}
+    kept = [f for f in previous['families'] if f['id'] not in ids and tier(f['source']) <= brought.get(name_key(f['family']), 9)]
+    return {**previous, 'families': (every := sorted([*kept, *families], key=lambda f: (f['source'], name_key(f['family'])))), 'fontFiles': sum(len(f['faces']) for f in every),
+            'archives': [*(a for a in previous['archives'] if a['url'] not in urls), *archives]}
+
+
+def main(long_tail=True, new=()):
+    """The whole inventory, or with `new` only the listed rows of those family names, merged into the inventory as it stands:
+    a new release then costs its own download, not a reading of every font held, and no other source moves."""
     previous = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {'archives': []}
     pins = {entry['url']: entry['sha256'] for entry in previous.get('archives', []) if 'sha256' in entry}
     archives, groups, copies = [], {}, 0
-    owners, elsewhere = {}, {}  # a family belongs to the first source that lists it: foundries before catalogues
+    specs = [spec for spec in SOURCES if spec.get('family') in new] if new else claim_order(SOURCES, list(debian_sources()), long_tail)
+    again = {(spec['source'], name_key(spec['family'])) for spec in specs} if new else ()  # a family added again is read anew
+    owners, elsewhere = {name_key(f['family']): f['source'] for f in previous['families'] if (f['source'], name_key(f['family'])) not in again} if new else {}, {}  # a family belongs to the first source that lists it: foundries before catalogues
+    if missing := set(new) - {spec['family'] for spec in specs}: raise ValueError(f'Not a pinned row of bench/open-releases.json: {", ".join(sorted(missing))}')
     original_source_path = corpus.source_path
     corpus.source_path = lambda path: STORE / path  # face_info reads our store, not the Google cache
     google_names = {name_key(f['family']) for f in json.loads((ROOT / 'bench/corpus.json').read_text())['families']}
     def claim(source, name):
-        """The first source to list a family, by its normalised name, takes it."""
+        """The first source to list a family, by its normalised name, takes it; one new on Google Fonts is Google's whoever held it."""
+        if source == 'google-fonts': return True
         if (owner := owners.setdefault(name_key(name), source)) == source: return True
+        if tier(owner) > tier(source): owners[name_key(name)] = source; return True  # added after a copy of it
         elsewhere.setdefault(source, set()).add(f'{name} ({owner})'); return False
     def add(source, name, group):
         groups.setdefault((source, name_key(name)), {**group, 'name': name, 'items': []})['items'].extend(group['items'])
     try:
-        for spec in claim_order(SOURCES, list(debian_sources()), long_tail):
+        for spec in specs:
             if spec is FONTSHARE:
                 for name, group in fontshare_groups(google_names):
                     if claim('fontshare', name): add('fontshare', name, group)
@@ -521,13 +546,14 @@ def main(long_tail=True):
                         if spec.get('format') == 'deb' and name.endswith('/copyright'): spec['licence'] = archive['licence'] = debian_licences(content)
                         licences.append({'path': relative, 'blob': corpus.blob(content)}); continue
                     item = {'path': relative, 'size': len(content), 'sha': corpus.blob(content)}
-                    if not (name := family_name(target)): print(f'{relative}: unreadable, left out'); continue
+                    if not (name := spec.get('name') or family_name(target)):  # a file can name another font than its page does
+                        print(f'{relative}: unreadable, left out'); continue
                     # A family from a listing links to the page that lists it (collletttivo.it/typefaces/ribes/), not to its source's home.
                     if claim(spec['source'], name): add(spec['source'], name, {'spec': spec, 'items': [item], 'licences': licences, **({'extra': extra} if (extra := listing_extra(spec)) else {})})
         # Fontsource last: a family any source above or Google Fonts carries is taken from there.
-        for name, group in fontsource_groups(google_names | set(owners)):
+        for name, group in () if new else fontsource_groups(google_names | set(owners)):
             if claim('fontsource', name): add('fontsource', name, group)
-        archives.append({'source': 'fontsource', 'url': FONTSOURCE_API, 'licence': 'per family (OFL-1.1, Apache-2.0, MIT, CC0-1.0, Unlicense)'})
+        if not new: archives.append({'source': 'fontsource', 'url': FONTSOURCE_API, 'licence': 'per family (OFL-1.1, Apache-2.0, MIT, CC0-1.0, Unlicense)'})
         families, in_google, alphabet_store = [], {}, {}
         for (source, _), group in sorted(fold_slopes(groups).items()):
             name = group['name']
@@ -566,6 +592,9 @@ def main(long_tail=True):
     result = {'version': 1, 'store': '.data/fonts-open',
               'scope': 'Openly licensed families outside Google Fonts, from pinned releases. Same family and face semantics as bench/corpus.json; one normal face selected per family; exclusions explicit. `letters` counts the letters per script; the letters themselves are in .data/fonts-open/alphabets.json, rebuilt with the files.',
               'longTail': long_tail, 'archives': archives, 'fontFiles': sum(len(f['faces']) for f in families), 'families': families}
+    if new:
+        result = merged(previous, families, archives)
+        alphabet_store = {**json.loads((STORE / 'alphabets.json').read_text()), **alphabet_store}
     MANIFEST.write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':')) + '\n')
     (STORE / 'alphabets.json').write_text(json.dumps(alphabet_store, ensure_ascii=False, separators=(',', ':')) + '\n')
     counts = {}
@@ -577,4 +606,4 @@ def main(long_tail=True):
 
 
 if __name__ == '__main__':
-    main(long_tail='--without-long-tail' not in sys.argv)
+    main(long_tail='--without-long-tail' not in sys.argv, new=[name.strip() for name in sys.argv[sys.argv.index('--add') + 1].split(',')] if '--add' in sys.argv else ())

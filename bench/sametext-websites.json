@@ -1,0 +1,63 @@
+{
+ "set": "400 lines of text on held-out websites, fonts as often as the web draws them (scripts/popular.mjs), of fonts a catalog holds",
+ "rule": "Right when the family, a family folded into its row, or a twin the teacher cannot tell from it, is among the first rows; ranked in Popular.",
+ "date": "2027-01-01",
+ "encoderSha256": "6e35d208a2549812be98f0a0dac6e6eaabca5528d4295086c62d4db5c8476076",
+ "results": {
+  "catalog": {
+   "lines": 400,
+   "families": 111,
+   "top1": 0.5225,
+   "top5": 0.7625,
+   "top20": 0.865,
+   "byFamily": {
+    "top1": 0.4165,
+    "top5": 0.6108
+   }
+  },
+  "byRead": {
+   "lines": 400,
+   "families": 111,
+   "top1": 0.5625,
+   "top5": 0.7725,
+   "top20": 0.865,
+   "byFamily": {
+    "top1": 0.462,
+    "top5": 0.6174
+   }
+  },
+  "byText": {
+   "lines": 400,
+   "families": 111,
+   "top1": 0.5525,
+   "top5": 0.775,
+   "top20": 0.8625,
+   "byFamily": {
+    "top1": 0.4558,
+    "top5": 0.6086
+   }
+  },
+  "byReadInstalled": {
+   "lines": 400,
+   "families": 111,
+   "top1": 0.57,
+   "top5": 0.7725,
+   "top20": 0.865,
+   "byFamily": {
+    "top1": 0.4604,
+    "top5": 0.6163
+   }
+  },
+  "byTextInstalled": {
+   "lines": 400,
+   "families": 111,
+   "top1": 0.5575,
+   "top5": 0.78,
+   "top20": 0.8575,
+   "byFamily": {
+    "top1": 0.4447,
+    "top5": 0.6082
+   }
+  }
+ }
+}

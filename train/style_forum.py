@@ -29,11 +29,13 @@ BENCH = ROOT/'.data/dafont/tasks.json'
 FREE_HOSTS = {'fonts.google.com', 'www.dafont.com', 'www.fontsquirrel.com', 'www.1001fonts.com', 'www.fontspace.com', 'fontlibrary.org', 'www.abstractfonts.com', 'github.com'}
 WEIGHTS = (('extralight', 200), ('ultralight', 200), ('semibold', 600), ('demibold', 600), ('extrabold', 800), ('ultrabold', 800), ('hairline', 100), ('thin', 100), ('light', 300),
            ('medium', 500), ('demi', 600), ('bold', 700), ('black', 900), ('heavy', 900))
+SEEN = 603084  # the newest thread any shipped model could have trained on; later ones are the newest requests' read, never trained on
 CONFIDENT = .5
 PAD = .25  # of the line's height, around it
 
 
 def thread_role(thread):
+    if thread > SEEN: return 'fresh'
     return 'held-out' if int(hashlib.sha1(str(thread).encode()).hexdigest()[:8], 16) % HELD_OUT == 0 else 'development'
 
 

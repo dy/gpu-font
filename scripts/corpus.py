@@ -135,7 +135,8 @@ def face_info(item):
         axes = {a.axisTag: {'min': a.minValue, 'default': a.defaultValue, 'max': a.maxValue} for a in font['fvar'].axes} if 'fvar' in font else {}
         return {'path': item['path'], 'blob': item['sha'], 'bytes': item['size'],
                 'weight': font['OS/2'].usWeightClass if 'OS/2' in font else 400,
-                'italic': bool(font['OS/2'].fsSelection & 1) if 'OS/2' in font else False,
+                # The italic bit, or the font's own angle when a build leaves the bit unset (PP Editorial Old's italic carries its upright's names).
+                'italic': (bool(font['OS/2'].fsSelection & 1) if 'OS/2' in font else False) or ('post' in font and font['post'].italicAngle != 0),
                 'axes': axes, 'scripts': {s: len(v) for s, v in sorted(groups.items())},
                 'embeddedLicense': font['name'].getDebugName(13) if 'name' in font else None,
                 'color': color}, groups

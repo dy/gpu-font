@@ -3,7 +3,7 @@ import { readNetwork, inferCPU } from './network.mjs'
 import { createNetworkGPU } from './network-gpu.mjs'
 import { prepareLine } from './line.mjs'
 import { readings, principal } from './clean.mjs'
-import { readCatalog, embedWindows, matchCatalog, bestOf, foldTwins, sha256, preparationHash, readHeads, verdict } from './catalog.mjs'
+import { readCatalog, unionCatalogs, embedWindows, matchReadings, foldTwins, sha256, preparationHash, readHeads, verdict } from './catalog.mjs'
 import { readReader, readLine } from './reader.mjs'
 export { rerank, SHORTLIST, MIN_TEXT } from './sametext.mjs'
 
@@ -18,10 +18,15 @@ export const catalogs = {
   github: new URL('../models/encoder/catalogs/github.json', import.meta.url),
   debian: new URL('../models/encoder/catalogs/debian.json', import.meta.url),
   fontlibrary: new URL('../models/encoder/catalogs/fontlibrary.json', import.meta.url),
+  latinotype: new URL('../models/encoder/catalogs/latinotype.json', import.meta.url),
   whatfontis: new URL('../models/encoder/catalogs/whatfontis.json', import.meta.url),
   'pangram-pangram': new URL('../models/encoder/catalogs/pangram-pangram.json', import.meta.url),
+  'in-use': new URL('../models/encoder/catalogs/in-use.json', import.meta.url),
+  'apple-system': new URL('../models/encoder/catalogs/apple-system.json', import.meta.url),
   other: new URL('../models/encoder/catalogs/other.json', import.meta.url)
 }
+// What people meet most, and what the page searches first: Google Fonts and the other catalogs' families in use on the web.
+export const popular = [catalogs['google-fonts'], new URL('../models/encoder/catalogs/popular.json', import.meta.url)]
 
 // A file's bytes. Node's fetch cannot open file: URLs, so Node reads those from disk.
 async function load(url) {
@@ -62,14 +67,14 @@ export async function createReader(readerUrl = READER) {
   }
 }
 
-// The catalog comes first: it is what callers choose, and the model it was built with rarely changes.
+// The catalog comes first: it is what callers choose, and the model it was built with rarely changes. Several are searched as one.
 export async function createMatcher(catalogUrl = catalogs['google-fonts'], modelUrl = MODEL) {
   // The catalog downloads while the model loads; it is read once the model's hashes are known.
-  const data = load(catalogUrl).then(bytes => JSON.parse(new TextDecoder().decode(bytes)))
+  const data = Promise.all([catalogUrl].flat().map(url => load(url).then(bytes => JSON.parse(new TextDecoder().decode(bytes)))))
   data.catch(() => {})
   const encoder = await createEncoder(modelUrl)
   let catalog
-  try { catalog = readCatalog(await data, encoder.binding) } catch (error) { encoder.destroy(); throw error }
+  try { const read = (await data).map(each => readCatalog(each, encoder.binding)); catalog = read.length > 1 ? unionCatalogs(read) : read[0] } catch (error) { encoder.destroy(); throw error }
   // A crop's readings (src/clean.mjs): each line, cleaned, and turned level as well where it stands steep. Each one's unit
   // embedding; null when it holds no text.
   const embedOne = async ({ image }) => {
@@ -92,7 +97,7 @@ export async function createMatcher(catalogUrl = catalogs['google-fonts'], model
       for (const reading of readings(imageData)) { const e = await embedOne(reading); if (e) read.push({ ...reading, e }) }  // one projection at a time, as the encoder runs them
       if (!read.length) return []
       const embeddings = read.map(r => r.e), judged = encoder.heads ? verdict(embeddings[principal(read)], encoder.heads) : null
-      return foldTwins(bestOf(embeddings.map(e => matchCatalog(e, catalog, judged))), catalog, { script: judged?.script?.[0]?.label })
+      return foldTwins(matchReadings(embeddings, catalog, judged), catalog, { script: judged?.script?.[0]?.label })
     },
     destroy: encoder.destroy
   }

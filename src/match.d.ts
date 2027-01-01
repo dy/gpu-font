@@ -18,8 +18,12 @@ export interface Face {
   style?: 'normal' | 'italic'
   /** ISO 15924 scripts the face draws, such as "Latn". */
   scripts?: string[]
-  /** Where the family is published, for catalogs other than Google Fonts. */
+  /** Where the family is published, for catalogs other than Google Fonts and for families Google Fonts no longer lists. */
   sourceUrl?: string
+  /** How much the family is used, in doublings of its share of websites and forum answers, 1 to 13; absent when hardly met. */
+  level?: number
+  /** True for a family its catalog's source no longer lists: still in circulation, so still matched. */
+  delisted?: boolean
   [field: string]: unknown
 }
 
@@ -28,6 +32,8 @@ export interface Match {
   family: string
   /** Cosine similarity, -1 to 1: higher is closer. */
   score: number
+  /** The score with the family's use added, what `match` ranks by: the less certain the crop, the more use weighs. */
+  likely: number
   /** The family's closest face. */
   face: Face
   /** Same-named families with identical letters, folded into this one. */
@@ -62,11 +68,13 @@ export interface Encoder {
 }
 
 /** The catalogs this package ships, by id. */
-export const catalogs: Record<'google-fonts' | 'dafont' | 'adobe-fonts' | 'github' | 'debian' | 'fontlibrary' | 'whatfontis' | 'pangram-pangram' | 'other', URL>
+export const catalogs: Record<'google-fonts' | 'dafont' | 'adobe-fonts' | 'github' | 'debian' | 'fontlibrary' | 'latinotype' | 'whatfontis' | 'pangram-pangram' | 'in-use' | 'apple-system' | 'other', URL>
+/** Google Fonts and the other catalogs' families in use on the web: `createMatcher(popular)`. */
+export const popular: URL[]
 
 /** Loads a catalog (Google Fonts by default) and the model it was built with. */
 /** Scores below `threshold` mean the crop's font is probably in no catalog; null when the model ships none. */
-export function createMatcher(catalog?: string | URL, model?: string | URL): Promise<Matcher>
+export function createMatcher(catalog?: string | URL | (string | URL)[], model?: string | URL): Promise<Matcher>
 
 /** Loads the model alone. */
 export function createEncoder(model?: string | URL): Promise<Encoder>
@@ -84,11 +92,13 @@ export const READER: URL
 export function createReader(reader?: string | URL): Promise<Reader>
 
 /** A row the same-text stage scored: the catalog score kept, the cosine with the text drawn in the row's face (null when
- * the face could not be drawn) and their sum, which the shortlist is sorted by. */
+ * the face could not be drawn) and `combined`, which the shortlist is sorted by: the mean of the two, nearer the catalog's for a
+ * line shorter than 48 pixels, plus what use adds. */
 export interface Reranked extends Match { textScore: number | null; combined: number }
-/** The shortlist set in the crop's own text: the first `limit` rows (30) re-sorted by catalog score plus text score, the rest
- * unchanged after them; `draw` returns the row's face drawing `text` at `size` pixels, or null when it cannot. A text under
+/** The shortlist set in the crop's own text: the first `limit` rows (30) re-sorted by the mean of catalog and text score, the rest
+ * unchanged after them; `draw` returns the row's face drawing `text` at `size` pixels, or null when it cannot; `height` is the
+ * line's in the crop, in pixels (48 when left out): the smaller it is, the less the drawn words count. A text under
  * two characters ranks nothing. */
-export function rerank(rows: Match[], text: string, options: { embedding: Float32Array | number[]; encoder: Encoder; draw: (row: Match, text: string, size: number) => Image | null | Promise<Image | null>; limit?: number }): Promise<(Match | Reranked)[]>
+export function rerank(rows: Match[], text: string, options: { embedding: Float32Array | number[]; encoder: Encoder; draw: (row: Match, text: string, size: number) => Image | null | Promise<Image | null>; height?: number; limit?: number }): Promise<(Match | Reranked)[]>
 export const SHORTLIST: number
 export const MIN_TEXT: number

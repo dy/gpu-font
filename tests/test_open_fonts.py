@@ -7,10 +7,10 @@ from pathlib import Path
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 
-from scripts.open_fonts import MANIFEST, ROOT, colour_letters, debian_licences, decode_webfonts, family_name, is_font, listing_extra, members, name_key, one_format, split_collections, symbol_encoded
+from scripts.open_fonts import MANIFEST, ROOT, colour_letters, debian_licences, decode_webfonts, family_name, is_font, listing_extra, members, merged, name_key, one_format, split_collections, symbol_encoded, tier
 
 
-def build(folder, names, coloured=(), stroke=False, family='Test'):
+def build(folder, names, coloured=(), stroke=False, family='Test', colour=0):
     """A tiny TrueType font mapping A and B to glyphs of the given names; `coloured` get COLR layers.
     `stroke` draws each glyph as a single line traced out and back, as plotter fonts do."""
     pen = TTGlyphPen(None); pen.moveTo((0, 0)); pen.lineTo((0, 500))
@@ -29,7 +29,7 @@ def build(folder, names, coloured=(), stroke=False, family='Test'):
     fb.setupOS2(); fb.setupPost()
     if coloured:
         fb.setupCPAL([[(0, 0, 0, 1)]])
-        fb.setupCOLR({name: [('layer', 0)] for name in coloured}, version=0)
+        fb.setupCOLR({name: [('layer', colour)] for name in coloured}, version=0)
     path = Path(folder) / f'{"-".join(names)}.ttf'
     fb.save(str(path))
     return path
@@ -52,6 +52,25 @@ class SymbolEncoding(unittest.TestCase):
             self.assertFalse(symbol_encoded(build(folder, ['cid00066', 'cid00067'])))
 
 
+class Merged(unittest.TestCase):
+    def test_new_families_join_in_order_and_one_added_again_replaces_itself(self):
+        family = lambda i, source, name, n=1: {'id': i, 'source': source, 'family': name, 'faces': [0] * n}
+        previous = {'version': 1, 'fontFiles': 3, 'families': [family('a', 'debian', 'Zed'), family('b', 'github', 'Beta', 2)], 'archives': [{'url': 'x', 'sha256': '1'}, {'url': 'y', 'sha256': '2'}]}
+        out = merged(previous, [family('c', 'github', 'Alpha'), family('b', 'github', 'Beta', 5)], [{'url': 'y', 'sha256': '3'}, {'url': 'z', 'sha256': '4'}])
+        self.assertEqual([f['id'] for f in out['families']], ['a', 'c', 'b'])
+        self.assertEqual(out['fontFiles'], 7)
+        self.assertEqual([(a['url'], a['sha256']) for a in out['archives']], [('x', '1'), ('y', '3'), ('z', '4')])
+        self.assertEqual(out['version'], 1)
+
+    def test_an_own_source_takes_a_family_from_a_catalogue_s_copy_and_not_the_other_way(self):
+        family = lambda i, source, name: {'id': i, 'source': source, 'family': name, 'faces': [0]}
+        previous = {'fontFiles': 1, 'families': [family('copy', 'fontlibrary', 'Gill Sans')], 'archives': []}
+        self.assertEqual([tier('apple-system'), tier('fontlibrary')], [0, 2])
+        self.assertEqual([f['id'] for f in merged(previous, [family('own', 'apple-system', 'GillSans')], [])['families']], ['own'])
+        previous['families'] = [family('own', 'apple-system', 'Gill Sans')]
+        self.assertEqual(sorted(f['id'] for f in merged(previous, [family('copy', 'fontlibrary', 'Futura')], [])['families']), ['copy', 'own'])
+
+
 class ColourLetters(unittest.TestCase):
     def test_colour_on_letters_counts(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -61,6 +80,11 @@ class ColourLetters(unittest.TestCase):
         # OpenDyslexic colours stylistic-set alternates; the letters themselves render plain.
         with tempfile.TemporaryDirectory() as folder:
             self.assertFalse(colour_letters(build(folder, ['A', 'B'], coloured=['layer'])))
+
+    def test_letters_layered_in_the_text_s_own_colour_are_plain(self):
+        # Slop Sans layers every letter to underline phrases; colour 0xFFFF is the text's own (OpenType COLR, paletteIndex).
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertFalse(colour_letters(build(folder, ['A', 'B'], coloured=['A', 'B'], colour=0xFFFF)))
 
 
 def icon_font(folder, icons, spelled, extension=False):
@@ -441,7 +465,8 @@ class Inventory(unittest.TestCase):
         self.assertEqual(twice, [])
 
     def test_no_family_is_taken_from_two_sources(self):
-        names = [name_key(f['family']) for f in self.inventory['families']]
+        # A family new on Google Fonts joins its catalog while the source that had it first keeps its row, until bench/corpus.json takes it in.
+        names = [name_key(f['family']) for f in self.inventory['families'] if f['source'] != 'google-fonts']
         self.assertEqual(sorted({n for n in names if names.count(n) > 1}), [])
 
     def test_a_single_line_face_leaves_its_family_and_only_a_family_of_them_is_excluded(self):

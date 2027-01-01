@@ -14,6 +14,7 @@ from scripts.corpus import ROOT
 from train.encoder_data import save, validate_shard
 from train.robustness import read, sha
 from train.style_data import Fonts, Preparer, pools as make_pools, CASED
+from train.style_marks import pools as mark_pools
 from train.style_teacher import glyph_sets
 
 OUT = ROOT/'.data/style'
@@ -22,14 +23,17 @@ LATIN = {'lower': ['hamburgefonts', 'quickjivexy', 'dwarflpzm'], 'upper': ['HAMB
 # A specimen's cover, two letters of both cases, as a row of its own: a two-glyph crop matches neither case line of a dozen
 # letters (bench/photos.md, Pangram Pangram's own pictures). src/references.mjs SHORT draws the same for the browser's catalogs.
 SHORT = ['Aa']
+# The ten digits, a row of their own (src/references.mjs DIGITS, bench/style.md, Digits).
+DIGITS = ['0123456789']
 SIZE = 48
 STATE = {}
 
 
-def kinds(pool):
+def kinds(pool, marks=''):
     """Reference kinds and their lines for one family: each case of a cased script in lines covering its alphabet
     (queries mix cases, so one lowercase line would leave capitals to style transfer), and four lines of the most
-    shared characters of every other script."""
+    shared characters of every other script. `marks`: the family's digits and punctuation (train.style_marks pools), whose
+    ten digits are a line too."""
     result = {}
     if 'Latn' in pool:
         for case, lines in LATIN.items():
@@ -47,6 +51,7 @@ def kinds(pool):
             continue
         head = chars[:32]
         if len(head) >= 8: result[script] = [head[i:i + 8] for i in range(0, len(head), 8)]
+    if result and all(d in marks for d in DIGITS[0]): result['digits'] = DIGITS
     return result
 
 
@@ -70,9 +75,9 @@ def render(job):
 
 def build(workers=10):
     faces = read(OUT/'faces.json')['faces']; families = [f for f in read(ROOT/'bench/corpus.json')['families'] if not f['excluded']]
-    pools = make_pools(families, glyph_sets(families)); jobs = []; samples = []
+    pools = make_pools(families, glyph_sets(families)); marks = mark_pools(); jobs = []; samples = []
     for index, face in enumerate(faces):
-        for kind, lines in kinds(pools.get(face['family'], {})).items():
+        for kind, lines in kinds(pools.get(face['family'], {}), marks.get(face['family'], '')).items():
             for line in lines: jobs.append((index, line)); samples.append({'face':index,'kind':kind,'text':line})
     with multiprocessing.get_context('spawn').Pool(workers, initializer=init, initargs=(faces,)) as pool:
         rendered = pool.map(render, jobs, chunksize=32)

@@ -28,23 +28,45 @@ Faces of the held-out open families and the test Google families never trained i
 
 The error fell steadily to 15,000 steps and flattened after. A larger reader would read better; this one is sized for the download.
 
+**Digits.** Its letter pools held no digit, so that reader had never seen one and read no line of digits right. `reader-digits` continues it for 12,000 steps at half the learning rate with each family's own ten digits among its letters, and one line in six digits alone, as a price or a date is. On views of unseen fonts, drawn afresh, half clean and half damaged:
+
+| Views | Before: character error | Whole line right | After: character error | Whole line right |
+|---|---:|---:|---:|---:|
+| Letters, clean | 11.8% | 68.8% | 12.1% | 68.8% |
+| Letters, damaged | 32.1% | 43.8% | 32.7% | 43.2% |
+| Digits, clean | 100.2% | 0.0% | 10.2% | 84.5% |
+| Digits, damaged | 100.1% | 0.0% | 15.5% | 65.8% |
+
 ## On the photographs
 
-400 of the final WhatFontIs-Bench photographs (bench/sametext.json): Google families the encoder never trained on, 42 of them, drawn by seed 1 from the 840 with a text label, each at the set's crop box. The same crop and embedding ranked three ways over every shipped catalog, 110,953 families, with twin credit as every read gives it:
+400 of the final WhatFontIs-Bench photographs (bench/sametext.json): Google families the encoder never trained on, 42 of them, drawn by seed 1 from the 840 with a text label, each at the set's crop box. The same crop and embedding ranked three ways over every shipped catalog, 111,921 families, with twin credit as every read gives it:
 
 | Ranking by | First | Top five | Top twenty | By family, first | By family, top five |
 |---|---:|---:|---:|---:|---:|
-| The catalog's rows | 31.0% | 56.0% | 79.2% | 30.9% | 56.0% |
-| Rows, plus the first 30 set in the label's text | 48.8% | 73.0% | 82.2% | 48.4% | 73.0% |
-| Rows, plus the first 30 set in the text the reader read | 45.8% | 71.8% | 81.8% | 45.1% | 71.7% |
+| The catalog's rows and use | 37.5% | 63.0% | 80.0% | 37.5% | 62.8% |
+| The same, with the first 30 set in the label's text | 56.5% | 76.5% | 82.5% | 56.3% | 76.9% |
+| The same, with the first 30 set in the text the reader read | 56.0% | 76.5% | 82.5% | 55.7% | 76.9% |
 
-The reader read these crops with a character error of 11.0%, the whole word right 68.8% of the time. What its text buys is within a point and a half of what the true text buys in the top five, three points of first place: a misread letter or two still sets the faces in nearly the right word, and the catalog score is still counted. Fifteen points of first place and sixteen of the top five, on the shipped encoder, from 156 KB more. The crop is read as the page reads it, as it stands and cleaned ([photos.md](photos.md#reading-a-crop)), and the cleaned reading is the one set beside the faces: 0.4.0, reading the crop as it was, put these 400 at 49.5% top five by its rows and 65.8% with the reader's text. The eighth step's encoder read them at 53.0% and 69.8%.
+The reader read these crops with a character error of 11.2%, the whole word right 68.5% of the time. What its text buys is what the true text buys, to half a point: a misread letter or two still sets the faces in nearly the right word, and the catalog score is still counted. 0.4.3 read the same 400 at 31.0% first and 56.0% top five by its rows, 45.8% and 71.8% with the reader's text; use in the ranking, and a second stage fair to the faces it cannot draw, made the difference. The crop is read as the page reads it, as it stands and cleaned ([photos.md](photos.md#reading-a-crop)), and the cleaned reading is the one set beside the faces.
 
-The same-text stage (`src/sametext.mjs`) draws the first 30 rows' faces in the text at the three reference sizes where the page can load the font, prepares and embeds each as it does a crop, averages the sizes, and adds the cosine with the crop's embedding to the catalog score; a face it cannot draw counts its catalog score twice, so it neither gains nor loses against a face whose text reads exactly as its references do. Here only Google Fonts drew (the measurement loads faces from Google Fonts by name); on the page every face with a loadable file draws. In Chromium on Apple Metal, both same-text rankings together took about 0.35 s a photograph at the median and the read about 0.08 s, the catalog match with its two readings about 0.29 s.
+The same-text stage (`src/sametext.mjs`) draws the first 30 rows' faces in the text at the three reference sizes where the page can load the font, prepares and embeds each as it does a crop, averages the sizes, and moves the face's score half way from its likeness to the catalog toward the cosine with the crop's embedding; what use added stays. Drawn words score higher than reference lines do, for right and wrong faces alike, so a face that cannot be drawn moves as far as the drawn ones do on average: 0.4.3 left it where it was, and every undrawable font lost its own crops to the look-alikes Google Fonts serves. Here only Google Fonts drew (the measurement loads faces from Google Fonts by name); on the page every face with a loadable file draws, and every one installed on the visitor's machine. In Chromium on Apple Metal, on a machine shared with other work, both same-text rankings together took 329 ms a photograph at the median, the read 56 ms and the catalog match with its two readings 182 ms.
+
+## Websites
+
+Text on a page is not a photograph: a line of fourteen pixels, where a photograph's stands two hundred tall. 400 lines from held-out websites, the first of [Popular fonts](photos.md#popular-fonts) whose font a catalog holds, fonts as often as websites use them, in Popular ([report](sametext-websites.json)):
+
+| Ranking by | First | Top five | Top twenty |
+|---|---:|---:|---:|
+| The catalog's rows and use | 52.2% | 76.2% | 86.5% |
+| With the first 30 set in the text the reader read | 56.2% | 77.2% | 86.5% |
+| The same, the fonts macOS installs drawn too | 57.0% | 77.2% | 86.5% |
+| With the first 30 set in the true text | 55.2% | 77.5% | 86.2% |
+
+The stage as 0.4.3 had it, set on the new ranking, lowered the websites' first place, 42.0% without it and 37.0% with it on 400 other lines over an earlier cut of these catalogs, for two reasons. A font the page could not draw kept its catalog score while the drawn ones gained, so Times New Roman and Futura lost to look-alikes; now it gains what they gain. And the drawn words weighed half whatever the crop: a line shorter than the encoder's 48 pixels is enlarged to them and its letters are no longer the drawn ones, so now the words weigh half times the share of 48 pixels the line has. On the 400 lines where the weight was chosen, half regardless gave 52.2% first and 76.2% in the top five, by the line's height 58.2% and 78.2%; the photographs, all taller, keep half, which they need: 54.5% first on 440 of them against 50.5% at three tenths. Setting the words at the crop's own size instead of the reference sizes was tried on the same lines and gained nothing.
 
 ## On the page
 
-After a match the page reads the crop's line, shows the words read in every preview so each candidate can be seen in the picture's own text, and with WebGPU sorts the shortlist by the catalog and same-text scores averaged; the note under the matches says which text was used. Editing any preview re-ranks with the typed text, so a misread costs one correction. Without WebGPU the words still show, and the catalog's order stands: the thirty faces at three sizes would take the CPU half a minute.
+After a match the page reads the crop's line, shows the words read in every preview so each candidate can be seen in the picture's own text, and with WebGPU sorts the shortlist by both scores and use; the note under the matches says which text was used. Editing any preview re-ranks with the typed text, so a misread costs one correction. Without WebGPU the words still show, and the catalog's order stands: the thirty faces at three sizes would take the CPU half a minute.
 
 ## Limits
 
@@ -57,6 +79,8 @@ After a match the page reads the crop's line, shows the words read in every prev
 
 ```sh
 node scripts/python.mjs -m train.read train --run reader-20k --steps 20000 --check 1000 --workers 6 --photo 0.5
-node scripts/python.mjs -m train.read export --run reader-20k --bits 6     # .data/read/reader-20k/reader.json → models/reader/reader.json
+node scripts/python.mjs -m train.read train --run reader-digits --warm reader-20k --steps 12000 --lr 1e-3 --workers 4 --photo 0.5
+node scripts/python.mjs -m train.read export --run reader-digits --bits 6  # .data/read/reader-digits/reader.json → models/reader/reader.json
 node scripts/sametext.mjs --sample 400 --seed 1                           # with `npm run demo` running; writes bench/sametext.json
+node scripts/sametext.mjs --websites                                      # the same stage on held-out websites; bench/sametext-websites.json
 ```

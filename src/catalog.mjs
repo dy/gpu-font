@@ -53,11 +53,15 @@ export function embedWindows(projections) {
   return unit(sum)
 }
 
+// A row learned from a font's use on websites (src/references.mjs withLearned, the last `learned` rows of a catalog) counts a
+// twenty-fifth less than one drawn from its letters: at par, such rows drew clean and photographed text to widely used fonts
+// (bench/style.md, Use).
+const LEARNED = .04
 export function readCatalog(data, binding) {
   if (!data || ![1, 2, 3].includes(data.version) || data.kind !== 'font-catalog' || !validDimensions(data.dimensions) || (data.version === 3 ? data.referencesPerFace !== undefined : ![1, 4].includes(data.referencesPerFace))) throw new Error('Invalid font catalog')
   if (!binding?.encoderSha256 || !binding?.preparationSha256 || data.encoderSha256 !== binding.encoderSha256 || data.preparationSha256 !== binding.preparationSha256) throw new Error('Catalog was built with a different model: rebuild it with this one')
   const faces = data.faces, v = data.vectors, dimensions = data.dimensions
-  if (!Array.isArray(faces) || !faces.length || faces.length > 100000 || faces.some(f => !f || ['id', 'familyId', 'family'].some(k => typeof f[k] !== 'string' || !f[k])) || new Set(faces.map(f => f.id)).size !== faces.length) throw new Error('Expected unique catalog faces')
+  if (!Array.isArray(faces) || !faces.length || faces.length > 100000 || faces.some(f => !f || ['id', 'familyId', 'family'].some(k => typeof f[k] !== 'string' || !f[k]) || !(f.level === undefined || (Number.isInteger(f.level) && f.level > 0 && f.level < 15))) || new Set(faces.map(f => f.id)).size !== faces.length) throw new Error('Expected unique catalog faces')
   const names = new Map()
   for (const f of faces) {
     if (names.has(f.familyId) && (data.version === 1 || names.get(f.familyId) !== f.family)) throw new Error('Conflicting catalog families')
@@ -76,6 +80,7 @@ export function readCatalog(data, binding) {
   const counts = new Uint32Array(faces.length)
   v.owners.forEach(i => counts[i]++)
   if (counts.some(n => data.version === 3 ? n < 1 : n !== data.referencesPerFace)) throw new Error('Missing catalog owner')
+  if (v.learned !== undefined && !(Number.isInteger(v.learned) && v.learned >= 0 && v.learned <= rows)) throw new Error('Invalid learned rows')
   // Dequantize and L2-normalize each row in place; plain loops keep per-face catalogs (tens of thousands of rows) fast.
   const packed = unpack(bytes, VECTOR_BITS[v.encoding], rows * dimensions), vectors = new Float32Array(rows * dimensions)
   for (let r = 0, o = 0; r < rows; r++, o += dimensions) {
@@ -83,7 +88,7 @@ export function readCatalog(data, binding) {
     for (let d = 0; d < dimensions; d++) { const value = Math.fround(packed[o + d] * v.scales[r]); vectors[o + d] = value; norm += value * value }
     if (!Number.isFinite(norm)) throw new Error('Invalid embedding')  // float32 overflow, as stored
     if (!(norm > 1e-24)) throw new Error('Zero embedding')
-    norm = Math.sqrt(norm)
+    norm = Math.sqrt(norm) / (r < rows - (v.learned ?? 0) ? 1 : 1 - LEARNED)
     for (let d = 0; d < dimensions; d++) vectors[o + d] /= norm
   }
   return { faces: faces.map(f => ({ ...f })), vectors, owners: [...v.owners], families: names.size, dimensions }
@@ -155,17 +160,21 @@ export function verdict(embedding, heads) {
     fine: ranked(heads.fine.labels, affine(heads.fine, x).map(sigmoid)) }
 }
 
-// One row per family: a family whose letters are indistinguishable from a higher-ranked one's folds into it when one name
+// One row per family, whichever catalogs hold it: Helvetica is one answer, from Adobe Fonts or from a Mac, at the better of
+// its copies, and a repository's Open Sans SemiBold is Open Sans. And a family whose letters are indistinguishable from a higher-ranked one's folds into it when one name
 // holds the other's first word (IBM Plex Sans KR under IBM Plex Sans, Ek Mukta with Mukta), never by chains. Indistinguishable
 // means the catalog's twins in the query's script, or, in any catalog, one row: the two matched references hold the same
 // numbers, as Khmer OS Fasthand's and Khmer OS Freehand's Latin letters do, so they rank alike for every query. Parastoo,
 // which borrows Lora's Latin letters, is a font of its own and keeps its row. A group is named by the member whose name sits
-// inside the most others and scored by its best member, as a family is by its best face. `matches` rank best first, as
-// rankCatalog returns them. `limit` bounds the groups; later families still join kept ones.
+// inside the most others and scored by its best-ranked member, as a family is by its best face. `matches` rank best first,
+// by score or by use as well (matchReadings). `limit` bounds the groups; later families still join kept ones.
 const twinIndex = new WeakMap()
 // One row to within rounding: in every shipped catalog, related names' rows match to a cosine of 1e-5 or part by over 5e-4.
 // Such rows score within NEAR of each other for any query.
 const SAME = 1e-4, NEAR = Math.sqrt(2 * SAME)
+const spelled = name => name.toLowerCase().replace(/[\s_-]/g, '')
+// A name without its weight and its size: Open Sans SemiBold, DM Sans 9pt. Black and Bold stay: Arial Black and Cooper Black are designs of their own.
+const plain = name => spelled(name.replace(/[\s_-]+\d+pt\b/i, '').replace(/([\s_-]+(thin|(extra|ultra|semi|demi)[\s-]?(light|bold)|light|regular|medium|italic|oblique))+$/i, ''))
 export function foldTwins(matches, catalog, { script, limit = Infinity } = {}) {
   if (!twinIndex.has(catalog)) twinIndex.set(catalog, new Map())
   const index = twinIndex.get(catalog)
@@ -186,65 +195,94 @@ export function foldTwins(matches, catalog, { script, limit = Infinity } = {}) {
   const named = (a, b) => b.includes(a[0]) || a.includes(b[0])
   // Each group by its first family, its first word and each word of its name. A family meets only the groups its twins
   // head, and of those whose name holds its first word or whose first word its name holds, the ones scoring within NEAR
-  // above it: a catalog of 100,000 families folds in one pass.
-  const groups = [], names = [], heads = new Map(), firsts = new Map(), holds = new Map()
-  const add = (map, key, i) => map.has(key) ? map.get(key).push(i) : map.set(key, [i])
-  // In `list`, rising group indices whose first families fall in score, the first group before `found` sharing `match`'s row.
-  const near = (list, match, found) => {
-    if (!list) return found
+  // of it: a catalog of 100,000 families folds in one pass.
+  const groups = [], names = [], heads = new Map(), called = new Map(), firsts = new Map(), holds = new Map()
+  // A list holds group indices by their first families' falling score: the place of the first that scores `score` or less.
+  const place = (list, score) => {
     let lo = 0, hi = list.length
-    while (lo < hi) { const mid = (lo + hi) >> 1; if (groups[list[mid]][0].score - match.score > NEAR) lo = mid + 1; else hi = mid }
-    for (let k = lo; k < list.length && list[k] < found; k++) if (same(groups[list[k]][0], match)) return list[k]
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (groups[list[mid]][0].score > score) lo = mid + 1; else hi = mid }
+    return lo
+  }
+  const add = (map, key, i) => { const list = map.get(key); if (list) list.splice(place(list, groups[i][0].score), 0, i); else map.set(key, [i]) }
+  // The first group in `list` before `found` sharing `match`'s row.
+  const near = (list, match, found) => {
+    if (list) for (let k = place(list, match.score + NEAR); k < list.length && groups[list[k]][0].score >= match.score - NEAR; k++) if (list[k] < found && same(groups[list[k]][0], match)) found = list[k]
     return found
   }
+  let least = Infinity  // the lowest score heading a group
   for (const match of matches) {
-    // Past the limit, a family no twin and scoring over NEAR below the last group joins none.
-    if (groups.length >= limit && !twins.has(match.family) && !(groups.at(-1)?.[0].score - match.score <= NEAR)) continue
-    const words = match.face.family.split(' ')
-    let found = near(holds.get(words[0]), match, groups.length)
+    // Past the limit, a family no twin and scoring over NEAR below every group joins none.
+    if (groups.length >= limit && !twins.has(match.family) && !(least - match.score <= NEAR)) continue
+    const words = match.face.family.split(' '), name = plain(match.face.family)
+    let found = near(holds.get(words[0]), match, called.get(name) ?? groups.length)
     for (const w of words) found = near(firsts.get(w), match, found)
     for (const twin of twins.get(match.family) ?? []) { const i = heads.get(twin); if (i < found && named(names[i], words)) found = i }
     if (found < groups.length) groups[found].push(match)
     else if (groups.length < limit) {
       if (!heads.has(match.family)) heads.set(match.family, found)
-      names.push(words); add(firsts, words[0], found); for (const w of new Set(words)) add(holds, w, found); groups.push([match])
+      called.set(name, found)
+      names.push(words); groups.push([match]); least = Math.min(least, match.score); add(firsts, words[0], found); for (const w of new Set(words)) add(holds, w, found)
     }
   }
   return groups.map(group => {
     const padded = m => ` ${m.face.family} `, within = m => group.filter(o => padded(o).includes(padded(m))).length
     const shown = group.reduce((best, m) => within(m) > within(best) ? m : best)
-    return { ...shown, score: group[0].score, siblings: group.filter(m => m !== shown).map(m => m.face.family) }
+    const { score, likely } = group[0]
+    return { ...shown, score, ...(likely !== undefined && { likely }), siblings: [...new Set(group.map(m => m.face.family))].filter(name => spelled(name) !== spelled(shown.face.family)) }
   })
 }
 
-// Script-aware search: skip fonts that cannot draw the detected script; when the catalog has none, match style across scripts.
-export function matchCatalog(embedding, catalog, judged = null) {
-  const script = judged?.script?.[0]?.label, matches = script ? rankCatalog(embedding, catalog, { script }) : []
-  return matches.length ? matches : rankCatalog(embedding, catalog)
+// Script-aware search: skip fonts that draw none of the scripts the crop may be in, every one the script head gives a
+// twentieth or more; when the catalog has none, match style across scripts. The likeliest script alone hid fonts from crops that
+// belong to no script: digits read as Cyrillic put Futura, which has none, out of reach (bench/style.md, Digits).
+const POSSIBLE = .05
+/** The labels of the scripts a crop may be in, likeliest first. */
+export const possible = judged => (judged?.script ?? []).filter(({ p = 1 }, i) => !i || p >= POSSIBLE).map(s => s.label)
+export const matchCatalog = (embedding, catalog, judged = null) => byScore(drawing([embedding], catalog, judged))
+function drawing(embeddings, catalog, judged) {
+  const scripts = possible(judged), matches = scripts.length ? nearest(embeddings, catalog, scripts) : []
+  return matches.length ? matches : nearest(embeddings, catalog)
 }
 
-// Several crops' matches as one: each family at its best score over them, ranked as rankCatalog ranks. A crop of several
-// lines is matched line by line, and the family of any line is found.
-export function bestOf(lists) {
-  const best = new Map()
-  for (const list of lists) for (const m of list) { const previous = best.get(m.family); if (!previous || m.score > previous.score) best.set(m.family, m) }
-  return [...best.values()].sort((a, b) => b.score - a.score || (a.family < b.family ? -1 : a.family > b.family ? 1 : 0))
+// What a picture shows is most likely a font people use. A face of a font met often carries its `level`, the doublings of its
+// share of use (scripts/popularity.mjs), and each adds to the font's score an eighteenth of the doubt, what the best score leaves
+// open up to .15: a crop read with certainty is decided by its letters, a doubtful one by use as well, and no use lifts a font
+// that looks otherwise. bench/style.md, Use, has the measurements behind both numbers.
+const USE = 1 / 18, DOUBT = .15
+// A crop's matches over its readings (src/clean.mjs), each family at its best, ranked by `likely`, the score with use; `score`
+// stays the cosine.
+export function matchReadings(embeddings, catalog, judged = null) {
+  const matches = drawing(embeddings, catalog, judged), doubt = Math.min(1 - matches.reduce((best, m) => Math.max(best, m.score), -1), DOUBT)
+  for (const m of matches) m.likely = m.score + doubt * USE * (m.face.level ?? 0)
+  return matches.sort((a, b) => b.likely - a.likely || (a.family < b.family ? -1 : a.family > b.family ? 1 : 0))
 }
 
 // `script` skips faces that cannot draw it; faces without declared coverage stay eligible. Each family's match names the
 // row, the reference, that scored it.
-export function rankCatalog(embedding, catalog, { script } = {}) {
-  const d = catalog.dimensions
-  if (embedding?.length !== d) throw new Error('Invalid embedding dimensions')
-  const query = unit(embedding), best = new Map()
-  for (let row = 0; row < catalog.owners.length; row++) {
-    const face = catalog.faces[catalog.owners[row]]
-    if (script && Array.isArray(face.scripts) && !face.scripts.includes(script)) continue
-    let score = 0
-    for (let i = 0; i < d; i++) score += query[i] * catalog.vectors[row * d + i]
-    score = Math.max(-1, Math.min(1, score))
-    const previous = best.get(face.familyId)
-    if (!previous || score > previous.score || (score === previous.score && face.id < previous.face.id)) best.set(face.familyId, { family: face.familyId, score, face, row })
+export const rankCatalog = (embedding, catalog, { script } = {}) => byScore(nearest([embedding], catalog, script && [script]))
+const byScore = matches => matches.sort((a, b) => b.score - a.score || (a.family < b.family ? -1 : a.family > b.family ? 1 : 0))
+// Each family's best row for any of the embeddings, in the catalog's order. A catalog numbers its families once.
+const numbered = new WeakMap()
+function nearest(embeddings, catalog, scripts) {
+  const { dimensions: d, vectors, owners, faces } = catalog
+  if (embeddings.some(e => e?.length !== d)) throw new Error('Invalid embedding dimensions')
+  if (!numbered.has(catalog)) { const numbers = new Map(); numbered.set(catalog, { family: Int32Array.from(faces, f => numbers.get(f.familyId) ?? (numbers.set(f.familyId, numbers.size), numbers.size - 1)), count: new Set(faces.map(f => f.familyId)).size }) }
+  const { family, count } = numbered.get(catalog), queries = embeddings.map(unit), draws = faces.map(f => !scripts || !Array.isArray(f.scripts) || scripts.some(s => f.scripts.includes(s)))
+  const best = new Float64Array(count).fill(-2), at = new Int32Array(count).fill(-1)
+  for (let row = 0; row < owners.length; row++) {
+    const owner = owners[row]
+    if (!draws[owner]) continue
+    let score = -1
+    for (const query of queries) {
+      let sum = 0
+      for (let i = 0, o = row * d; i < d; i++) sum += query[i] * vectors[o + i]
+      if (sum > score) score = sum
+    }
+    if (score > 1) score = 1
+    const f = family[owner]
+    if (score > best[f] || (score === best[f] && faces[owner].id < faces[owners[at[f]]].id)) { best[f] = score; at[f] = row }
   }
-  return [...best.values()].sort((a, b) => b.score - a.score || (a.family < b.family ? -1 : a.family > b.family ? 1 : 0))
+  const matches = []
+  for (const row of at) if (row >= 0) { const face = faces[owners[row]]; matches.push({ family: face.familyId, score: best[family[owners[row]]], face, row }) }
+  return matches
 }

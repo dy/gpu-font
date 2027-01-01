@@ -38,10 +38,11 @@ test('every shipped DaFont face\'s address is the one DaFont lists for it', { sk
   assert.deepEqual(wrong.slice(0, 5).map(face => face.id), [], `${wrong.length} DaFont faces point elsewhere`)
 })
 
-test('every face of a shipped catalog but Google Fonts\' and DaFont\'s has a 64-pixel lossless WebP preview or is listed without one; no other picture ships', async () => {
+test('every face of a shipped catalog but DaFont\'s and those known from use alone, and of Google Fonts\' only those Google no longer serves, has a 64-pixel lossless WebP preview or is listed without one; no other picture ships', async () => {
   const site = await read('site.json'), report = await read('bench/previews.json'), missing = new Set(report.missing.map(m => m.id)), shipped = new Set(), expected = new Set()
-  for (const option of site.catalogs.filter(c => !['google-fonts', 'dafont'].includes(c.id)))
+  for (const option of site.catalogs.filter(c => !['google-fonts', 'dafont', 'in-use'].includes(c.id)))
     for (const face of (await read(option.file)).faces) { shipped.add(face.id); if (!missing.has(face.id)) expected.add(await previewPath(face.id)) }
+  for (const id of (await read('bench/google-listing.json')).unserved) { shipped.add(id); if (!missing.has(id)) expected.add(await previewPath(id)) }
   assert.deepEqual([...missing].filter(id => !shipped.has(id)), [], 'Only shipped faces are listed without a preview')
   assert.ok(missing.size < shipped.size / 100, `${missing.size} of ${shipped.size} faces lack a preview`)
   const files = new Set((await readdir('previews', { recursive: true })).filter(f => f.endsWith('.webp')).map(f => `previews/${f}`))

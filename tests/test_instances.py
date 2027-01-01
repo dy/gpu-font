@@ -78,6 +78,7 @@ class InstanceTests(unittest.TestCase):
                 (root/'store/instances/pp-kyoto/stale.ttf').write_bytes(b'x'); I.build(inventory, 1, run=lambda jobs: map(I.instance, jobs))
                 self.assertFalse((root/'store/instances/pp-kyoto/stale.ttf').exists())  # an instance no face lists any more is removed
                 self.assertEqual(manifest['families'], {'pp-kyoto': {'default': 'pp-kyoto/Kyoto-VF@regular'}})  # the ladder's Regular, nearest 400 upright
+                for made in (root/'store/instances/pp-kyoto').glob('*.ttf'): made.unlink()  # only a missing instance is made, so only one can fail
                 broken, failed = I.build(inventory, 1, run=lambda jobs: [(None, 'ValueError: no') for _ in jobs])
                 self.assertEqual((broken['faces'], broken['families'], [f for f, _ in failed][:2]), ({}, {}, ['pp-kyoto/Kyoto-VF@thin', 'pp-kyoto/Kyoto-VF@bold']))
 

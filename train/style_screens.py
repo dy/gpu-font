@@ -77,6 +77,7 @@ def pack(count=None):
     """Pack the first `count` records (every record by default): the snapshot is the file's prefix, named by count and hash."""
     lines = (SCREENS/'records.jsonl').read_text().splitlines(); lines = lines[:count] if count else lines
     records = [json.loads(line) for line in lines if line.strip()]; families = training_families()
+    records = list({r['image']: r for r in records}.values())  # a picture two sites wrote is its last record's
     picked = chosen(records, families)
     images = []
     for r, *_ in picked:

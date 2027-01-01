@@ -9,7 +9,8 @@ import numpy as np
 import torch
 
 from scripts.corpus import ROOT
-from train.read import CLASSES, HEIGHT, Reader, artifact_of, decode, distance, encode, fold, strips
+from train.read import CLASSES, HEIGHT, Reader, artifact_of, decode, distance, encode, fold, plan_for, strips, with_digits
+from train.style_marks import SCRIPT
 
 
 class ReaderTests(unittest.TestCase):
@@ -17,6 +18,14 @@ class ReaderTests(unittest.TestCase):
         self.assertEqual([fold(t) for t in ['Quiet rivers', 'café 2026', 'ÀÉÎÕÜ ñ', 'straße', 'a+b', '']], ['Quiet rivers', 'cafe 2026', 'AEIOU n', None, None, ''])
         self.assertEqual(decode(encode('Hi 5')), 'Hi 5')
         self.assertEqual(encode(' '), [1]); self.assertEqual(len(CLASSES), 63)
+
+    def test_digits_join_the_letters_of_a_family_that_draws_all_ten_and_fill_their_share_of_lines(self):
+        pools = with_digits({'a': {'Latn': 'xyz'}, 'b': {'Latn': 'xyz'}, 'c': {'Cyrl': 'абв'}}, {'a': '0123456789&', 'b': '01234567', 'c': '0123456789'})
+        self.assertEqual(pools, {'a': {'Latn': 'xyz0123456789', SCRIPT: '0123456789'}, 'b': {'Latn': 'xyz'}, 'c': {'Cyrl': 'абв'}})
+        views = plan_for([0, 1], 3, 4800, digits=[0], lines=.5)()
+        share = lambda face: sum(v[1] == SCRIPT for v in views if v[0] == face)/sum(v[0] == face for v in views)
+        self.assertAlmostEqual(share(0), .5, delta=.05); self.assertEqual(share(1), 0)
+        self.assertEqual({v[1] for v in plan_for([0], 3, 48)()}, {'Latn'})  # no face named, letters alone: the development set of every reader before
 
     def test_greedy_decoding_collapses_repeats_and_drops_blanks(self):
         h, i = CLASSES.index('h') + 1, CLASSES.index('i') + 1

@@ -5,7 +5,7 @@ The [frozen benchmark](style.md#frozen-benchmark) reads Chromium renders. The re
 | Set | What it holds | gpu-font can answer | Licence | Crop |
 |---|---|---|---|---|
 | [WhatFontIs-Bench v1.0](https://github.com/whatfontis/WhatFontIs-Bench) | 11,995 photos of one word, 7–12 letters, printed or painted on real surfaces, walls and objects; 600 fonts, 20 images each | 11,935 images of 597 fonts: 191 Google Fonts families, 116 of Adobe Fonts (69 found by the store words in their titles), 61 of DaFont, 3 of GitHub, and the 226 no other catalog held, from WhatFontIs's own renders; 3 fonts are gone from every source | CC BY 4.0, backgrounds CC0 1.0 | the set's own `crop_box` |
-| DaFont forum requests, from [Max Halford's LLM benchmark](https://github.com/MaxHalford/llm-font-recognition) | 4,887 "what font is this?" posts, 1,573 with an answer the forum confirmed | 1,017 answers (64.7%), 775 of them DaFont's own fonts; 151 cropped, the rest not yet | pictures belong to their posters: links only, kept in `.data/` | by hand, [dafont-crops.json](dafont-crops.json) |
+| DaFont forum requests, from [Max Halford's LLM benchmark](https://github.com/MaxHalford/llm-font-recognition) | 4,887 "what font is this?" posts, 1,573 with an answer the forum confirmed | 1,026 answers (65.2%), 775 of them DaFont's own fonts; 151 cropped, the rest not yet | pictures belong to their posters: links only, kept in `.data/` | by hand, [dafont-crops.json](dafont-crops.json) |
 | Finder set, [issue #1](https://github.com/dy/gpu-font/issues/1) | 44 crops: 10 Google families, 10 commercial classics, 10 hard cases, 6 scripts, 4 of one to three letters, 4 probe images | 30 scored crops; classics judged as substitutes | CC BY 4.0 photos and renders of OFL fonts | fixed PNG per crop |
 | Web screens, `scripts/web_screens.mjs` | lines cut from the homepages of the Chrome UX Report's top sites where robots.txt allows, each labelled by the font file Chromium drew it with; 185,903 crops from 35,738 sites at the read | 126,732 crops of 1,060 families; 2,788 with no usable font name, 56,383 in no catalog | other sites' designs: local only | the collector's line crop |
 | Wikimedia Commons, typefaces by name, `scripts/commons_typefaces.py` | photographs of signs, packaging and print filed under a typeface's category; 2,648 photos of 102 typefaces | 1,138 photos of 48 typefaces with a line of text found | each photo's own free licence | the tallest line of text found (`scripts/text_boxes.py`) |
@@ -16,27 +16,27 @@ WhatFontIs-Bench ([report](whatfontis.json)). Final: fonts that never entered tr
 
 | | Images | Top-1 | Top-5 | Top-20 |
 |---|---:|---:|---:|---:|
-| gpu-font, final | 8,955 | 26.1% | 49.2% | 68.0% |
-| gpu-font, development (trained on since the sixth step) | 2,980 | 33.0% | 59.2% | 79.5% |
-| gpu-font, all | 11,935 | 27.8% | 51.7% | 70.8% |
+| gpu-font, final | 8,955 | 24.7% | 47.7% | 66.0% |
+| gpu-font, development (trained on since the sixth step) | 2,980 | 37.1% | 64.6% | 82.6% |
+| gpu-font, all | 11,935 | 27.8% | 51.9% | 70.1% |
 | WhatFontIs API, all images, among 1.2 million fonts (published by the set's authors) | 11,995 | 83.7% | 93.3% | 96.5% |
 
-The rows are not the same images: WhatFontIs publishes only totals, and it indexes all 600 fonts, since the set was built from its catalogue. gpu-font searches 110,953 families, 597 of the set's 600 fonts among them, 406 of those outside Google Fonts, most as one to three preview lines each with weight and style unknown. A row of a family the teacher cannot tell from the true one counts as right, as on the rendered benchmark.
+The rows are not the same images: WhatFontIs publishes only totals, and it indexes all 600 fonts, since the set was built from its catalogue. gpu-font searches 111,921 families, 597 of the set's 600 fonts among them, 406 of those outside Google Fonts, most as one to three preview lines each with weight and style unknown. A row of a family the teacher cannot tell from the true one counts as right, as on the rendered benchmark.
 
-By the catalog that holds the font: Google Fonts 58.8% top five (3,820 images of 191 fonts), Adobe Fonts 55.9% (2,315 of 116), the WhatFontIs slice 48.1% (4,520 of 226, each font known by three lines of WhatFontIs's own render), DaFont 35.7% (1,220 of 61, each font one preview), GitHub 35.0% (60 of 3). What a catalog knows of a font decides the read as much as the model does.
+By the catalog that holds the font: Google Fonts 64.5% top five (3,820 images of 191 fonts), Adobe Fonts 55.5% (2,315 of 116), the WhatFontIs slice 44.2% (4,520 of 226, each font known by three lines of WhatFontIs's own render), DaFont 34.9% (1,220 of 61, each font one preview), GitHub 36.7% (60 of 3). What a catalog knows of a font decides the read as much as the model does.
 
-Like for like, on the same 8,955 final images with twin credit for both and the same model: 0.4.0 read them at 43.1% top five, 61.3% top twenty and 21.3% first; reading each crop as it stands and cleaned ([Reading a crop](#reading-a-crop)) gives 49.2%, 68.0% and 26.1%, every catalog gaining. Over the eighth step's model (41.4%, 59.0%, 20.2%) the ninth gained on these images, and gave up on the Google families it trained on what cleaning now more than gives back. Twin credit itself is worth eight points of top five on the development photographs.
+The set asks for every font equally often, twenty pictures each, so putting the fonts people use first costs it a little: by likeness alone, as 0.4.3 ranked, the same model read the final images at 26.1% first, 49.2% top five and 68.0% top twenty. Like for like on those 8,955 images and the same model, 0.4.0 read them at 21.3%, 43.1% and 61.3%; reading each crop as it stands and cleaned ([Reading a crop](#reading-a-crop)) made that difference, every catalog gaining. Twin credit itself is worth eight points of top five on the development photographs. These are the first stage's reads; the second, in the picture's own words, is in [reader.md](reader.md).
 
-By kind (gpu-font top-5, all 11,935): printed objects 57.0%, textures 53.3%, scenes 45.5%; easy 55.2%, medium 54.4%, hard 48.6%. Google families the model trained on read 58.6%, the style split's test families 57.4%, the 406 fonts of the other catalogs 48.4%. Median time 289 ms a photo, p95 404 ms (300 of them timed on a free GPU, an M4 Max): finding the lines, cleaning and the second reading cost about 190 ms over the bare match of 0.4.0.
+By kind (gpu-font top-5, all 11,935): printed objects 57.9%, textures 53.4%, scenes 45.6%; easy 56.0%, medium 54.5%, hard 48.6%. Google families the model trained on read 64.2%, the style split's test families 64.0%, the 406 fonts of the other catalogs 46.0%. The pictures are ranked from their saved vectors by the page's own code (`scripts/ranked.mjs`); 300 of 300 read in the browser as well gave the same first five in the same order, at a median of 171 ms a photo, p95 246 ms, on an M4 Max shared with other work.
 
-DaFont requests ([report](dafont.json)): 26.5% top-1, 48.3% top-5 on the 151 cropped requests, searched across all nine catalogs with twin credit, each crop read as it stands and cleaned (0.4.0, the same model: 24.5% and 41.1%; the eighth step 22.5% and 46.4%; the seventh 21.2% and 44.4%). The sixth step read 24.5% and 53.6% with 41,113 DaFont faces, when the answers indexed were 687 of the 1,573 confirmed; they are 1,017 now, and the crops were all made for answers the smaller scope held, so they overstate what the larger catalog cost. Each chatbot answered a different share, so gpu-font is scored beside it on exactly the requests it answered:
+DaFont requests ([report](dafont.json)): 37.8% top-1, 64.9% top-5 on the 151 cropped requests, searched across every catalog with twin credit, ranked with use, which was counted without these requests (by likeness alone, 0.4.3, the same model: 26.5% and 48.3%; 0.4.0: 24.5% and 41.1%; the eighth step 22.5% and 46.4%; the seventh 21.2% and 44.4%). The sixth step read 24.5% and 53.6% with 41,113 DaFont faces, when the answers indexed were 687 of the 1,573 confirmed; they are 1,026 now, and the crops were all made for answers the smaller scope held, so they overstate what the larger catalog cost. Each chatbot answered a different share, so gpu-font is scored beside it on exactly the requests it answered:
 
 | On the same requests | Requests | Chatbot top-5 | gpu-font top-5 |
 |---|---:|---:|---:|
-| Gemini 2.5 Flash (preview, 2025) | 65 | 6.2% | 46.2% |
-| GPT-4o-mini | 37 | 18.9% | 48.6% |
+| Gemini 2.5 Flash (preview, 2025) | 65 | 6.2% | 63.1% |
+| GPT-4o-mini | 37 | 18.9% | 62.2% |
 
-On every answered request, including answers gpu-font does not index, the chatbots reach 1.5% (753) and 2.2% (360); gpu-font's ceiling there is the 64.7% it indexes. The chatbots saw whole pictures; gpu-font saw a hand crop.
+On every answered request, including answers gpu-font does not index, the chatbots reach 1.5% (753) and 2.2% (360); gpu-font's ceiling there is the 65.2% it indexes. The chatbots saw whole pictures; gpu-font saw a hand crop.
 
 Finder set ([answers](finders.json)), gpu-font top-5: 17 of the 30 scored crops, 13 first (0.4.0: 18 and 11; the eighth step 18 and 13; the seventh 13 and 9). Probes: the upright probe first; the italic second, behind Faustina VF Beta, a GitHub copy of the same design whose italic instance the catalog now holds; the 300 probe second, behind a 400 face of a Pangram Pangram look-alike; the 700 probe's family not in the five, though the first face is a 700. Classics await a judgement of each look-alike. [finders.json](finders.json) keeps a place for each of the eight finders the page compares, with how it may be run: WhatFontIs through its API, Lens and gpu-font from a script, the other five by hand, as their terms or form require.
 
@@ -63,6 +63,8 @@ Cleaning alone lifts photographs and costs a screenshot whose letters stand on a
 
 ## Pangram Pangram's own pictures
 
+Read with 0.4.3, before use counted in the ranking.
+
 The foundry's 728 product pictures (the store's feed, kept in `.data/pangram`, never shipped): 667 of the 58 designs the catalog holds, the rest bundles. Each read whole, as a person dropping the picture would, and as the tallest line macOS Vision finds in it with a quarter of its height around (`scripts/pangram-specimens.mjs`); right when any family of the design is in the first ten. Mostly clean, designed images: an "Aa" cover, a stack of weights and italics, a word in a scene.
 
 | In the first ten | Whole picture | Its tallest line |
@@ -81,6 +83,8 @@ The cover line as a row of every face ([style.md](style.md#catalog), The cover l
 
 ## Web screens
 
+Read with 0.4.3, before use counted in the ranking and before the catalogs held the fonts systems install; [Popular fonts](#popular-fonts) is today's read of the same held-out sites.
+
 Lines from the top sites' homepages, as the browser drew them ([report](screens.json)): 185,903 crops from 35,738 sites at the read, 126,732 of them naming a family a catalog holds. Sites are split by the hash of their origin: nine in ten are development, whose crops train the model since the eighth step; the held-out tenth is the read. The label is the font file, so a page set in Arial or Helvetica is labelled with a font no catalog holds, and the exact-family rule counts the answer wrong even when it names a clone (a twin by the teacher's distance counts, as in every read): so the installed fonts are a floor, and the web fonts the pages load are the read.
 
 | | Crops | Families | Top-1 | Top-5 | By family, top-1 | By family, top-5 |
@@ -96,6 +100,38 @@ Lines from the top sites' homepages, as the browser drew them ([report](screens.
 
 By family, each counted once, so Arial's thousands of crops do not speak for the rest. The eighth step read 27.7% top five on the 3,503 held-out crops collected by then, 40.6% on web fonts and 19.0% under 14 px; the seventh 13.3% on 19,382 crops, with no twin credit and no site held out. The set has grown to three and a half times the eighth step's, and the held-out sites still read as the development ones do. Half the crops are 14 to 19 px, where the frozen benchmark reads 88% on clean renders of 5 to 10 letters; body text at those sizes on a page, anti-aliased, its words spaced, reads 30.0%. 0.4.0 read the held-out sites at 29.1% and web fonts at 40.3%: a screenshot is two-tone and reads as it did. Median 100 ms a crop, p95 224 ms (300 timed on a free GPU, an M4 Max).
 
+## Popular fonts
+
+The commonest question: text on a live website, in the fonts websites use ([report](popular.json), `scripts/popular.mjs`). 1,200 lines from held-out sites, one for each font on each site, so San Francisco stands 162 times and Figtree 7, and 1,200 held-out forum requests; the page's own ranking, before its second stage ([reader.md](reader.md#websites)). A font no catalog holds counts as missed.
+
+| | Pictures | Held | First | Top five | Top twenty |
+|---|---:|---:|---:|---:|---:|
+| Websites, in Popular, which the page opens with | 1,200 | 1,094 | 47.3% | 70.9% | 81.0% |
+| Websites, in All | 1,200 | 1,094 | 47.4% | 70.6% | 80.8% |
+| Websites, in All, by likeness alone | 1,200 | 1,094 | 33.3% | 52.7% | 70.9% |
+| Forum requests, in Popular | 1,200 | 831 | 10.8% | 18.2% | 23.6% |
+| Forum requests, in All | 1,200 | 831 | 10.7% | 18.9% | 25.6% |
+| Forum requests, in All, by likeness alone | 1,200 | 831 | 8.0% | 15.0% | 21.7% |
+
+The last row of each set leaves use out of the ranking, as 0.4.3 did, over today's catalogs. How use counts, and the rows learned from the development sites: [style.md](style.md#use).
+
+The sixteen fonts met most, in Popular:
+
+| | Lines | First | Top five | | Lines | First | Top five |
+|---|---:|---:|---:|---|---:|---:|---:|
+| SF Pro | 162 | 83.3% | 93.2% | Poppins | 32 | 53.1% | 84.4% |
+| Arial | 101 | 22.8% | 78.2% | Lato | 22 | 63.6% | 68.2% |
+| Times | 76 | 88.2% | 96.1% | Montserrat | 20 | 40.0% | 70.0% |
+| Helvetica | 65 | 33.8% | 76.9% | Source Sans Pro | 20 | 65.0% | 90.0% |
+| Roboto | 60 | 50.0% | 86.7% | Hiragino Kaku Gothic ProN | 15 | 53.3% | 86.7% |
+| Helvetica Neue | 38 | 55.3% | 76.3% | Google Sans | 13 | 69.2% | 100.0% |
+| Inter | 35 | 48.6% | 91.4% | Tahoma | 12 | 50.0% | 100.0% |
+| Open Sans | 34 | 64.7% | 91.2% | Verdana | 12 | 83.3% | 91.7% |
+
+Arial, Helvetica and Helvetica Neue are taken for one another, and for San Francisco and Inter: at 14 pixels their letters differ little, so the right one is among the five far more often than first.
+
+What this does not show. One Mac drew every page, in Chromium at 1280×800, one pixel to the point: a Retina screenshot has twice the pixels and Windows smooths its letters another way, and neither is read here. The weight of use was chosen on 2,929 held-out lines that include these; the density and the handicap of the learned rows on the next 1,200 lines of the same sites.
+
 ## Commons photographs
 
 Photographs of typefaces in use from Wikimedia Commons ([report](commons.json)), the 1,138 of 48 typefaces whose name a shipped catalog holds and in which a line of text was found; none trained on. gpu-font puts the typeface in the top five for 4.5% of them (51 photos), first for 1.3%, by typeface 1.8%: Futura 36 of 327, Helvetica 0 of 313, Arial 0 of 65, ITC Benguiat 1 of 54; 0.4.0 read 5.0%, the eighth step 3.8%, the seventh 2.4%.
@@ -104,19 +140,20 @@ The read measures its label and its catalogs as much as the model. The category 
 
 ## Forum threads
 
-The DaFont forum's identification requests, scraped whole (`scripts/dafont_forum.py`): 101,650 threads, 98,924 settled on a font the first post links to its page. Threads split by the hash of their id: nine in ten are development, which `train.style_forum` packs as training views; the tenth, never trained on, is this read (`scripts/forum.mjs`, [forum.json](forum.json)). The picture is the asker's; the line is the one the answerer previewed the font with (the link's `text=`), else the tallest confident one macOS Vision found (`scripts/forum_boxes.py`), with a quarter of its height around it; the answer counts when a shipped catalog holds it, a folded family or a twin included. Of the 9,933 held-out answers, 2,472 are in no shipped catalog, 451 pictures gave no readable line and 1,464 arrived after the boxing. Max Halford's older threads above are a separate read, cropped by hand.
+The DaFont forum's identification requests, scraped whole (`scripts/dafont_forum.py`): 101,650 threads, 98,924 settled on a font the first post links to its page. Threads split by the hash of their id: nine in ten are development, which `train.style_forum` packs as training views; the tenth, never trained on, is this read (`scripts/forum.mjs`, [forum.json](forum.json)). The picture is the asker's; the line is the one the answerer previewed the font with (the link's `text=`), else the tallest confident one macOS Vision found (`scripts/forum_boxes.py`), with a quarter of its height around it; the answer counts when a shipped catalog holds it, a folded family or a twin included. Of the 9,934 held-out answers, 2,315 are in no shipped catalog, 451 pictures gave no readable line and 1,465 arrived after the boxing. Max Halford's older threads above are a separate read, cropped by hand.
 
-| Ninth step, all catalogs, the crop read as it stands and cleaned | Threads | Families | First | Top five | Top twenty |
+| In All, ranked with use | Threads | Families | First | Top five | Top twenty |
 |---|---:|---:|---:|---:|---:|
-| Every held-out thread indexed | 5,546 | 3,159 | 10.5% | 18.7% | 27.9% |
-| Answers on Google Fonts | 689 | 277 | 20.9% | 35.6% | |
-| Answers on DaFont | 3,863 | 2,553 | 9.7% | 16.8% | |
-| Answers on Adobe Fonts | 747 | 264 | 6.7% | 13.2% | |
-| Line by the previewed text | 3,260 | 2,242 | | 20.0% | |
-| Line by height alone | 2,286 | 977 | | 16.8% | |
-| Line under 24 px tall | 125 | 111 | | 12.8% | |
+| Every held-out thread indexed | 5,703 | 3,225 | 15.3% | 25.1% | 34.0% |
+| Answers on Google Fonts | 691 | 279 | 31.4% | 49.1% | 61.4% |
+| Answers on DaFont | 3,880 | 2,562 | 12.7% | 20.4% | 29.0% |
+| Answers on Adobe Fonts | 767 | 274 | 13.6% | 24.1% | 32.6% |
+| Answers among macOS's typefaces | 70 | 15 | 28.6% | 48.6% | 52.9% |
+| Line by the previewed text | 3,261 | 2,243 | 15.4% | 24.3% | 34.4% |
+| Line by height alone | 2,442 | 1,044 | 15.1% | 26.0% | 33.4% |
+| Line under 24 px tall | 129 | 114 | 15.5% | 24.0% | 34.9% |
 
-By family, each counted once: 11.3% first, 19.3% top five. 0.4.0 read 9.9% and 17.5% on the same threads with the same model, the crop as it was; the eighth step 9.2% and 17.2%. With three preview lines a DaFont face instead of one, the ninth read 10.8% and 19.3% here, for 4.2 MB more of catalog and a point and a half less on the final photographs ([style.md](style.md), Catalog); one line ships. This is the question people actually ask, and the hardest read here: seven answers in ten are DaFont fonts the catalog knows by one preview line, the pictures carry effects, several fonts and small text, and the line is a machine's guess at what was asked about.
+By family, each counted once: 13.4% first, 22.2% top five. By likeness alone the same model read 10.5% first and 18.7% top five on the 5,546 threads 0.4.3 held the answers of; 0.4.0 9.9% and 17.5%, the crop as it was; the eighth step 9.2% and 17.2%. 300 of 300 threads read in the browser as well gave the same first five. This is the question people actually ask, and the hardest read here: 68% of the answers are DaFont fonts, which the catalog knows by one preview line, the pictures carry effects, several fonts and small text, and the line is a machine's guess at what was asked about.
 
 ## Where it fails
 
@@ -196,7 +233,7 @@ So, in the order of what each is worth:
 - The first stage's depth: on Pangram Pangram's pictures eighteen designs of 54 are found from no picture, crowded out by look-alikes. What crowds them (`scripts/pangram-drawn.mjs`, an analysis whose rows stay in `.data/pangram`): every picture behind the eighteen is the product's cover, a white "Aa" on black, so no training on photographs or cleaned views could have reached them. Among Pangram's own 4,580 rows the design is in the first ten for 84.4% of the tallest lines, among all 110,953 families for 46.7%; of the rows above a missed cover's design, 30% are Adobe's (4% of the families) and 31% DaFont's (87%). With Pangram's faces drawn for the same-text stage, as Google's are, the tallest lines read 30.1% first and 50.3% in the first ten over 30 rows with the words the reader read, 31.3% and 57.2% over 100 rows with the words Vision read, from 12.5% and 46.7%; the covers alone 53.2% first from 7.6%; 42 and 49 designs found from some picture, from 36. Pangram's font host answers any origin, so the page could draw them; the foundry's permission covered collecting and training, and loading from its host is a question to ask it. With the cover line in every catalog the stage is worth less on the covers and still something on the lines: read through `scripts/photos.mjs` with a candidate catalog whose faces carry their host's file and their axes (`scripts/catalog-files.mjs --hosted`), the 206 covers go from 61.2% to 62.1% first with the words the reader read, the 614 tallest lines from 27.4% to 34.5% first (35.5% with the words Vision read), their first ten 62.1% to 59.8% and 63.4%. The foundry allowed it on 2026-10-13, and the shipped Pangram catalog's faces carry their file and axes since: the page shows the crop's words in each face and the stage counts them. On the same-text read's 400 photographs of Google families the drawable look-alikes cost a little, first place 45.8% to 45.0% and the top five 71.8% to 71.3% with the words read, the catalog ranking unchanged. A hub correction was tried on the same queries and rejected: taking from each family's score its mean cosine to its ten nearest background queries (CSLS) lowers the tallest lines' first ten from 45.6% to 26.2% at a quarter weight and to 8.0% at half, with 1,500 catalog rows as the background, and as much with the queries themselves; the families nearest everything are Pangram's own, which carry a row for every weight and both cases, so the correction punishes the catalog it was meant to help (`.data/pangram/drawn-lines.json` holds the embeddings). What does reach the covers is a row of their own: `scripts/catalog-files.mjs --short` adds the cover line "Aa" (src/references.mjs SHORT, at the three sizes, as the case lines are) as a third row of every face with both cases, 13,740 rows of 4,580 faces against 9,160, 2.30 MB against 2.03 MB on disk, and read in the shipped catalog's place (`pangram-drawn.mjs --pangram`) the 206 covers go from 46.1% to 98.1% in the first ten and from 9.2% to 75.7% first, among all 110,953 families, with no words set; 56 of the 58 designs with a cover are found from it, the two left being Bitmap Fonts and Editorial Old, whose cover is an italic the catalog lacks. The tallest lines, 614, go from 47.1% to 62.4% in the first ten and from 13.2% to 32.1% first, the lines that are not covers from 46.5% to 48.3% (50 of them rank better, 21 worse, by a place or two); 53 of the 54 designs with a line are found from one, from 36. Only Pangram's catalog carries the row in this read, so its covers meet no other catalog's "Aa"; the fair measure is the row in every file-built catalog, and the price is the rows. Then a run against the look-alikes of the other catalogs, judged on a read at full catalog depth as the page reads; the eleventh step ([style.md](style.md#eleventh-step-cleaned-views-alone)) tried the tenth's cleaned views alone, judged on the folded photo read, and did not pass the start either; the twelfth, the view pairs at a fifth of their weight, held validation within a third of a point and lifted the photographs' first place a little, not their top five, and passed nothing on rendered text. The tenth step tried hard negatives from the model's own confusions, cleaned views and lines along circles in one run and did not pass the ninth on rendered text or raw photographs ([style.md](style.md#tenth-step-rejected-cleaned-views-circles-the-models-own-confusions)); the next run should select on a read that cleans its photographs, since that is what it was trained for, and try the parts one at a time.
 - Three preview lines a DaFont face read 19.3% on the forum threads against 17.5%, for 4.2 MB more of catalog and a point and a half less on the final photographs; a per-face choice (several lines only where one is not enough) could keep the gain without the cost.
 - The same-text stage for the catalogs built from previews, whose faces the page cannot draw: a text-aware comparison, or the reader's letter positions matched glyph by glyph.
-- The styles a store sells that its web fonts do not carry (PP Editorial Old's italics, PP Charlevoix's Extralight), letterless families out of every catalog, and forum posts newer than the scrape as a fresh final read.
+- The styles a store sells that its web fonts do not carry: PP Editorial Old's italic is served after all, a variable file that carries its upright's names and no italic bit, which the collector had taken for a rebuild of the upright (it is told apart by its angle since, and the inventory reads an italic by its angle as well as its bit); PP Charlevoix's Extralight and PP Neue Gstaad's Cyrillic are in no web font the site serves (its Neue Gstaad variable file has no Cyrillic letters), so they stay out unless the foundry sends the files. Letterless families out of every catalog, and forum posts newer than the scrape as a fresh final read.
 
 ## Reproduce
 

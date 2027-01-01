@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { base64, readCatalog, rankCatalog, embedWindows, preparationHash, sha256, readHeads, verdict, matchCatalog, foldTwins, pack, unpack, writeStyle, readStyle } from '../src/catalog.mjs'
+import { base64, readCatalog, rankCatalog, embedWindows, preparationHash, sha256, readHeads, verdict, matchCatalog, matchReadings, foldTwins, pack, unpack, writeStyle, readStyle, possible } from '../src/catalog.mjs'
 import { readNetwork, inferCPU } from '../src/network.mjs'
 
 const binding = { encoderSha256: 'encoder', preparationSha256: 'preparation' }
@@ -88,6 +88,9 @@ test('typed verdicts reproduce the head arithmetic; the script filter never retu
   assert.deepEqual(rankCatalog(vector(1, 1), decoded, { script: 'Latn' }).map(m => m.family), ['a', 'b'])
   assert.deepEqual(matchCatalog(vector(1, 1), decoded, { script: [{ label: 'Hani', p: .9 }] }).map(m => m.family), ['b'])
   assert.deepEqual(matchCatalog(vector(1, 1), decoded, { script: [{ label: 'Arab', p: .9 }] }).map(m => m.family), ['a', 'b'])  // no Arabic font: style across scripts
+  // A crop that may be in several scripts is searched among the fonts of each; one under a twentieth is none of them.
+  const torn = latin => ({ script: [{ label: 'Hani', p: 1 - latin }, { label: 'Latn', p: latin }] })
+  assert.deepEqual([.05, .049].map(p => matchCatalog(vector(1, 1), decoded, torn(p)).length), [2, 1]); assert.deepEqual(possible(torn(.05)), ['Hani', 'Latn']); assert.deepEqual(possible(null), [])
   assert.deepEqual(matchCatalog(vector(1, 1), decoded).map(m => m.family), ['a', 'b'])
   delete data.faces[0].scripts  // undeclared coverage stays eligible
   assert.deepEqual(rankCatalog(vector(0, 1), readCatalog(data, binding), { script: 'Hani' }).map(m => m.face.id), ['a/regular', 'b'])
@@ -178,7 +181,39 @@ test('folding in one pass keeps the pairwise definition: each family joins the f
       assert.deepEqual(folded.map(m => [m.face.family, ...m.siblings].sort()), reference(ranked, catalog, { script, limit }), `query ${query}, ${script}, limit ${limit}`)
       if (limit === Infinity) assert.ok(folded.some(m => m.siblings.length), 'Some families fold')
     }
+    // Ranked by use as well, scores no longer fall down the list: the fold is the same definition in that order.
+    const used = matchReadings([catalog.vectors.subarray(query * 64, query * 64 + 64)], { ...catalog, faces: catalog.faces.map((f, i) => i % 3 ? f : { ...f, level: 1 + i % 13 }) })
+    for (const limit of [5, 100, Infinity]) assert.deepEqual(foldTwins(used, catalog, { script: 'Latn', limit }).map(m => [m.face.family, ...m.siblings].sort()), reference(used, catalog, { script: 'Latn', limit }), `by use, query ${query}, limit ${limit}`)
   }
+})
+test('one family held by several catalogs is one row, at its best-ranked copy, whatever its spelling', () => {
+  const face = (familyId, family) => ({ id: familyId + '/400', familyId, family }), ranked = [['adobe-gill', 'Gill Sans', .9], ['x', 'Other', .8], ['mac-gill', 'GillSans', .7], ['y', 'Gill Sans Nova', .6], ['z', 'Gill-Sans', .5]]
+    .map(([id, family, score]) => ({ family: id, score, face: face(id, family) })), catalog = { faces: ranked.map(m => m.face) }
+  assert.deepEqual(foldTwins(ranked, catalog).map(m => [m.family, m.score, m.siblings]), [['adobe-gill', .9, []], ['x', .8, []], ['y', .6, []]])
+  assert.deepEqual(foldTwins(ranked, catalog, { limit: 1 }).map(m => m.family), ['adobe-gill'])
+  // A weight kept as a family of its own is its family; a black that is a design of its own is not.
+  const named = (...names) => { const list = names.map((name, i) => ({ family: name, score: 1 - i / 10, face: face(name, name) })); return foldTwins(list, { faces: list.map(m => m.face) }).map(m => [m.face.family, m.siblings]) }
+  assert.deepEqual(named('Open Sans SemiBold', 'Open Sans', 'Open Sans Light Italic', 'Open Sans Condensed'), [['Open Sans', ['Open Sans SemiBold', 'Open Sans Light Italic']], ['Open Sans Condensed', []]])
+  assert.deepEqual(named('Arial', 'Arial Black'), [['Arial', []], ['Arial Black', []]])
+  // A size's cut is its family, its width stays.
+  assert.deepEqual(named('DM Sans 9pt', 'DM Sans', 'Bricolage Grotesque 12pt Condensed', 'Bricolage Grotesque'), [['DM Sans', ['DM Sans 9pt']], ['Bricolage Grotesque 12pt Condensed', []], ['Bricolage Grotesque', []]])
+})
+test('use ranks a doubtful crop, never a certain one, and lifts no font that looks otherwise', () => {
+  const row = angle => Array.from({ length: 64 }, (_, d) => d === 0 ? Math.cos(angle) * 127 : d === 1 ? Math.sin(angle) * 127 : 0), at = { rare: 0, common: .1, apart: 1.2 }, ids = Object.keys(at), levels = { common: 12, apart: 13 }
+  const catalog = (levels) => readCatalog({ version: 3, kind: 'font-catalog', ...binding, dimensions: 64, faces: ids.map(id => ({ id, familyId: id, family: id, ...(id in levels && { level: levels[id] }) })),
+    vectors: { encoding: 'int8-base64', shape: [ids.length, 64], data: Buffer.from(Int8Array.from(ids.flatMap(id => row(at[id]))).buffer).toString('base64'), scales: ids.map(() => 1 / 127), owners: ids.map((_, i) => i) } }, binding)
+  const order = (angle, c = catalog(levels)) => matchReadings([row(angle)], c).map(m => m.family)
+  assert.deepEqual(order(0), ['rare', 'common', 'apart'])                            // read with certainty: its letters decide
+  assert.deepEqual(order(-.5), ['common', 'rare', 'apart'])                          // both far: cosines .88 and .83, doubt .12, twelve levels .08
+  assert.deepEqual(order(-.5, catalog({})), ['rare', 'common', 'apart'])             // no use known: by likeness alone
+  const [first, ...rest] = matchReadings([row(-.5), row(-1)], catalog(levels))
+  assert.ok(Math.abs(first.score - Math.cos(.6)) < .01 && first.likely > first.score, 'the score stays the cosine, at the best reading')
+  assert.ok([first, ...rest].every(m => m.likely <= 1 && m.likely - m.score <= .15 * 13 / 18 + 1e-9))
+  assert.deepEqual(matchReadings([row(-.5)], catalog(levels)).map(m => m.family), matchReadings([row(-.5), row(-.5)], catalog(levels)).map(m => m.family))
+  // Two readings keep each family's better score, as if each were ranked alone.
+  const alone = [-.5, 1].map(angle => new Map(matchCatalog(row(angle), catalog({})).map(m => [m.family, m.score])))
+  for (const m of matchReadings([row(-.5), row(1)], catalog({}))) assert.equal(m.score, Math.max(...alone.map(scores => scores.get(m.family))))
+  for (const level of [0, 15, 1.5, '3']) assert.throws(() => catalog({ rare: level }), /catalog faces/)
 })
 test('source embedding averages normalized windows, retaining direction rather than projection magnitude', () => {
   const a = vector(0, 100), b = vector(1, 1), embedding = embedWindows([a, b])
@@ -193,7 +228,10 @@ test('frozen Google catalog binds native encoder outputs and Python preparation 
   assert.equal(model.fonts, null); assert.equal(model.outputs, artifact.dimensions); assert.equal(data.dimensions, artifact.dimensions)
   const binding = { encoderSha256: await sha256(bytes), preparationSha256: await preparationHash(artifact.preparation) }
   const catalog = readCatalog(data, binding)
-  assert.equal(catalog.families, 2004)
+  // Every eligible family of the pinned revision, the ones Google has since delisted too, and those it published after.
+  const [corpus, open] = await Promise.all(['bench/corpus.json', 'bench/open-fonts.json'].map(async path => JSON.parse(await readFile(path, 'utf8')).families))
+  const eligible = [...corpus.filter(f => !f.excluded), ...open.filter(f => f.source === 'google-fonts' && !f.excluded)].map(f => f.id)
+  assert.deepEqual([...new Set(data.faces.map(f => f.familyId))].sort(), eligible.sort()); assert.equal(catalog.families, eligible.length)
   const input = { width: 1, height: 1, pixels: new Float32Array([0]) }
   const a = inferCPU(model, input); assert.equal(a.length, artifact.dimensions)
   assert.deepEqual(inferCPU(model, input), a)

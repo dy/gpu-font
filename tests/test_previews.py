@@ -64,7 +64,7 @@ class PreviewTests(unittest.TestCase):
             manifest = {'faces': {'pp/Kyoto-VF.ttf': [{'id': 'pp-kyoto/Kyoto-VF@regular', 'path': 'instances/pp-kyoto/Kyoto-VF@regular.ttf', 'weight': 400, 'italic': False},
                                                       {'id': 'pp-kyoto/Kyoto-VF@bold-italic', 'path': 'instances/pp-kyoto/Kyoto-VF@bold-italic.ttf', 'weight': 700, 'italic': True}]}}
             (root / 'bench/open-fonts.json').write_text(json.dumps(inventory)); (root / 'store/instances.json').write_text(json.dumps(manifest))
-            with unittest.mock.patch.object(P, 'ROOT', root), unittest.mock.patch.object(P, 'ADOBE', []):
+            with unittest.mock.patch.object(P, 'ROOT', root), unittest.mock.patch.object(P, 'ADOBE', []), unittest.mock.patch.object(P, 'SPECIMENS', []):
                 found = P.sources()
                 self.assertEqual(found, {'pp-kyoto/Kyoto-VF@regular': ('font', str(root / 'store/instances/pp-kyoto/Kyoto-VF@regular.ttf'), 400, False, 'PP Kyoto'),
                                          'pp-kyoto/Kyoto-VF@bold-italic': ('font', str(root / 'store/instances/pp-kyoto/Kyoto-VF@bold-italic.ttf'), 700, True, 'PP Kyoto'),
@@ -97,6 +97,11 @@ class PreviewTests(unittest.TestCase):
                 self.assertIsNone(reason, fill); picture = Image.open(P.path(face_id)).convert('L')
                 self.assertEqual(picture.height, P.HEIGHT); self.assertEqual([v for v, n in enumerate(picture.histogram()) if n], [0, 85, 170, 255], 'four greys')
                 self.assertEqual(picture.getpixel((picture.width // 2, P.HEIGHT * 2 // 3)), 0, 'the ink stays ink')
+
+    def test_white_letters_on_a_coloured_band_are_read_as_black_on_white_and_black_ones_left_alone(self):
+        band = Image.new('L', (40, 20), 95); band.paste(255, (10, 5, 20, 15)); read = P.on_white(band)
+        self.assertEqual((read.getpixel((0, 0)), read.getpixel((12, 8))), (255, 0))
+        plain = Image.new('L', (40, 20), 255); plain.paste(0, (10, 5, 20, 15)); self.assertIs(P.on_white(plain), plain)
 
     def test_a_face_that_encloses_no_area_says_so_and_a_filled_one_is_not_faint(self):
         with tempfile.TemporaryDirectory() as folder:

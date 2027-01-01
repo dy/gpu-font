@@ -15,18 +15,23 @@ export const SIZES = [16, 24, 48]
 // uppercase line of a dozen letters (bench/photos.md, Pangram Pangram's own pictures). train/style_catalog.py draws the same.
 export const SHORT = ['Aa']
 
+// The ten digits, a row of their own: a face's letters say little of its digits, and a crop of a price or a date holds
+// nothing else (bench/style.md, Digits). train/style_catalog.py draws the same.
+export const DIGITS = ['0123456789']
+
 // Reference lines per case. A letter the face lacks falls back to another font, so its width changes with the fallback;
 // a face missing letters uses its own letters of that case, as the shipped catalogs do, and a case with fewer than 8 is skipped.
-// A face that has both cases also gets the cover line.
+// A face that has both cases also gets the cover line, and one that draws all ten digits the digits.
 export function plan(ctx, family) {
   const width = (letter, fallback) => { ctx.font = `${SIZE}px "${family}", ${fallback}`; return ctx.measureText(letter).width }
-  const out = {}
+  const out = {}, drawn = letters => [...letters].filter(l => width(l, 'monospace') === width(l, 'serif')).join('')
   for (const [kase, letters] of Object.entries(ALPHABET)) {
-    const own = [...letters].filter(l => width(l, 'monospace') === width(l, 'serif')).join('')
+    const own = drawn(letters)
     if (own.length === letters.length) out[`Latn-${kase}`] = LATIN[kase]
     else if (own.length >= 8) out[`Latn-${kase}`] = own.match(/.{1,12}/g).slice(0, 3)
   }
   if (out['Latn-lower'] && out['Latn-upper']) out['Latn-mixed'] = SHORT
+  if (drawn(DIGITS[0]) === DIGITS[0]) out.digits = DIGITS
   return out
 }
 
@@ -63,26 +68,55 @@ function toBase64(bytes) {
 // Both catalogs' faces and rows in one; a face of the second replaces a face of the first with the same id. Rows are
 // copied as packed, so both catalogs must pack them alike.
 export function joinCatalogs(first, second) {
-  if (first.vectors.encoding !== second.vectors.encoding || first.dimensions !== second.dimensions) throw new Error('Catalogs pack their vectors differently')
-  const replaced = new Set(second.faces.map(f => f.id)), faces = [], rows = [], scales = [], owners = [], size = rowBytes(second.vectors, second.dimensions)
-  for (const [n, catalog] of [first, second].entries()) {
-    const bytes = Uint8Array.from(atob(catalog.vectors.data), c => c.charCodeAt(0)), index = new Map()
-    catalog.faces.forEach((face, i) => { if (n || !replaced.has(face.id)) { index.set(i, faces.length); faces.push(face) } })
+  const replaced = new Set(second.faces.map(f => f.id)), kept = first.faces.filter(f => !replaced.has(f.id)), faces = [...kept, ...second.faces]
+  return { ...second, faces, vectors: stack([first, second], faces, (face, n) => n || !replaced.has(face.id)) }
+}
+// A packed catalog cut to the faces `keep` accepts, with their own rows, learned ones left out.
+export function cutCatalog(catalog, keep) {
+  const faces = catalog.faces.filter(keep), held = new Set(faces)
+  return { ...catalog, faces, vectors: stack([catalog], faces, face => held.has(face)) }
+}
+// A catalog with one more line for faces it holds: the rows `lines` has for them follow its own, its faces and rows as they were.
+export function addLines(catalog, lines) {
+  const held = new Set(catalog.faces.map(f => f.id))
+  return { ...catalog, vectors: stack([catalog, lines], catalog.faces, face => held.has(face.id)) }
+}
+// A catalog with rows learned from pictures of its fonts in use (scripts/learned.mjs), { face: id, vector }, after its own.
+// `learned` counts them, so learning again replaces them; joining catalogs or adding lines leaves them out. A row's `scripts`,
+// where its font was met in them, join those its face declares: a catalog made from Latin lines says nothing of the kana.
+export function withLearned(catalog, rows) {
+  const bare = { ...catalog, vectors: stack([catalog], catalog.faces, () => true) }
+  if (!rows.length) return bare
+  const at = new Map(catalog.faces.map((f, i) => [f.id, i])), owners = rows.map(r => at.get(r.face))
+  if (owners.includes(undefined)) throw new Error(`Rows learned for a face the catalog does not hold: ${rows[owners.indexOf(undefined)].face}`)
+  const vectors = stack([bare, { ...catalog, vectors: { ...packVectors(rows.map(r => r.vector)), owners } }], catalog.faces, () => true)
+  const met = Map.groupBy(rows.filter(r => r.scripts), r => r.face)
+  const faces = catalog.faces.map(f => met.has(f.id) && f.scripts ? { ...f, scripts: [...new Set([...f.scripts, ...met.get(f.id).flatMap(r => r.scripts)])].sort() } : f)
+  return { ...bare, faces, vectors: { ...vectors, learned: rows.length } }
+}
+// The rows of the catalogs' faces that `keep` accepts, as packed, each owned by the face of `faces` with its id; learned rows stay out.
+function stack(catalogs, faces, keep) {
+  const [{ vectors: { learned: _, ...vectors }, dimensions }] = catalogs, size = rowBytes(vectors, dimensions), at = new Map(faces.map((f, i) => [f.id, i])), rows = [], scales = [], owners = []
+  if (catalogs.some(c => c.vectors.encoding !== vectors.encoding || c.dimensions !== dimensions)) throw new Error('Catalogs pack their vectors differently')
+  for (const [n, catalog] of catalogs.entries()) {
+    const bytes = Uint8Array.from(atob(catalog.vectors.data), c => c.charCodeAt(0))
+    const own = catalog.vectors.owners.length - (catalog.vectors.learned ?? 0)
     catalog.vectors.owners.forEach((owner, r) => {
-      if (!index.has(owner)) return
-      rows.push(bytes.subarray(r * size, (r + 1) * size)); scales.push(catalog.vectors.scales[r]); owners.push(index.get(owner))
+      if (r >= own || !keep(catalog.faces[owner], n)) return
+      rows.push(bytes.subarray(r * size, (r + 1) * size)); scales.push(catalog.vectors.scales[r]); owners.push(at.get(catalog.faces[owner].id))
     })
   }
   const packed = new Uint8Array(rows.length * size)
   rows.forEach((row, i) => packed.set(row, i * size))
-  return { ...second, faces, vectors: { ...second.vectors, shape: [rows.length, second.dimensions], data: toBase64(packed), scales, owners } }
+  return { ...vectors, shape: [rows.length, dimensions], data: toBase64(packed), scales, owners }
 }
 
 // A version 3 catalog of `faces`: { id, family, styleName, weight, style, source, ... }, where `source` is what a FontFace
 // loads (font bytes, `url(...)`, or `local("PostScript name")` for an installed face). Other fields become the catalog
 // face; `familyId` defaults to `local:<family>` and `scripts` to Latin. `project` returns one projection per window;
 // `preparation` and `binding` come from the encoder; `source` names the catalog. Faces with no Latin letters, or that fail to load, are returned as skipped.
-export async function buildCatalog(faces, { project, preparation, binding, source = 'my-fonts', progress = () => {}, signal }) {
+// `kinds` draws only those lines of the plan, for a catalog that holds the others (addLines).
+export async function buildCatalog(faces, { project, preparation, binding, source = 'my-fonts', kinds, progress = () => {}, signal }) {
   const ctx = document.createElement('canvas').getContext('2d'), entries = [], rows = [], owners = [], skipped = [], seen = new Set()
   // One vector per case: each line at each size, its windows embedded as a crop's are, all averaged.
   const embedCase = lines => Promise.all(lines.map(windows => project(windows).then(embedWindows))).then(embedded => unit(embedded.reduce((sum, e) => sum.map((v, d) => v + e[d]), new Float32Array(embedded[0].length))))
@@ -105,8 +139,9 @@ export async function buildCatalog(faces, { project, preparation, binding, sourc
     document.fonts.add(font)
     let cases
     try {
-      cases = Object.values(plan(ctx, font.family))
-        .map(lines => SIZES.flatMap(size => lines.map(text => prepareLine(drawLine(ctx, font.family, text, size), { ...preparation, deskew: true, sampler: 'windows' }))).filter(p => p.status === 'ok').map(p => p.windows))
+      const lines = Object.entries(plan(ctx, font.family)), lettered = lines.some(([kind]) => kind !== 'digits')
+      cases = lines.filter(([kind]) => kinds ? kinds.includes(kind) : lettered)  // digits alone index no new face
+        .map(([, lines]) => SIZES.flatMap(size => lines.map(text => prepareLine(drawLine(ctx, font.family, text, size), { ...preparation, deskew: true, sampler: 'windows' }))).filter(p => p.status === 'ok').map(p => p.windows))
         .filter(lines => lines.length).map(embedCase)
     } finally { document.fonts.delete(font) }
     const current = previous.then(() => finish(face, cases))
@@ -114,7 +149,7 @@ export async function buildCatalog(faces, { project, preparation, binding, sourc
   }
   await previous
   progress(faces.length, faces.length)
-  const catalog = entries.length ? { version: 3, kind: 'font-catalog', ...binding, dimensions: rows[0].length, source, referenceMethod: `faces-cases-cover-browser-${SIZES.join('-')}`,
+  const catalog = entries.length ? { version: 3, kind: 'font-catalog', ...binding, dimensions: rows[0].length, source, referenceMethod: `faces-cases-cover-digits-browser-${SIZES.join('-')}`,
     faces: entries, vectors: { ...packVectors(rows.map(r => Array.from(r))), owners } } : null
   return { catalog, skipped }
 }

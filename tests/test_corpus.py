@@ -127,6 +127,12 @@ class CorpusTests(unittest.TestCase):
             fpgm=newTable('fpgm'); fpgm.program=Program(); fpgm.program.fromBytecode([0xB0,0,0x21]); fb.font['fpgm']=fpgm; fb.save(path)
             with patch.object(corpus,'source_path',return_value=path): face,groups=corpus.face_info({'path':'ofl/test/Test.ttf','sha':corpus.blob(path.read_bytes()),'size':path.stat().st_size})
             self.assertEqual(face['weight'],700); self.assertTrue(face['italic']); self.assertFalse(face['color'])
+            # An italic build with the bit unset is told by its angle; an upright with neither stays upright.
+            for angle,expected in [(-17.0,True),(0.0,False)]:
+                fb.setupOS2(usWeightClass=400,fsSelection=0x40); fb.setupPost(italicAngle=angle); fb.save(path)
+                with patch.object(corpus,'source_path',return_value=path): slanted,_=corpus.face_info({'path':'ofl/test/Test.ttf','sha':corpus.blob(path.read_bytes()),'size':path.stat().st_size})
+                self.assertEqual(slanted['italic'],expected)
+            fb.setupOS2(usWeightClass=700,fsSelection=1); fb.setupPost(); fb.save(path)
             self.assertEqual(groups,{'Latn':[ord('A')],'Hebr':[ord('א')]})
             original=path.read_bytes(); unhinted=without_hints(path)
             self.assertEqual(path.read_bytes(),original)

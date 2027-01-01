@@ -5,24 +5,53 @@
 //
 //   node scripts/screens.mjs [--until 2026-09-27T12:00:00Z]     needs `npm run demo`
 import { readFile, writeFile } from 'node:fs/promises'
+import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { matchPhotos, rankOf, twinSets, catalogNames, normalize, accuracy } from './photos.mjs'
 
-const ROOT = '.data/screens'
-// What a font file adds to its family's name: a weight, a width, a slant, an optical size ("Google Sans 18pt").
-const STYLE = /(\s+(thin|hairline|extra\s?light|ultra\s?light|light|regular|normal|book|medium|semi\s?bold|demi\s?bold|demi|bold|extra\s?bold|ultra\s?bold|black|heavy|italic|oblique|condensed|narrow|\d+pt|\d{3}))+$/i
+const ROOT = '.data/screens', { names: PUBLISHED } = JSON.parse(readFileSync(new URL('../bench/drawn-names.json', import.meta.url)))
+// What a font file adds to its family's name: a weight, a width, a slant, an optical size ("Google Sans 18pt"), and the codes
+// foundries and web font services write for them ("Proxima Nova Rg", "Helvetica Neue LT W01", "Futura PT Web").
+const WORDS = 'hairline thin extra\\s?light ultra\\s?light light regular normal book roman medium semi\\s?bold demi\\s?bold demi bold extra\\s?bold ultra\\s?bold black heavy italic oblique condensed narrow cond rg lt th bk md bd sembd semibd blk it ' +
+  'variable var vf gx web font std pro com lt mt cyr cyrl w\\d\\d display text \\d+pt \\d{2,3}', LAST = new RegExp(`[\\s_-]+(${WORDS.replaceAll(' ', '|')})$`, 'i')
+// Joined to the name ("RobotoMedium"), a style word is told by its capital.
+const JOINED = /(?<=[a-z0-9])(Thin|ExtraLight|UltraLight|Light|Regular|Book|Medium|Semi[Bb]old|Demi[Bb]old|Demi|Bold|ExtraBold|Black|Heavy|Italic|Variable|VF|LT|LTStd|Std|Pro)$/
 
-const unnamed = name => !name || !name.trim() || /[\x00-\x1f\x7f]/.test(name)  // nothing, or bytes where a name should be: a subset web font
-/** The catalog family a drawn font belongs to: its own name when indexed, else the name without its style words; null when
- * neither is indexed or the name is empty or garbled (a subset web font named by bytes). */
+export const unnamed = name => !name || !name.trim() || /[\x00-\x1f\x7f]/.test(name)  // nothing, or bytes where a name should be: a subset web font
+// macOS gives its Chinese typefaces by their Chinese names; Apple lists them by the Latin ones (support.apple.com/120414).
+const CHINESE = { '蘋方-簡': 'PingFang SC', '蘋方-繁': 'PingFang TC', '蘋方-港': 'PingFang HK' }
+/** A drawn font's name and that name with its style words taken off the end, one more each time. */
+export function shorter(name) {
+  const names = [name = CHINESE[name.trim()] ?? name.trim()]
+  for (let cut; (cut = name.replace(LAST, '') === name ? name.replace(JOINED, '') : name.replace(LAST, '')) !== name; ) names.push(name = cut)
+  return names
+}
+/** The name without its style words. */
+export const plain = name => shorter(name).at(-1)
+// macOS's own typeface under the hidden names it gives the browser.
+const HIDDEN = { sfns: 'sfpro', systemfont: 'sfpro', sfnsmono: 'sfmono', sfnsrounded: 'sfprorounded' }
+/** The name a drawn font is published under, when bench/drawn-names.json knows its file's; else its own without style words. */
+export const published = name => shorter(name).map(shown => PUBLISHED[normalize(shown)]).find(Boolean) ?? plain(name)
+/** The catalog family a drawn font belongs to: its own name when indexed, else the longest that is once style words come off
+ * its end; null when none is or the name is empty or garbled (a subset web font named by bytes). */
 export function familyOf(name, names) {
-  if (unnamed(name) || !normalize(name)) return null
-  return names.get(normalize(name)) ?? names.get(normalize(name.replace(STYLE, ''))) ?? null
+  if (unnamed(name)) return null
+  for (const shown of shorter(name)) { const key = normalize(shown), code = PUBLISHED[key], hit = key && (names.get(HIDDEN[key] ?? key) ?? (code && names.get(normalize(code)))); if (hit) return hit }
+  return null
 }
 
 /** A site's role: one in ten by the hash of its origin is `held-out`, never trained on; the rest `development`, which
  * train.style_screens packs as training views. The same rule as train/style_fonts.py's for open families. */
 export const siteRole = origin => parseInt(createHash('sha1').update(origin).digest('hex').slice(0, 8), 16) % 10 === 0 ? 'held-out' : 'development'
+
+/** The records whose picture is theirs and whose site is what its role says. Two sites that lead to one host once wrote their
+ * crops under the same names, so a picture is its last record's; and a held-out site that leads where a development site also
+ * led was seen in training, so it is no read. */
+export function sound(records) {
+  const host = r => new URL(r.url).host, own = [...new Map(records.map(r => [r.image, r])).values()], seen = new Set(records.filter(r => siteRole(r.origin) === 'development').map(host))
+  return own.filter(r => siteRole(r.origin) === 'development' || !seen.has(host(r)))
+}
+export const webRecords = async () => sound((await readFile(`${ROOT}/records.jsonl`, 'utf8')).trim().split('\n').map(line => JSON.parse(line)))
 
 /** Records captured up to `until`, each with the catalog family of its font; the rest counted by why they were left. */
 export function indexed(records, names, until = Infinity) {
@@ -42,7 +71,7 @@ export const summary = list => { const { families, ...rest } = accuracy(list); r
 async function main() {
   const at = process.argv.indexOf('--until'), until = at < 0 ? Date.now() : Date.parse(process.argv[at + 1])
   if (!Number.isFinite(until)) throw new Error('--until takes a date, as 2026-09-27T12:00:00Z')
-  const records = (await readFile(`${ROOT}/records.jsonl`, 'utf8')).trim().split('\n').map(line => JSON.parse(line))
+  const records = await webRecords()
   const { kept, left } = indexed(records, await catalogNames(), until), read = records.filter(r => Date.parse(r.capturedAt) <= until)
   const { browser, adapter, encoderSha256, results } = await matchPhotos(kept.map(({ record }) => ({ path: `${ROOT}/${record.image}`, box: [0, 0, 1e9, 1e9] })))
   const twins = await twinSets(), scored = kept.map((item, i) => ({ ...item, ...results[i], rank: rankOf(results[i].rows, item.truth.family, twins.get(item.truth.familyId)) }))

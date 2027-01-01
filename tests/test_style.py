@@ -17,7 +17,7 @@ from scripts.corpus import ROOT
 from train.style_data import Preparer, text, tensors, skeleton, sketch, COMMON
 from train.style_teacher import distances, twins, enumerate_faces
 from train.style_catalog import kinds, LATIN
-from train.style import Heads, Setup, losses, nearest, twin_rows, architecture_of, benchmark_of, run_seed, train, CATEGORIES, StoredViews, adapt_heads
+from train.style import family_levels, with_use, Heads, Setup, losses, nearest, twin_rows, architecture_of, benchmark_of, run_seed, train, CATEGORIES, StoredViews, adapt_heads, possible, with_learned
 from train.style_data import damage, init as init_stream, sample as sample_view, STATE, Stream
 from train.encoder_data import save
 from train.ten_model import Classifier, CORPUS_ARCH, LARGE_ARCH, WIDER_ARCH
@@ -203,6 +203,8 @@ class CatalogAndLossTests(unittest.TestCase):
         self.assertEqual(kinds({'Latn': latin})['Latn-mixed'], ['Aa'])
         self.assertEqual(sorted(kinds({'Latn': latin.lower()})), ['Latn-lower'])
         self.assertEqual(kinds({'Grek': 'αβγ'}), {})
+        self.assertEqual(kinds({'Latn': latin}, '0123456789&')['digits'], ['0123456789'])  # beside letters, when all ten are drawn
+        self.assertNotIn('digits', kinds({'Latn': latin}, '012345678&')); self.assertEqual(kinds({'Grek': 'αβγ'}, '0123456789'), {})
         # A cased script gets both cases, each alphabet whole across three lines; digits are not letters.
         cyrillic = 'абвгдеёжзийклмнопрстуфхцчшщъыьэюяАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ0123456789'
         lines = kinds({'Cyrl': cyrillic})
@@ -332,6 +334,49 @@ class HeadExportTests(unittest.TestCase):
         self.assertEqual(len(digits), weight.size + bias.size); self.assertLessEqual(max(digits), HEAD_DECIMALS)
         self.assertLess(np.abs(np.array(layer['weights']) - weight).max(), .5*10**-HEAD_DECIMALS + 1e-7)
         self.assertLess(np.linalg.norm(np.array(layer['weights']) - weight, axis=1).max(), 4e-4)  # a logit's largest move on a unit embedding
+
+
+
+class Use(unittest.TestCase):
+    def test_use_ranks_as_the_page_ranks(self):
+        # Against src/catalog.mjs itself: the report and the page must order the same scores alike.
+        rng = np.random.default_rng(7); cases = []
+        for best in (.99, .9, .7, .4):
+            scores = np.clip(best - np.r_[0, rng.uniform(0, .2, 11)], -1, 1); cases.append((scores.tolist(), rng.integers(0, 14, 12).tolist()))
+        program = """import { matchReadings } from './src/catalog.mjs'
+const cases = JSON.parse(process.argv[1])
+console.log(JSON.stringify(cases.map(([scores, levels]) => {
+  const faces = scores.map((_, i) => ({ id: `${i}/400`, familyId: `${i}`, family: `F${i}`, level: levels[i] || undefined }))
+  const rows = new Float32Array(scores.flatMap(s => [s, Math.sqrt(1 - s * s)]))
+  return matchReadings([new Float32Array([1, 0])], { dimensions: 2, faces, vectors: rows, owners: faces.map((_, i) => i) }).map(m => [Number(m.family), m.likely])
+})))"""
+        out = subprocess.run(['node', '--input-type=module', '-e', program, json.dumps(cases)], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0, out.stderr[-800:])
+        for (scores, levels), ranked in zip(cases, json.loads(out.stdout)):
+            likely = with_use(np.array(scores), np.array(levels, float))
+            self.assertEqual([i for i, _ in ranked], np.argsort(-likely, kind='stable').tolist())
+            np.testing.assert_allclose([v for _, v in ranked], np.sort(likely)[::-1], atol=1e-6)
+
+    def test_scripts_a_crop_may_be_in_are_the_page_s(self):
+        rng = np.random.default_rng(3); cases = [(rng.normal(size=6) * spread).tolist() for spread in (.1, 1, 2, 4, 9)]
+        program = """import { possible, verdict } from './src/catalog.mjs'
+const head = (rows, labels) => ({ weights: rows.map(r => Float32Array.from(r)), bias: new Float32Array(rows.length), ...(labels && { labels }) }), one = head([[0]])
+console.log(JSON.stringify(JSON.parse(process.argv[1]).map(c => possible(verdict([1], { weight: { ...one, scale: 1, offset: 0 }, italic: one, category: head([[0]], ['x']), fine: head([[0]], ['x']), script: head(c.map(v => [v]), c.map((_, i) => String(i))) })).map(Number).sort())))"""
+        out = subprocess.run(['node', '--input-type=module', '-e', program, json.dumps(cases)], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0, out.stderr[-800:])
+        self.assertEqual(json.loads(out.stdout), [np.flatnonzero(possible(np.array(c))).tolist() for c in cases])
+
+    def test_learned_rows_count_a_twenty_fifth_less_than_a_font_s_own(self):
+        faces = json.loads((ROOT/'.data/style/faces.json').read_text())['faces']; own = np.eye(2, 64, dtype=np.float32)
+        vectors, keys = with_learned(faces, own, [(0, 'Latn-lower'), (1, 'Latn-lower')])
+        rows = json.loads((ROOT/'.data/catalogs/learned.json').read_text())['catalogs']['google-fonts']
+        self.assertEqual(len(vectors), 2 + len(rows)); np.testing.assert_array_equal(vectors[:2], own)
+        np.testing.assert_allclose(np.linalg.norm(vectors[2:], axis=1), .96, atol=1e-5)
+        self.assertEqual([faces[f]['id'] for f, _ in keys[2:]], [r['face'] for r in rows]); self.assertEqual({kind for _, kind in keys[2:]}, {'learned'})
+
+    def test_levels_are_read_by_plain_name(self):
+        arial, unknown = family_levels(['Arial', 'No Such Font 77'])
+        self.assertGreaterEqual(arial, 10); self.assertEqual(unknown, 0)
 
 
 if __name__ == '__main__': unittest.main()
@@ -475,7 +520,7 @@ class StoredViewTests(unittest.TestCase):
                                         {'family': 'b', 'weight': 400, 'italic': False, 'script': 'Latn', 'role': 'development'}],
                             'windows': [{'source': 0, 'offset': 0, 'width': 4, 'height': 3}, {'source': 1, 'offset': 12, 'width': 4, 'height': 3}, {'source': 2, 'offset': 0, 'width': 4, 'height': 3}]})
             faces = [{'family': 'a', 'weight': 400, 'italic': False, 'default': True}, {'family': 'a', 'weight': 700, 'italic': False, 'default': False}]
-            setup = SimpleNamespace(faces=faces, position={0: 0, 1: 1}, scripts=['Latn'])
+            setup = SimpleNamespace(faces=faces, position={0: 0, 1: 1}, scripts=['Latn'], pictured={})
             stored = StoredViews(setup, ('train',), sources=[(str(manifest), str(pixels), 'photo')])
             # The 700 photograph takes the 700 face; the 100 italic one, which the family lacks, its default face; family b is not trained.
             self.assertEqual([(face, script) for _, face, script, _ in stored.captures['photo']], [(1, 'Latn'), (0, 'Latn')])
@@ -547,7 +592,7 @@ class MemoryTests(unittest.TestCase):
         d = torch.tensor([[0, .001, .25, .2], [.001, 0, .3, float('inf')], [.25, .3, 0, .1], [.2, float('inf'), .1, 0]]).half()  # no ties
         neighbours, twinned = nearest(d, .005, count=2, block=3)
         self.assertEqual((neighbours.tolist(), twinned), ([[1, 3], [0, 2], [3, 0], [2, 0]], 2))
-        setup = SimpleNamespace(distance=d, floor=.005); rows, near = twin_rows(setup, torch.tensor([1, 3]))
+        setup = SimpleNamespace(distance=d, floor=.005, position=range(4)); rows, near = twin_rows(setup, torch.tensor([1, 3]))
         self.assertEqual((rows.dtype, near.tolist()), (torch.float32, [[True, True, False, False], [False, False, False, True]]))
 
 

@@ -4,12 +4,13 @@ import { prepareLine } from './src/line.mjs'
 import { readings, principal } from './src/clean.mjs'
 import { readNetwork, inferCPU, rankWindows } from './src/network.mjs'
 import { createNetworkGPU } from './src/network-gpu.mjs'
-import { readCatalog, unionCatalogs, subsetCatalog, matchCatalog, bestOf, foldTwins, embedWindows, sha256, preparationHash, readHeads, verdict, writeStyle, readStyle } from './src/catalog.mjs'
+import { readCatalog, unionCatalogs, subsetCatalog, matchReadings, foldTwins, embedWindows, sha256, preparationHash, readHeads, verdict, writeStyle, readStyle } from './src/catalog.mjs'
 import { readReader, readLine } from './src/reader.mjs'
 import { rerank, MIN_TEXT, SHORTLIST } from './src/sametext.mjs'
 import { drawLine } from './src/references.mjs'
 import { readMyFonts } from './my-fonts.mjs'
 import { previewAddress } from './previews.mjs'
+import { installed } from './installed.mjs'
 
 const $ = id => document.getElementById(id)
 // The address the page opened with: ?catalog= names what to search, ?style= a shared crop's style, ?embed shows the
@@ -199,9 +200,11 @@ function googleCss({ family, weight = 400, style = 'normal' }) {
 // character escaped by its code. FontFace hands back any other name quoted (local:Georgia, a file's address), and quoted
 // again it names no font, so the preview would fall back to another face.
 const specimenFamily = key => `specimen-${key.replace(/[^A-Za-z0-9-]/g, c => `_${c.charCodeAt(0).toString(16)}_`)}`
+const onGoogle = face => searchCatalog?.builtin && catalog.previews[face.familyId]
 async function loadFont(key, face) {
   if (!face) throw new Error('Font is absent from this catalog')
-  const src = face.file ? `url("${face.file}")` : face.local && `local("${face.local}")`, family = specimenFamily(key)
+  const src = face.file ? `url("${face.file}")` : face.local && `local("${face.local}")`, family = specimenFamily(key), own = !src && face.familyId && searchCatalog?.builtin && !onGoogle(face) && await installed(face)
+  if (own) return own
   if (!fonts.has(key)) fonts.set(key, (src
     ? new FontFace(family, src, { weight: String(face.weight ?? 400), style: face.style ?? 'normal', ...(face.axes ? { variationSettings: Object.entries(face.axes).map(([tag, value]) => `"${tag}" ${value}`).join(', ') } : {}) }).load().then(loaded => { document.fonts.add(loaded); return family })  // an instance of a variable file, drawn at its axes
     : new Promise((resolve, reject) => document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: googleCss(face), onload: resolve, onerror: () => reject(new Error(`Google Fonts does not serve ${face.family}`)) })))
@@ -323,13 +326,13 @@ async function analyze() {
     // for the heads, the verdict and the same-text stage.
     let at = 0; const split = usable.map(c => logits.slice(at, at += c.prepared.windows.length))
     const embeddings = isEncoder() ? split.map(embedWindows) : null, embedding = embeddings?.[principal(usable)] ?? null, judged = embedding && heads ? verdict(embedding, heads) : null
-    const matches = embedding ? bestOf(embeddings.map(e => matchCatalog(e, searchCatalog, judged))) : rankWindows(logits, model.fonts, catalog.calibration?.temperature ?? 1), elapsed = performance.now() - start
+    const matches = embedding ? matchReadings(embeddings, searchCatalog, judged) : rankWindows(logits, model.fonts, catalog.calibration?.temperature ?? 1), elapsed = performance.now() - start
     if (!embedding) await Promise.all(matches.slice(0, 5).map(m => loadFont(m.family, sampleFont(m.family))))
     if (run !== analysis) return
     // Shown over the crop: each line as the model saw it, cleaned where it was; a turned reading's windows are not in the crop's frame.
     const shown = usable.filter(c => c.kind === 'cleaned' || (c.kind !== 'turned' && !usable.some(o => o.kind === 'cleaned' && o.rect === c.rect))).flatMap(c => shift(c.prepared.windows, c.rect))
     last = { accepted: embedding ? null : matches[0].score >= (catalog.calibration?.threshold ?? 1.01), calibration: embedding ? null : catalog.calibration, mode: embedding ? 'encoder' : 'neural', backend: used, milliseconds: elapsed, model: catalog.modelSha256, source: specimen, crop: region, resolution: sampled, background: matte,
-      ...(embedding ? { embedding: Array.from(embedding), verdict: judged, catalog: { id: searchCatalog.id, sha256: searchCatalog.sha256 }, scoreType: 'cosine', inferenceMilliseconds: elapsed, ...(usable.length > 1 && { readings: usable.map(c => ({ ...c.rect, kind: c.kind, ...(c.angle && { angle: c.angle }) })), embeddings: embeddings.map(e => Array.from(e)) }) } : {}),
+      ...(embedding ? { embedding: Array.from(embedding), lineHeight: usable[principal(usable)].prepared.windows[0].rect.height, verdict: judged, catalog: { id: searchCatalog.id, sha256: searchCatalog.sha256 }, scoreType: 'cosine', inferenceMilliseconds: elapsed, ...(usable.length > 1 && { readings: usable.map(c => ({ ...c.rect, kind: c.kind, ...(c.angle && { angle: c.angle }) })), embeddings: embeddings.map(e => Array.from(e)) }) } : {}),
       inputs: shown.map(input => ({ ...input, pixels: Array.from(input.pixels) })), matches }
     // The crop's own words, read by the line reader: shown in every preview and, with the person's edits, ranking the shortlist.
     last.read = isEncoder() && await reader ? readCrop(await reader, usable[0].crop, matte) : null
@@ -432,7 +435,7 @@ const SCRIPT = new Intl.DisplayNames('en', { type: 'script' }) // Latn → Latin
 // The typed verdict for the crop itself: category, the likeliest fine class, upright or italic, script.
 // The verdict pills, plus a warning when the best match scores below the model's rejection threshold: the crop's font
 // is then probably in no catalog, though the closest look-alike still shows.
-const labelsFor = (judged, matches) => [...describe(judged), ...(model.threshold != null && matches[0] && matches[0].score < model.threshold ? ['Probably in no catalog'] : [])]
+const labelsFor = (judged, matches) => [...describe(judged), ...(model.threshold != null && matches.length && matches.every(m => m.score < model.threshold) ? ['Probably in no catalog'] : [])]
 function describe(judged) {
   if (!judged) return []
   const fine = judged.fine[0].p >= .5 && judged.fine[0].label.split('/').at(-1)
@@ -446,7 +449,7 @@ const showVerdict = labels => $('result-summary').replaceChildren(...labels.flat
 
 // One match on one line: rank, linked name, face, ≈ twins, score.
 function matchLine(match, rank) {
-  const { face, score, siblings } = match, line = document.createElement('div'); line.className = 'result-top'
+  const { face, likely, siblings } = match, line = document.createElement('div'); line.className = 'result-top'
   line.innerHTML = '<span class="rank"></span><span class="font-name"><a target="_blank" rel="noopener"></a><span class="font-style pill"></span></span><span class="result-score"></span>'
   line.querySelector('.rank').textContent = String(rank + 1).padStart(2, '0')
   const link = line.querySelector('a'); link.textContent = face.family
@@ -462,16 +465,20 @@ function matchLine(match, rank) {
   const style = line.querySelector('.font-style')
   style.textContent = face.styleName || [face.style, face.weight].filter(v => v != null).join(', ')
   style.title = `Matched face${face.weight ? `, weight ${face.weight}` : ''}`
+  if (face.delisted) {
+    const mark = document.createElement('span'); mark.className = 'font-delisted pill'; mark.textContent = 'Delisted'
+    mark.title = 'No longer listed on Google Fonts. The link opens its files in Google’s font repository.'; style.after(mark)
+  }
   if (siblings.length) {
     // Folded kinds of this family with identical letters: yields space first, so the matched name and face stay readable.
     const note = document.createElement('span'); note.className = 'font-twins'
     note.textContent = `≈ ${siblings[0]}${siblings.length > 1 ? ` +${siblings.length - 1}` : ''}`
     note.tabIndex = 0; note.dataset.twins = JSON.stringify(siblings); note.setAttribute('aria-label', `Same letters as ${siblings.join(', ')}`)
-    style.after(note)
+    line.querySelector('.font-name').append(note)
   }
-  const value = line.querySelector('.result-score'), shown = match.combined !== undefined ? match.combined / 2 : score
-  value.textContent = shown.toFixed(3); value.title = match.combined !== undefined ? 'Catalog and same-text similarity, averaged; not certainty' : 'Cosine similarity, not certainty'
-  value.setAttribute('aria-label', `${match.combined !== undefined ? 'Catalog and same-text similarity' : 'Cosine similarity'}: ${shown.toFixed(3)}`)
+  const value = line.querySelector('.result-score'), shown = Math.min(1, match.combined ?? likely)  /* use can carry a near-perfect likeness past it */
+  value.textContent = shown.toFixed(3); value.title = match.combined !== undefined ? 'Catalog and same-text similarity, averaged, with the font’s use; not certainty' : 'Similarity with the font’s use, not certainty'
+  value.setAttribute('aria-label', `${match.combined !== undefined ? 'Catalog and same-text similarity' : 'Similarity'}: ${shown.toFixed(3)}`)
   return line
 }
 // The text the shortlist is ranked with: typed in a preview, else read from the crop; null when neither is long enough.
@@ -491,9 +498,8 @@ function readCrop(model, image, matte) {
 const drawing = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
 // A row's face drawing `words` at `size`, through the previews' own font loading; null when the face has no font the page can draw.
 async function drawRow(row, words, size) {
-  const { face } = row, source = previewSources(face)[0]
-  if (!source?.text?.latin) return null
-  const family = await loadFont(face.id, face).catch(() => null)
+  const { face } = row, text = previewSources(face)[0]?.text
+  const family = text ? text.latin && await loadFont(face.id, face).catch(() => null) : searchCatalog.builtin && await installed(face)
   return family ? drawLine(drawing, family, words, size, face) : null
 }
 // The shortlist set in the crop's own words (src/sametext.mjs): the first rows re-sorted by catalog score plus the cosine with
@@ -504,7 +510,7 @@ async function rerankResults() {
   if (!isEncoder() || !last?.embedding || !text || !gpu) { reranked = null; if (last) delete last.sametext; return }
   const rows = foldTwins(last.matches, searchCatalog, { script: last.verdict?.script?.[0]?.label, limit: SHORTLIST })
   const project = async windows => { if (gpu) try { return await Promise.all(windows.map(w => gpu.infer(w))) } catch {} return windows.map(w => inferCPU(model, w)) }
-  const sorted = await rerank(rows, text, { embedding: last.embedding, encoder: { preparation: model.preparation, project }, draw: drawRow })
+  const sorted = await rerank(rows, text, { embedding: last.embedding, encoder: { preparation: model.preparation, project }, draw: drawRow, height: last.lineHeight })
   if (last !== key || rankText() !== text) return
   reranked = { last, text, rows: sorted }
   last.sametext = { text, rows: sorted.map(r => ({ family: r.family, textScore: r.textScore, combined: r.combined })) }  // the saved result says how the shortlist was ordered
@@ -527,23 +533,29 @@ function encoderResult(match, rank, index) {
   return item
 }
 // Where a match can be seen, in order: its own font setting the preview text (Google Fonts, or installed), else its
-// picture: DaFont's own preview for a DaFont face, the one stored with the site for any other face of a shipped catalog.
+// picture, a Google face's too, since Google stops serving some: DaFont's own preview for a DaFont face, the one stored with the site for any other face of a shipped catalog.
 function previewSources(face) {
-  const google = searchCatalog.builtin && catalog.previews[face.familyId]
-  return google ? [{ text: google }] : face.local || face.file ? [{ text: { latin: true } }] : searchCatalog.builtin ? [{ picture: face }] : []  // a face the page can draw shows the words; one it cannot, its picture
+  const google = onGoogle(face)
+  if (sourceOf(face)?.id === 'in-use') return []  // known from its use alone: no file and no picture
+  return google ? [{ text: google }, { picture: face }] : face.local || face.file ? [{ text: { latin: true } }] : searchCatalog.builtin ? [{ picture: face }] : []  // a face the page can draw shows the words; one it cannot, its picture
 }
 // The first source that shows: one that fails to load gives way to the next, the last to a note. Never a fallback face
 // displayed as if it were a matching specimen.
 function previewElement(face, [candidate, ...rest], index) {
+  // Installed on this machine, the font sets the words itself, in place of its picture or of the note.
+  const unless = element => {
+    if (searchCatalog.builtin && !onGoogle(face) && !face.file) installed(face).then(family => { if (family && element.isConnected) element.replaceWith(previewElement(face, [{ text: { latin: true } }], index)) })
+    return element
+  }
   const next = element => () => { if (element.isConnected) element.replaceWith(previewElement(face, rest, index)) }
   if (!candidate) {
     const note = document.createElement('p'); note.className = 'result-unavailable'; note.textContent = 'No preview available'
-    return note
+    return unless(note)
   }
   if (candidate.picture) {
     const image = new Image(); image.className = 'result-image'; image.alt = `Preview of ${face.family}`; image.loading = 'lazy'; image.decoding = 'async'
     image.addEventListener('error', next(image)); Promise.resolve(previewAddress(candidate.picture)).then(address => { image.src = address })
-    return image
+    return unless(image)
   }
   const { text } = candidate
   const input = document.createElement('input'); input.className = 'result-preview'; input.type = 'text'; input.maxLength = 80
@@ -552,7 +564,7 @@ function previewElement(face, [candidate, ...rest], index) {
   input.readOnly = !text.latin; input.dataset.family = face.family; input.value = text.latin ? chosenText ?? last?.read ?? face.family : text.sampleText
   input.style.fontWeight = face.weight ?? 400; input.style.fontStyle = face.style ?? 'normal'
   if (!index && text.latin) input.id = 'preview-text'
-  const subset = index >= SHORT && !face.local && !face.file, show = family => { input.style.setProperty('--font-specimen', `"${family}"`); input.style.visibility = '' }
+  const subset = index >= SHORT && !face.local && !face.file && (onGoogle(face) || !searchCatalog.builtin), show = family => { input.style.setProperty('--font-specimen', `"${family}"`); input.style.visibility = '' }
   if (subset) { input.readOnly = true; input.tabIndex = -1 }
   if (subset && text.latin) {
     // It shows the text chosen as its face loads, else its family's name. Failing before it ever shows, the face gives
@@ -638,7 +650,7 @@ async function selectCatalog(option, file = null, { focus = true } = {}) {
     invalidate(); updateCatalogLabel()
     if (cached?.embedding && (current || cached.shared)) {
       // A crop read in several readings is ranked again by all of them, each family at its best, as it was first ranked.
-      const start = performance.now(), matches = cached.embeddings ? bestOf(cached.embeddings.map(e => matchCatalog(e, searchCatalog, cached.verdict))) : matchCatalog(cached.embedding, searchCatalog, cached.verdict)
+      const start = performance.now(), matches = matchReadings(cached.embeddings ?? [cached.embedding], searchCatalog, cached.verdict)
       const elapsed = performance.now() - start
       last = { ...cached, matches, catalog: { id: option.id, sha256: hash }, milliseconds: elapsed, cachedEmbedding: true }
       delete last.sametext; reranked = null; await rerankResults()
@@ -900,7 +912,7 @@ const whole = () => !!current?.known && !current.strokes && $('resolution').valu
 function address({ embed = embedded } = {}) {
   const url = new URL(location.href), query = url.searchParams, set = (key, value) => value ? query.set(key, value) : query.delete(key)
   const id = loading?.id ?? searchCatalog.id, named = whole() && (current.known !== SAMPLE || current.text !== TEXT)
-  set('catalog', id !== catalog.catalogs[0].id && id !== 'custom' && id)
+  set('catalog', id !== (catalog.popular ?? catalog.catalogs[0]).id && id !== 'custom' && id)
   set('sample', named && current.known); set('text', named && current.text !== TEXT && current.text)
   // A link carries one embedding, the first reading's: a crop of several lines opened from a link ranks by its tallest line.
   set('style', !whole() && last?.embedding && writeStyle(last.embedding, catalog.modelSha256))
@@ -936,7 +948,7 @@ function showShared(text) {
   try { style = readStyle(text) } catch { return 'This link’s matches can’t be read.' }
   if (!catalog.modelSha256.startsWith(style.model)) return 'This link comes from another version of the model, so its matches can’t be shown.'
   const judged = heads ? verdict(style.embedding, heads) : null
-  last = { shared: true, mode: 'encoder', embedding: Array.from(style.embedding), verdict: judged, catalog: { id: searchCatalog.id, sha256: searchCatalog.sha256 }, scoreType: 'cosine', matches: matchCatalog(style.embedding, searchCatalog, judged) }
+  last = { shared: true, mode: 'encoder', embedding: Array.from(style.embedding), verdict: judged, catalog: { id: searchCatalog.id, sha256: searchCatalog.sha256 }, scoreType: 'cosine', matches: matchReadings([style.embedding], searchCatalog, judged) }
   renderResults(); showVerdict(labelsFor(judged, last.matches)); shareable()
   message('Matches from a shared link: it holds the crop’s style, not its image.')
   return ''
@@ -998,11 +1010,12 @@ async function initialize() {
     // site.json names the model and catalogs in the repository; nothing is built or copied. The model and first catalog
     // download together, and the catalog is read once the model checks out. (Safari would fetch a <link rel=preload> twice.)
     const data = JSON.parse(new TextDecoder().decode(await download('./site.json', () => {})))
-    const option = data.catalogs?.[0], total = data.modelBytes + (option ? option.bytes : 0), bar = $('loading')
+    // Without a catalog in the link the page searches Popular: Google Fonts and, in a file of its own, the families of the others in use.
+    const option = data.catalogs?.[0], first = option ? [option, ...(data.popular && !params.get('catalog') ? [data.popular] : [])] : [], total = data.modelBytes + first.reduce((n, each) => n + each.bytes, 0), bar = $('loading')
     const received = total ? n => { bar.max = total; bar.value += n; $('loading-percent').textContent = `${Math.floor(bar.value / total * 100)}%` } : () => {}
-    prune(new Set([data.modelSha256, ...(data.readerSha256 ? [data.readerSha256] : []), ...(data.catalogs ?? []).map(each => each.sha256)])).catch(() => {})
-    const catalogBytes = option && fetchVerified(option.file, option.sha256, received, 'Could not load the initial catalog.', 'Catalog checksum failed.')
-    catalogBytes?.catch(() => {}) // Reported when awaited, after the model's own checks.
+    prune(new Set([data.modelSha256, ...(data.readerSha256 ? [data.readerSha256] : []), ...[...data.catalogs ?? [], ...(data.popular ? [data.popular] : [])].map(each => each.sha256)])).catch(() => {})
+    const catalogBytes = Promise.all(first.map(each => fetchVerified(each.file, each.sha256, received, 'Could not load the initial catalog.', 'Catalog checksum failed.')))
+    catalogBytes.catch(() => {}) // Reported when awaited, after the model's own checks.
     const modelBytes = await fetchVerified(data.model, data.modelSha256, received, `Could not load ${data.model}.`, 'Model checksum failed.')
     const artifact = JSON.parse(new TextDecoder().decode(modelBytes))
     model = readNetwork(artifact); heads = readHeads(artifact); catalog = data
@@ -1010,15 +1023,17 @@ async function initialize() {
     reader = data.reader ? fetchVerified(data.reader, data.readerSha256, () => {}, `Could not load ${data.reader}.`, 'Reader checksum failed.').then(bytes => readReader(JSON.parse(new TextDecoder().decode(bytes)))).catch(() => null) : null
     if (isEncoder()) {
       if (await preparationHash(artifact.preparation) !== data.preparationSha256) throw new Error('Preparation checksum failed.')
-      const first = owned(readCatalog(JSON.parse(new TextDecoder().decode(await catalogBytes)), data), option)
-      shipped.set(option.file, Promise.resolve(first)); searchCatalog = { ...option, ...first, builtin: true }
+      const bytes = await catalogBytes, read = first.map((each, i) => owned(readCatalog(JSON.parse(new TextDecoder().decode(bytes[i])), data), each))
+      first.forEach((each, i) => shipped.set(each.file, Promise.resolve(read[i])))
+      const popular = data.popular && { id: 'popular', name: data.popular.name, families: data.popular.families, parts: [option, data.popular] }
+      searchCatalog = first.length > 1 ? { ...popular, ...unionCatalogs(read), sha256: first.map(each => each.sha256), builtin: true } : { ...option, ...read[0], builtin: true }
       $('catalog-control').hidden = false; $('find').hidden = false
       // My fonts, indexed on the Catalogs page, join the menu once they fit this model; until then the menu links there.
       const stored = (await readMyFonts())?.catalog, mine = stored?.encoderSha256 === data.modelSha256 && stored.preparationSha256 === data.preparationSha256
         ? { id: 'my-fonts', name: 'My fonts', data: stored, families: new Set(stored.faces.map(f => f.familyId)).size } : null
       // All searches every shipped catalog at once; it loads them when chosen.
       const all = { id: 'all', name: 'All', families: data.families, parts: data.catalogs }
-      const options = [all, ...data.catalogs, ...(mine ? [mine] : [])]
+      const options = [...(popular ? [popular] : []), all, ...data.catalogs, ...(mine ? [mine] : [])]
       $('catalog-list').replaceChildren(...options.map(option => {
         const button = document.createElement('button'); button.className = 'catalog-option'; button.dataset.catalog = option.id
         const label = document.createElement('span'), count = document.createElement('span')
@@ -1031,8 +1046,8 @@ async function initialize() {
       const sources = data.catalogs.flatMap(group => (group.sources ?? []).map(source => ({ ...source, group })))
       const id = params.get('catalog'), wanted = [...options, ...sources].find(each => each.id === id)
       // It loads behind its own loader while the page opens its source; the matches rank again once it lands.
-      if (wanted && wanted !== option) selectCatalog(wanted, null, { focus: false })
-      else if (id && !wanted) { $('catalog-error').textContent = `${id === 'my-fonts' ? 'My fonts aren’t indexed in this browser' : `No catalog “${id}”`}; searching ${option.name}.`; $('catalog-error').hidden = false }
+      if (wanted && wanted.id !== searchCatalog.id) selectCatalog(wanted, null, { focus: false })
+      else if (id && !wanted) { $('catalog-error').textContent = `${id === 'my-fonts' ? 'My fonts aren’t indexed in this browser' : `No catalog “${id}”`}; searching ${searchCatalog.name}.`; $('catalog-error').hidden = false }
       // An embed searches the catalog its link names; its label stays, as a plain name.
       if (embedded) { $('catalog-button').disabled = true; $('catalog-button').removeAttribute('aria-label') }
       // Shipped catalogs, not the selected or imported one.

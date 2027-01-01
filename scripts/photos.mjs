@@ -42,6 +42,7 @@ export async function catalogNames() {
       const key = normalize(face.family), known = names.get(key)
       if (known) { if (!known.catalogs.includes(id)) known.catalogs.push(id) } else names.set(key, { catalog: id, catalogs: [id], familyId: face.familyId, family: face.family })
     }
+  for (const [key, home] of [...names]) { const fixed = normalize(home.family.replace(/ Variable$/, '')); if (fixed && !names.has(fixed)) names.set(fixed, home) }  // PP Mori, held as PP Mori Variable
   return names
 }
 
@@ -62,8 +63,9 @@ const TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png'
 // is the reader's text. Faces draw from Google Fonts, so only Google families take part; the rest keep their catalog score.
 // Each crop is read as the page reads it (src/clean.mjs readings: each line as it stands and cleaned, each family at its
 // better); `clean` names a candidate of scripts/clean-candidates.mjs to read each line through instead, or 'none' for each
-// line as it stands alone.
-export async function matchPhotos(items, { limit = 20, log = console.log, text = false, clean = null } = {}) {
+// line as it stands alone. `searched` is what the page searches, All or Popular; with `machine`, the fonts installed here draw too
+// (installed.mjs), as the page lets them.
+export async function matchPhotos(items, { limit = 20, log = console.log, text = false, clean = null, searched = 'all', machine = false } = {}) {
   const browser = await chromium.launch({ channel: 'chromium', args: ['--enable-unsafe-webgpu', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])] })
   try {
     const page = await browser.newPage()
@@ -73,12 +75,12 @@ export async function matchPhotos(items, { limit = 20, log = console.log, text =
       await route.fulfill({ contentType: TYPES[extname(item.path).toLowerCase()] || 'application/octet-stream', body: await readFile(item.path) })
     })
     await page.goto('http://localhost:4179/photos')
-    const ready = () => page.evaluate(async ([withText, cleanName]) => {
+    const ready = () => page.evaluate(async ([withText, cleanName, searched, machine]) => {
       const adapter = await navigator.gpu?.requestAdapter()
       if (!adapter) return {}
-      const { createEncoder, createReader, rerank, SHORTLIST, catalogs } = await import('/src/match.mjs'), c = await import('/src/catalog.mjs'), { prepareLine } = await import('/src/line.mjs'), { drawLine } = await import('/src/references.mjs')
+      const { createEncoder, createReader, rerank, SHORTLIST, catalogs, popular } = await import('/src/match.mjs'), { installed } = await import('/installed.mjs'), c = await import('/src/catalog.mjs'), { prepareLine } = await import('/src/line.mjs'), { drawLine } = await import('/src/references.mjs')
       const { readings, clean, turn, principal } = await import('/src/clean.mjs'), encoder = await createEncoder(), reader = withText ? await createReader() : null, cleaner = cleanName === 'none' ? image => image : cleanName ? (await import('/scripts/clean-candidates.mjs')).CLEANERS[cleanName] : clean
-      const catalog = c.unionCatalogs(await Promise.all(Object.values(catalogs).map(async url => c.readCatalog(await (await fetch(url)).json(), encoder.binding))))
+      const catalog = c.unionCatalogs(await Promise.all((searched === 'popular' ? popular : Object.values(catalogs)).map(async url => c.readCatalog(await (await fetch(url)).json(), encoder.binding))))
       // A Google face at its weight and posture, loaded once; null when Google Fonts does not serve it.
       const loaded = new Map(), drawing = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
       const googleFace = face => {
@@ -100,7 +102,7 @@ export async function matchPhotos(items, { limit = 20, log = console.log, text =
         })().catch(() => null))
         return loaded.get(face.id)
       }
-      const draw = async (row, words, size) => { const family = await (row.face.file ? hostedFace(row.face) : googleFace(row.face)); return family ? drawLine(drawing, family, words, size, row.face) : null }  // any row Google Fonts serves by that name, or whose host serves its file
+      const draw = async (row, words, size) => { const family = await (row.face.file ? hostedFace(row.face) : googleFace(row.face)) ?? (machine ? await installed(row.face) : null); return family ? drawLine(drawing, family, words, size, row.face) : null }  // any row Google Fonts serves by that name, or whose host serves its file
       const plain = rows => rows.map(r => ({ family: r.family, name: r.face.family, siblings: r.siblings, score: r.score, weight: r.face.weight, style: r.face.style, ...(r.textScore !== undefined && { textScore: r.textScore, combined: r.combined }) }))
       window.photo = async (url, [x0, y0, x1, y1], limit, text) => {
         const start = performance.now(), bitmap = await createImageBitmap(await (await fetch(url)).blob())
@@ -115,16 +117,16 @@ export async function matchPhotos(items, { limit = 20, log = console.log, text =
         let status = 'blank'
         for (const r of taken) {
           const prepared = prepareLine(r.image, { ...encoder.preparation, deskew: true, sampler: 'windows' })
-          if (prepared.status === 'ok') { embeddings.push(c.embedWindows(await encoder.project(prepared.windows))); kept.push(r) }
+          if (prepared.status === 'ok') { embeddings.push(c.embedWindows(await encoder.project(prepared.windows))); kept.push({ ...r, height: prepared.windows[0].rect.height }) }
           if (status !== 'ok') status = prepared.status
         }
         if (!embeddings.length) return { status, ms: performance.now() - start, rows: [] }
         const embedding = embeddings[principal(kept)], judged = encoder.heads ? c.verdict(embedding, encoder.heads) : null
-        const rows = c.foldTwins(c.bestOf(embeddings.map(e => c.matchCatalog(e, catalog, judged))), catalog, { script: judged?.script?.[0]?.label, limit: reader ? Math.max(limit, SHORTLIST) : limit })
+        const rows = c.foldTwins(c.matchReadings(embeddings, catalog, judged), catalog, { script: judged?.script?.[0]?.label, limit: reader ? Math.max(limit, SHORTLIST) : limit })
         const result = { status, ms: performance.now() - start, rows: plain(rows).slice(0, limit) }
         if (reader) {
           const started = performance.now(), read = reader.read(taken[0].crop)?.text ?? ''  /* the reader reads the first line as it is, as on the page */; result.read = read; result.readMs = performance.now() - started
-          const options = { embedding, encoder, draw }
+          const options = { embedding, encoder, draw, height: kept[principal(kept)].height }
           result.byText = plain(await rerank(rows, text ?? '', options)).slice(0, limit); result.byRead = plain(await rerank(rows, read, options)).slice(0, limit)
           result.textMs = performance.now() - started - result.readMs
         }
@@ -132,7 +134,7 @@ export async function matchPhotos(items, { limit = 20, log = console.log, text =
       }
       const info = adapter.info || {}
       return { adapter: [info.vendor, info.architecture, info.description].filter(Boolean).join(' ') || 'WebGPU', encoderSha256: encoder.binding.encoderSha256 }
-    }, [text, clean])
+    }, [text, clean, searched, machine])
     const { adapter, encoderSha256 } = await ready()
     // On the CPU a match takes about ten seconds: a whole set would take hours, so stop instead.
     if (!adapter) throw new Error('No WebGPU adapter in Chromium')

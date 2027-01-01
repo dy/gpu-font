@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { threadRole, lineOf, padded, previewText, indexed, summary } from '../scripts/forum.mjs'
+import { threadRole, lineOf, padded, previewText, indexed, summary, newest, asked } from '../scripts/forum.mjs'
 import { normalize } from '../scripts/photos.mjs'
 
 const names = new Map(['Lobster', 'Montserrat', 'Verve'].map(family => [normalize(family), { family, catalog: 'dafont', familyId: `dafont/${normalize(family)}` }]))
@@ -9,6 +9,7 @@ const request = (id, name = 'Verve', url = 'https://www.dafont.com/verve.font?te
 
 test('a thread is held out by the hash of its id, one in ten, the same rule as train.style_forum', () => {
   assert.deepEqual([603084, 603080, 464694, 384803].map(threadRole), ['development', 'development', 'held-out', 'development'])
+  assert.deepEqual([603085, 610000].map(threadRole), ['fresh', 'fresh'])  // newer than any training: never trained on, whatever the hash
   const held = Array.from({ length: 2000 }, (_, i) => 400000 + i).filter(id => threadRole(id) === 'held-out').length
   assert.ok(held > 150 && held < 250, `${held} of 2000 held out`)
 })
@@ -21,6 +22,14 @@ test('the line is the one the answerer previewed, else the tallest confident hor
   assert.equal(lineOf([line('x', [0, 0, 10, 40]), line('y', [0, 0, 40, 10], .2), line('z', [5, 5, 5, 5])]), null)  // upright, unsure, no size: none is a line
   assert.deepEqual(padded([100, 50, 300, 90]), [90, 40, 310, 100])
   assert.deepEqual([previewText('https://www.dafont.com/verve.font?text=Lovesick+Girls'), previewText('https://fonts.google.com/specimen/Lobster'), previewText('')], ['Lovesick Girls', '', ''])
+})
+
+test('the newest answered requests are read whole: a font no catalog holds is a miss', () => {
+  const thread = (id, more) => ({ id, identified: [{ name: 'Lato' }], files: [{ file: `${id}-0.png` }], ...more })
+  const requests = [thread(603084), thread(603090), thread(603100), thread(603095, { identified: [] }), thread(603096, { files: [] })]
+  assert.deepEqual(newest(requests).map(r => r.id), [603100, 603090])
+  assert.deepEqual(newest(requests, 1).map(r => r.id), [603100])
+  assert.deepEqual(asked(4, [{ rank: 1 }, { rank: 7 }, { rank: null }]), { requests: 4, read: 3, top1: 0.25, top5: 0.25, top20: 0.5 })
 })
 
 test('held-out threads with a boxed line and an indexed answer are read; the rest are counted by why they were left', () => {

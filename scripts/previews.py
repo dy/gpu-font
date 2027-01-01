@@ -1,14 +1,16 @@
 """The previews stored with the site: a 64-pixel picture in four greys of every face of a shipped catalog but Google
-Fonts' (whose faces the page sets in their own font) and DaFont's (whose own stored previews the page loads from its site),
+Fonts' (whose faces the page sets in their own font, all but the ones Google no longer serves, bench/google-listing.json,
+which are drawn here from the repository's files) and DaFont's (whose own stored previews the page loads from its site),
 filed under the SHA-1 of the face id as previews.mjs finds it, so no catalog carries an address. Each shows its family's
 name in the face, so no two rows repeat one phrase: Adobe Fonts' is the tester capture of it (a word line where the face
-lacks the name's letters or has not been captured yet); every other face is its pinned font file setting it, drawn by
+lacks the name's letters or has not been captured yet), a foundry's indexed from its specimens one of the lines its page shows; every other face is its pinned font file setting it, drawn by
 FreeType, or by Chromium where FreeType cannot draw it (scripts/preview-chromium.mjs). Pictures of
 faces no longer shipped are removed; faces with nothing to draw are listed in bench/previews.json.
 
     python scripts/previews.py
+    python scripts/previews.py --new    only the faces with no picture yet; the others' stay as they are
 """
-import hashlib, io, json, os, subprocess, tempfile
+import hashlib, io, json, os, subprocess, sys, tempfile
 from multiprocessing import Pool
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
@@ -16,10 +18,13 @@ from fontTools.ttLib import TTFont
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT, REPORT = ROOT / 'previews', ROOT / 'bench/previews.json'
+LISTING = ROOT / 'bench/google-listing.json'  # what Google Fonts serves (scripts/google_listing.py)
 HEIGHT, WIDTH, MARGIN = 64, 1280, .12  # a row's line at 2x; wider than any row is never seen; white above and below the ink
 GREYS = 4  # 0, 85, 170 and 255: two bits a pixel
 # Adobe Fonts' captures: the snapshot its catalog was compiled from, and the live archive, which holds the name lines.
 ADOBE = [ROOT / '.data/previews/catalog-v1/adobe-fonts-snapshot', ROOT / '.data/previews/catalog-v1/adobe-fonts']
+# Foundries' own specimens (scripts/specimens.mjs), an archive each; a face's last line is the one that names it.
+SPECIMENS = [file.parent for file in sorted((ROOT / '.data/previews/specimens').glob('*/manifest.jsonl'))]
 RECIPES = ['name-v1', 'words-a-v1', 'words-b-v1', 'latin-lower-v1', 'latin-upper-v1', 'provided-v1', 'digits-v1']  # the line shown, first found
 
 
@@ -31,7 +36,7 @@ def path(face_id):
 def sources():
     """Each face id's picture: ('image', file, crop box or None) for a captured one, ('font', file, weight, italic, family name)
     for a file."""
-    found = captured(ADOBE)
+    found = captured(ADOBE + SPECIMENS)
     inventory = json.loads((ROOT / 'bench/open-fonts.json').read_text()); store = ROOT / inventory['store']
     manifest = store / 'instances.json'  # a variable file's static instances (scripts/instances.py), each a face of its own
     instances = json.loads(manifest.read_text())['faces'] if manifest.exists() else {}
@@ -40,6 +45,14 @@ def sources():
             for instance in instances.get(face['path'], []): found[instance['id']] = ('font', str(store / instance['path']), instance['weight'], instance['italic'], family['family'])
             if not instances.get(face['path']): found[f"{family['id']}/{face['path'].split('/')[-1].rsplit('.', 1)[0]}"] = ('font', str(store / face['path']), face['weight'], face['italic'], family['family'])
     return found
+
+
+def unserved_by_google():
+    """The Google catalog's faces Google's own API refuses, each drawn from its file in the pinned repository."""
+    ids = set(json.loads(LISTING.read_text())['unserved']); corpus = json.loads((ROOT / 'bench/corpus.json').read_text())
+    faces = json.loads((ROOT / '.data/style/faces.json').read_text())['faces']; alphabets = {f['id']: f['alphabets'] for f in corpus['families']}
+    shown = lambda f: f['name'] if 'Latn' in alphabets[f['family']] else [*alphabets[f['family']].values()][0][:16]  # a family without Latin shows its own letters
+    return {f['id']: ('font', str(ROOT / '.data/google' / corpus['commit'] / f['path']), f['weight'], f['italic'], shown(f)) for f in faces if f['id'] in ids}
 
 
 def captured(archives):
@@ -110,12 +123,22 @@ def line(font_file, weight, italic, name, size=96):
     raise ValueError('its letters enclose no area: empty outlines, or lines meant to be stroked, which no browser draws')
 
 
+def on_white(image):
+    """A capture as black on white: one on dark or coloured paper (white letters on a brown band) by each pixel's distance
+    from its paper, the grey most of its corners have."""
+    paper = sorted(image.getpixel(at) for at in ((0, 0), (image.width - 1, 0), (0, image.height - 1), (image.width - 1, image.height - 1)))[1]
+    if paper >= 200: return image
+    reach = max(abs(v - paper) for v in image.getextrema()) or 1
+    return image.point(lambda v: 255 - min(255, round(abs(v - paper) * 255 / reach)))
+
+
 def picture(item):
     face_id, source = item
     try:
         if source[0] == 'image':
             image = Image.open(source[1]).convert('L')
             if source[2]: image = image.crop(source[2])
+            image = on_white(image)
             faint = image.getextrema()[0] >= 128
         else: image, faint = line(*source[1:])
         level = cut(image, faint); ink = image.point(lambda v: 255 if v < level else 0).getbbox()
@@ -152,12 +175,16 @@ def drawn_by_chromium(failed):
     return [(face_id, size, reason and f'{earlier}; Chromium draws nothing either') for (face_id, size, reason), (_, _, earlier) in zip(redone, failed)]
 
 
-def main():
+def main(new=False):
     site = json.loads((ROOT / 'site.json').read_text())
-    shipped = {option['id']: [face['id'] for face in json.loads((ROOT / option['file']).read_text())['faces']] for option in site['catalogs'] if option['id'] not in ('google-fonts', 'dafont')}
-    found = sources()
-    missing = [{'id': face_id, 'reason': 'no source picture or file'} for ids in shipped.values() for face_id in ids if face_id not in found]
-    todo = [(face_id, found[face_id]) for ids in shipped.values() for face_id in ids if face_id in found]
+    shipped = {option['id']: [face['id'] for face in json.loads((ROOT / option['file']).read_text())['faces']] for option in site['catalogs'] if option['id'] not in ('google-fonts', 'dafont', 'in-use')}  # the last has neither file nor picture
+    shipped['google-fonts'] = json.loads(LISTING.read_text())['unserved']
+    found = sources() | unserved_by_google(); held = {}
+    if new:  # a face with a picture keeps it, and one the last run could not draw keeps its reason
+        undrawn = {m['id']: m['reason'] for m in json.loads(REPORT.read_text())['missing']}
+        held = {i: (i, path(i).stat().st_size, None) if path(i).exists() else (i, 0, undrawn[i]) for ids in shipped.values() for i in ids if path(i).exists() or i in undrawn}
+    missing = [{'id': face_id, 'reason': 'no source picture or file'} for ids in shipped.values() for face_id in ids if face_id not in found and face_id not in held]
+    todo = [(face_id, found[face_id]) for ids in shipped.values() for face_id in ids if face_id in found and face_id not in held]
     # At most 12 workers, each restarted after four chunks of 64 faces: the largest fonts (a 99 MB file) peak at half a
     # gigabyte a worker, so the run stays near 6 GB whatever the machine.
     with Pool(min(os.cpu_count(), 12), maxtasksperchild=4) as pool: done = pool.map(picture, todo, chunksize=64)
@@ -165,6 +192,7 @@ def main():
     if failed:
         again = {face_id: result for face_id, *result in drawn_by_chromium(failed)}
         done = [(face_id, *again[face_id]) if face_id in again else (face_id, size, reason) for face_id, size, reason in done]
+    done += held.values()
     missing += [{'id': face_id, 'reason': reason} for face_id, _, reason in done if reason]
     kept = {path(face_id) for face_id, _, reason in done if not reason}
     stale = [file for file in OUT.glob('*/*.webp') if file not in kept]
@@ -179,4 +207,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    main(new='--new' in sys.argv)
