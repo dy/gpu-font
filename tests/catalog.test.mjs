@@ -215,6 +215,23 @@ test('use ranks a doubtful crop, never a certain one, and lifts no font that loo
   for (const m of matchReadings([row(-.5), row(1)], catalog({}))) assert.equal(m.score, Math.max(...alone.map(scores => scores.get(m.family))))
   for (const level of [0, 15, 1.5, '3']) assert.throws(() => catalog({ rare: level }), /catalog faces/)
 })
+test('a crop\'s lines add up, one line\'s readings take the better, and a line in another font costs little', () => {
+  // Two lines of one font, each read a little off: every line has its own favourite, and only `both` is near the two of them.
+  const at = { left: -.5, both: 0, right: .5 }, ids = Object.keys(at), row = angle => Array.from({ length: 64 }, (_, d) => d === 0 ? Math.cos(angle) * 127 : d === 1 ? Math.sin(angle) * 127 : 0)
+  const made = levels => readCatalog({ version: 3, kind: 'font-catalog', ...binding, dimensions: 64, faces: ids.map(id => ({ id, familyId: id, family: id, ...(levels[id] && { level: levels[id] }) })),
+    vectors: { encoding: 'int8-base64', shape: [ids.length, 64], data: Buffer.from(Int8Array.from(ids.flatMap(id => row(at[id]))).buffer).toString('base64'), scales: ids.map(() => 1 / 127), owners: ids.map((_, i) => i) } }, binding), catalog = made({})
+  const first = (angles, lines, c = catalog) => matchReadings(angles.map(row), c, null, lines)[0].family
+  assert.equal(first([-.28], [0]), 'left'); assert.equal(first([.28], [0]), 'right')
+  assert.equal(first([-.28, .28], [0, 1]), 'both'); assert.notEqual(first([-.28, .28], [0, 0]), 'both')
+  assert.equal(first([-.28, -.3, .28], [0, 0, 1]), 'both')  // a line's own readings are one line, whatever their number
+  // Two lines say left and the third, in another font, rules it out: the two are heard.
+  assert.equal(first([-.5, -.5, .5], [0, 1, 2]), 'left')
+  // One line is ranked as it always was, and use, known before any line, counts once: twice the lines, half its say.
+  const plain = matchReadings([row(.1)], catalog), likely = (n, c) => new Map(matchReadings(Array(n).fill(row(-.9)), c, null, [...Array(n).keys()]).map(m => [m.family, m.likely]))
+  assert.deepEqual(matchReadings([row(.1)], catalog, null, [7]), plain)
+  const lift = n => likely(n, made({ both: 11 })).get('both') - likely(n, catalog).get('both')
+  assert.ok(Math.abs(lift(1) - 2 * lift(2)) < 1e-9 && lift(1) > 0)
+})
 test('the rows of a font vote: several near ones outweigh a single nearer one, far ones count for nothing', () => {
   const row = angle => Array.from({ length: 64 }, (_, d) => d === 0 ? Math.cos(angle) * 127 : d === 1 ? Math.sin(angle) * 127 : 0)
   const order = rows => { const ids = Object.keys(rows), all = ids.flatMap((id, i) => rows[id].map(angle => [i, angle]))

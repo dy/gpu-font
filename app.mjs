@@ -20,7 +20,7 @@ const params = new URLSearchParams(location.search), embedded = params.has('embe
 const place = (popover, left, top) => Object.assign(popover.style, { left: `${left + scrollX}px`, top: `${top + scrollY}px` })
 const source = $('source'), ctx = source.getContext('2d', { willReadFrequently: true })
 let model, heads = null, catalog, gpu, gpuReason = '', current = null, crop = null, last = null
-let reader = null, reranked = null, rerankTimer = 0  // the line reader (a promise once the manifest names one) and the shortlist set in the crop's words
+let reader = null, reranked = null, rerankTimer = 0, turn = 0  // the line reader (a promise once the manifest names one) and the shortlist set in the crop's words
 let revision = 0, analysis = 0, dragging = null, armed = null
 let scheduled = 0, running = false, pending = false
 // The sample the page opens with, and the text every sample draws until edited. A match's preview shows its own family's
@@ -55,7 +55,7 @@ function resolution() {
   return { scale, width, height }
 }
 function invalidate(retain = false) {
-  analysis++; last = null; pending = false
+  analysis++; turn++; last = null; pending = false
   cancelAnimationFrame(scheduled); scheduled = 0
   if (!retain) {
     $('results').replaceChildren(); hideTwins(); $('more-matches').inert = true; $('find-empty').hidden = true; $('text-note').hidden = true
@@ -72,7 +72,7 @@ function invalidate(retain = false) {
 function schedule() {
   pending = !!current && (!current.drawing || current.strokes > 0) && !!model && (!isEncoder() || !!searchCatalog)
   if (!pending) return
-  $('results').setAttribute('aria-busy', 'true')
+  turn++; $('results').setAttribute('aria-busy', 'true')
   if (!running && !scheduled) scheduled = requestAnimationFrame(() => { scheduled = 0; analyze() })
 }
 function backend() {
@@ -286,6 +286,7 @@ async function analyze() {
   running = true; pending = false
   const run = analysis
   const region = { ...crop }, specimen = { ...current }
+  let settled = true
   try {
     const start = performance.now()
     const sampled = resolution()
@@ -326,18 +327,18 @@ async function analyze() {
     // for the heads, the verdict and the same-text stage.
     let at = 0; const split = usable.map(c => logits.slice(at, at += c.prepared.windows.length))
     const embeddings = isEncoder() ? split.map(embedWindows) : null, embedding = embeddings?.[principal(usable)] ?? null, judged = embedding && heads ? verdict(embedding, heads) : null
-    const matches = embedding ? matchReadings(embeddings, searchCatalog, judged) : rankWindows(logits, model.fonts, catalog.calibration?.temperature ?? 1), elapsed = performance.now() - start
+    const matches = embedding ? matchReadings(embeddings, searchCatalog, judged, usable.map(c => c.line)) : rankWindows(logits, model.fonts, catalog.calibration?.temperature ?? 1), elapsed = performance.now() - start
     if (!embedding) await Promise.all(matches.slice(0, 5).map(m => loadFont(m.family, sampleFont(m.family))))
     if (run !== analysis) return
     // Shown over the crop: each line as the model saw it, cleaned where it was; a turned reading's windows are not in the crop's frame.
     const shown = usable.filter(c => c.kind === 'cleaned' || (c.kind !== 'turned' && !usable.some(o => o.kind === 'cleaned' && o.rect === c.rect))).flatMap(c => shift(c.prepared.windows, c.rect))
     last = { accepted: embedding ? null : matches[0].score >= (catalog.calibration?.threshold ?? 1.01), calibration: embedding ? null : catalog.calibration, mode: embedding ? 'encoder' : 'neural', backend: used, milliseconds: elapsed, model: catalog.modelSha256, source: specimen, crop: region, resolution: sampled, background: matte,
-      ...(embedding ? { embedding: Array.from(embedding), lineHeight: usable[principal(usable)].prepared.windows[0].rect.height, verdict: judged, catalog: { id: searchCatalog.id, sha256: searchCatalog.sha256 }, scoreType: 'cosine', inferenceMilliseconds: elapsed, ...(usable.length > 1 && { readings: usable.map(c => ({ ...c.rect, kind: c.kind, ...(c.angle && { angle: c.angle }) })), embeddings: embeddings.map(e => Array.from(e)) }) } : {}),
+      ...(embedding ? { embedding: Array.from(embedding), lineHeight: usable[principal(usable)].prepared.windows[0].rect.height, verdict: judged, catalog: { id: searchCatalog.id, sha256: searchCatalog.sha256 }, scoreType: 'cosine', inferenceMilliseconds: elapsed, ...(usable.length > 1 && { readings: usable.map(c => ({ ...c.rect, line: c.line, kind: c.kind, ...(c.angle && { angle: c.angle }) })), embeddings: embeddings.map(e => Array.from(e)) }) } : {}),
       inputs: shown.map(input => ({ ...input, pixels: Array.from(input.pixels) })), matches }
     // The crop's own words, read by the line reader: shown in every preview and, with the person's edits, ranking the shortlist.
     last.read = isEncoder() && await reader ? readCrop(await reader, usable[0].crop, matte) : null
     if (run !== analysis) return
-    reranked = null; await rerankResults()
+    reranked = null; settled = await shortlist()
     if (run !== analysis) return
     showInput(shown, region, sampled)
     renderResults()
@@ -348,7 +349,7 @@ async function analyze() {
   } catch (error) { if (run === analysis) { invalidate(); message(`Could not analyze this crop: ${error.message}`, true) } }
   finally {
     running = false
-    if (run === analysis) { controls(); $('results').removeAttribute('aria-busy') }
+    if (run === analysis) { controls(); if (settled) $('results').removeAttribute('aria-busy') }
     if (pending) schedule()
   }
 }
@@ -510,20 +511,36 @@ async function rerankResults() {
   if (!isEncoder() || !last?.embedding || !text || !gpu) { reranked = null; if (last) delete last.sametext; return }
   const rows = foldTwins(last.matches, searchCatalog, { script: last.verdict?.script?.[0]?.label, limit: SHORTLIST })
   const project = async windows => { if (gpu) try { return await Promise.all(windows.map(w => gpu.infer(w))) } catch {} return windows.map(w => inferCPU(model, w)) }
-  const sorted = await rerank(rows, text, { embedding: last.embedding, encoder: { preparation: model.preparation, project }, draw: drawRow, height: last.lineHeight })
-  if (last !== key || rankText() !== text) return
+  const stands = () => last === key && rankText() === text  // another crop or text leaves the rest undrawn
+  const sorted = await rerank(rows, text, { embedding: last.embedding, encoder: { preparation: model.preparation, project }, draw: (...row) => stands() ? drawRow(...row) : null, height: last.lineHeight })
+  if (!stands()) return
   reranked = { last, text, rows: sorted }
   last.sametext = { text, rows: sorted.map(r => ({ family: r.family, textScore: r.textScore, combined: r.combined })) }  // the saved result says how the shortlist was ordered
 }
-// A typed text re-ranks the shortlist once typing pauses; the preview being typed in keeps its focus and caret.
+// The shortlist waits for thirty fonts and for the GPU. It may hold the list for a second; past that the list shows as the
+// catalog ranks it, marked busy, and again once the words have ranked it, unless a newer crop, catalog or text took its turn.
+// Resolves to whether the order is the last one.
+const PATIENCE = 1000
+async function shortlist() {
+  const mine = ++turn, done = rerankResults().then(() => true)
+  if (await Promise.race([done, new Promise(resolve => setTimeout(resolve, PATIENCE, false))])) return true
+  if (mine === turn) $('results').setAttribute('aria-busy', 'true')
+  done.catch(() => {}).then(() => { if (mine === turn) { renderAgain(); $('results').removeAttribute('aria-busy') } })
+  return false
+}
+// The list drawn anew; the preview being typed in keeps its focus and caret.
+function renderAgain() {
+  const active = document.activeElement, family = active?.classList?.contains('result-preview') ? active.dataset.family : null, caret = active?.selectionStart
+  renderResults()
+  const again = family && [...$('results').querySelectorAll('.result-preview')].find(input => input.dataset.family === family)
+  if (again) { again.focus({ preventScroll: true }); if (caret != null) again.setSelectionRange(caret, caret) }
+}
+// A typed text re-ranks the shortlist once typing pauses.
 function scheduleRerank() {
+  const mine = ++turn
   clearTimeout(rerankTimer); $('results').setAttribute('aria-busy', 'true')  // the list is about to change: readers and checks can wait for it
   rerankTimer = setTimeout(async () => {
-    const active = document.activeElement, family = active?.classList?.contains('result-preview') ? active.dataset.family : null, caret = active?.selectionStart
-    try { await rerankResults(); renderResults() } finally { $('results').removeAttribute('aria-busy') }
-    if (!family) return
-    const again = [...$('results').querySelectorAll('.result-preview')].find(input => input.dataset.family === family)
-    if (again) { again.focus({ preventScroll: true }); if (caret != null) again.setSelectionRange(caret, caret) }
+    try { await rerankResults(); if (mine === turn) renderAgain() } finally { if (mine === turn) $('results').removeAttribute('aria-busy') }
   }, 400)
 }
 // A row: its match at its rank, previewed as the list's `index`th row.
@@ -649,11 +666,11 @@ async function selectCatalog(option, file = null, { focus = true } = {}) {
     searchCatalog = { ...option, ...data, sha256: hash, builtin: !file && !option.data }
     invalidate(); updateCatalogLabel()
     if (cached?.embedding && (current || cached.shared)) {
-      // A crop read in several readings is ranked again by all of them, each family at its best, as it was first ranked.
-      const start = performance.now(), matches = matchReadings(cached.embeddings ?? [cached.embedding], searchCatalog, cached.verdict)
+      // A crop read in several readings is ranked again by all of them, as it was first ranked.
+      const start = performance.now(), matches = matchReadings(cached.embeddings ?? [cached.embedding], searchCatalog, cached.verdict, cached.readings?.map(r => r.line))
       const elapsed = performance.now() - start
       last = { ...cached, matches, catalog: { id: option.id, sha256: hash }, milliseconds: elapsed, cachedEmbedding: true }
-      delete last.sametext; reranked = null; await rerankResults()
+      delete last.sametext; reranked = null; await shortlist()
       if (version !== catalogRevision) return
       if (last.inputs) showInput(last.inputs, last.crop, last.resolution)
       renderResults()

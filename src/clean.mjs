@@ -167,8 +167,9 @@ export function bands({ map, width: w, height: h }, threshold = .1) {
 }
 
 // The text lines of a crop that holds several, as rectangles to cut (a quarter of a line's height around each, at most
-// six, the tallest first, none under two fifths of its height); [] for a crop of one line, which is read whole. Found on the cleaned ink with its background
-// flattened, from a copy of at most a million and a half pixels.
+// six, the tallest first); [] for a crop of one line, which is read whole. Of lines of two sizes only the large are read, those
+// of seven tenths of the tallest and half as wide as the widest: the rest are most often pieces of a neighbour (bench/style.md,
+// Lines). Found on the cleaned ink with its background flattened, from a copy of at most a million and a half pixels.
 export function lines(image, matte = 255) {
   const { width: w, height: h } = image, step = Math.max(1, Math.ceil(Math.sqrt(w * h / 1.5e6))), sw = Math.ceil(w / step), sh = Math.ceil(h / step)
   const small = step === 1 ? image : { width: sw, height: sh, data: new Uint8ClampedArray(sw * sh * 4) }
@@ -179,7 +180,8 @@ export function lines(image, matte = 255) {
   const all = bands({ map: ink, width: sw, height: sh }), tallest = all.length ? all[0].bottom - all[0].top + 1 : 0
   const found = all.filter(b => b.bottom - b.top + 1 >= tallest * .4 && (b.bottom - b.top + 1) * step >= 8 && (b.right - b.left + 1) * step >= 16).slice(0, 6)
   if (found.length < 2) return []
-  return found.map(b => {
+  const large = found.filter(b => b.bottom - b.top + 1 >= tallest * .7), widest = Math.max(...large.map(b => b.right - b.left + 1))
+  return large.filter(b => b.right - b.left + 1 >= widest * .5).map(b => {
     const pad = Math.round((b.bottom - b.top + 1) * .25), x = Math.max(0, (b.left - pad) * step), y = Math.max(0, (b.top - pad) * step)
     return { x, y, width: Math.min(w, (b.right + 1 + pad) * step) - x, height: Math.min(h, (b.bottom + 1 + pad) * step) - y }
   })
@@ -194,15 +196,15 @@ export function cut(image, { x, y, width, height }) {
 
 // How a crop is read: each of its lines (the crop itself when it holds one) as it stands; a line that is not two-tone,
 // cleaned as well; and a line set steeply on a slant, turned level as well, cleaned when it was. Each reading is `crop`
-// (the line as it is), `image` (what the preparation gets) and `kind` ('as it is', 'cleaned' or 'turned'). A caller
-// prepares each image, and ranks each family by its best (matchReadings): a cleaned photograph gains, and a screenshot
-// with a picture behind its letters, which cleaning can hurt, keeps its own reading.
+// (the line as it is), `image` (what the preparation gets), `kind` ('as it is', 'cleaned' or 'turned') and `line`, its line's
+// number. A caller prepares each image and ranks them together (matchReadings): a line's readings by the better, for a cleaned
+// photograph gains, and a screenshot with a picture behind its letters, which cleaning can hurt, keeps its own; lines by their sum.
 export function readings(image, matte = 255) {
   const parts = lines(image, matte), crops = parts.length ? parts.map(rect => ({ rect, crop: cut(image, rect) })) : [{ rect: { x: 0, y: 0, width: image.width, height: image.height }, crop: image }]
-  return crops.flatMap(({ rect, crop }) => {
+  return crops.flatMap(({ rect, crop }, line) => {
     const cleaned = clean(crop, matte), angle = steepAngle(cleaned, { background: matte })
-    return [{ rect, crop, image: crop, kind: 'as it is' }, ...(cleaned !== crop ? [{ rect, crop, image: cleaned, kind: 'cleaned' }] : []),
-      ...(angle ? [{ rect, crop, image: turn(cleaned, angle, matte), angle, kind: 'turned' }] : [])]
+    return [{ line, rect, crop, image: crop, kind: 'as it is' }, ...(cleaned !== crop ? [{ line, rect, crop, image: cleaned, kind: 'cleaned' }] : []),
+      ...(angle ? [{ line, rect, crop, image: turn(cleaned, angle, matte), angle, kind: 'turned' }] : [])]
   })
 }
 

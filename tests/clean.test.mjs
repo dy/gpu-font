@@ -52,9 +52,10 @@ test('a two-tone crop, a render with only its anti-aliased edges between, is ret
 test('lines: a crop of three lines gives each, tallest first, padded and inside the crop; one line, or one with the clipped edge of another, gives none', async () => {
   const { lines, cut } = await import('../src/clean.mjs')
   const w = 200, rows = (bars) => picture(w, 120, (x, y) => bars.some(([top, bottom]) => y >= top && y < bottom && x >= 10 && x < 190 && x % 12 < 7) ? [0, 0, 0] : [255, 255, 255])
-  const three = lines(rows([[10, 30], [45, 60], [80, 110]]))
+  const three = lines(rows([[6, 32], [43, 66], [80, 110]]))
   assert.equal(three.length, 3)
-  assert.deepEqual(three.map(r => [r.y, r.height]), [[72, 46], [5, 30], [41, 23]])  // the 30 px line first, then the 20 and 15 px ones, a quarter of each line's height around it
+  assert.deepEqual(three.map(r => [r.y, r.height]), [[72, 46], [0, 39], [37, 35]])  // the 30 px line first, then the 26 and 23 px ones, a quarter of each line's height around it
+  assert.deepEqual(lines(rows([[10, 30], [45, 60], [80, 110]])).map(r => [r.y, r.height]), [[72, 46]], 'of lines of two sizes the large one alone is read')
   for (const r of three) assert.ok(r.x >= 0 && r.y >= 0 && r.x + r.width <= w && r.y + r.height <= 120)
   assert.deepEqual(lines(rows([[40, 80]])), [])
   assert.deepEqual(lines(rows([[0, 6], [40, 80]])), [], 'a sliver under two fifths of the line is the edge of another line')
@@ -79,7 +80,7 @@ test('readings: a level two-tone line is one reading, the crop as it is; three l
   const bars = (w, h, rows) => picture(w, h, (x, y) => rows.some(([t, b]) => y >= t && y < b) && x >= 10 && x < w - 10 && x % 12 < 7 ? [0, 0, 0] : [255, 255, 255])
   const one = bars(200, 60, [[15, 45]]), single = readings(one)
   assert.equal(single.length, 1); assert.equal(single[0].crop, one); assert.equal(single[0].image, one); assert.equal(single[0].angle, undefined)
-  assert.equal(readings(bars(200, 120, [[10, 30], [45, 60], [80, 110]])).length, 3)
+  assert.deepEqual(readings(bars(200, 120, [[6, 32], [43, 66], [80, 110]])).map(r => r.line), [0, 1, 2])
   const turned = picture(260, 260, (x, y) => { const a = 25 * Math.PI / 180, u = Math.cos(a) * (x - 130) + Math.sin(a) * (y - 130), v = -Math.sin(a) * (x - 130) + Math.cos(a) * (y - 130); return Math.abs(v) < 11 && Math.abs(u) < 90 && ((u + 90) % 25) < 12 ? [0, 0, 0] : [255, 255, 255] })
   const steep = readings(turned)
   assert.deepEqual(steep.map(r => r.kind), ['as it is', 'turned']); assert.ok(Math.abs(Math.abs(steep[1].angle) - 25) <= 1, `turned by ${steep[1].angle}`)

@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / '.data/specimens'
-AGENT = 'gpu-font font-recognition research (https://github.com/dy/gpu-font)'
+AGENT = 'font-recognition-research/1.0'
 WIDTH = 1600  # the Archive's page images at this width: 18 point type stands about 40 px high
 QUERY = ('mediatype:texts AND year:[1450 TO 1928] AND (subject:("type specimens" OR "printing specimens" OR "type and type-founding specimens" '
          'OR "printing -- specimens" OR "type and type-founding -- specimens") OR title:("specimen of printing types" OR "specimen book" '

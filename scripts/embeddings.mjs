@@ -23,6 +23,14 @@ export function capped(items, group, cap) {
   return items.toSorted((a, b) => order(a.id) < order(b.id) ? -1 : 1).filter(item => { const key = group(item), n = counts.get(key) ?? 0; counts.set(key, n + 1); return n < cap })
 }
 
+/** Every held-out line, and of each font six hundred that may be learned from, six a site at most. */
+async function websites(scale) {
+  const names = await catalogNames(), root = `.data/screens${scale === 1 ? '' : `-${scale}x`}`
+  const lines = (await webRecords(scale)).filter(r => !unnamed(r.font?.family)).map(r => ({ id: r.image, role: siteRole(r.origin), name: r.font.family, family: familyOf(r.font.family, names)?.family ?? plain(r.font.family), text: r.text, px: r.css.fontSize, weight: r.css.fontWeight, origin: r.origin, path: `${root}/${r.image}`, box: WHOLE }))
+  const development = lines.filter(i => i.role === 'development')
+  return [...lines.filter(i => i.role === 'held-out'), ...capped(capped(development, i => `${i.family}|${i.origin}`, 6), i => i.family, 600)]
+}
+
 const SETS = {
   /** Every answered thread, those held out first; every answer, indexed or not. */
   async forum() {
@@ -33,12 +41,9 @@ const SETS = {
     })
     return [...items.filter(i => i.role === 'fresh'), ...items.filter(i => i.role === 'held-out'), ...items.filter(i => i.role === 'development')]
   },
-  /** Web crops: of each font, sixty held-out ones and six hundred that may be learned from, from as many sites as there are. */
-  async screens() {
-    const names = await catalogNames(), records = (await webRecords()).filter(r => !unnamed(r.font?.family))
-    const sites = capped(records.map(r => ({ id: r.image, role: siteRole(r.origin), name: r.font.family, family: familyOf(r.font.family, names)?.family ?? plain(r.font.family), text: r.text, px: r.css.fontSize, weight: r.css.fontWeight, origin: r.origin, path: `.data/screens/${r.image}`, box: WHOLE })), i => `${i.family}|${i.origin}`, 2)
-    return ['held-out', 'development'].flatMap(role => capped(sites.filter(i => i.role === role), i => i.family, role === 'held-out' ? 60 : 600))
-  },
+  /** Website lines at one pixel a point, and at two as a Retina screen has. */
+  screens: () => websites(1),
+  retina: () => websites(2),
   async photos() {
     const items = (await whatfontisSet()).indexed.map(({ label, truth, final, path, box }) => ({ id: String(label.id), role: final ? 'held-out' : 'development', name: truth.family, family: truth.family, text: label.text, path, box }))
     return items.sort((a, b) => (a.role === 'development') - (b.role === 'development'))
@@ -91,7 +96,7 @@ async function read(set, items, folder) {
             }
             if (!embeddings.length) return null
             const at = principal(kept), judged = verdict(embeddings[at], encoder.heads)
-            return { at, script: judged.script[0].label, e: embeddings.map(e => btoa(String.fromCharCode(...new Uint8Array(Float32Array.from(e).buffer)))) }
+            return { at, script: judged.script[0].label, ...(kept.at(-1).line && { lines: kept.map(r => r.line) }), e: embeddings.map(e => btoa(String.fromCharCode(...new Uint8Array(Float32Array.from(e).buffer)))) }
           }
         })
         return page

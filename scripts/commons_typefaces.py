@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / '.data/photos/commons'
 API = 'https://commons.wikimedia.org/w/api.php'
-AGENT = 'gpu-font font-recognition research (https://github.com/dy/gpu-font)'
+AGENT = 'font-recognition-research/1.0'
 WIDTH = 2560  # wide enough for any line of text in a photo; larger originals come as Commons' own thumbnail
 SKIP = re.compile(r' vs\.? ', re.I)  # comparisons show two typefaces side by side
 JPEG = re.compile(r'\.jpe?g$', re.I)  # a camera photo; specimens and renders are SVG, PNG or PDF

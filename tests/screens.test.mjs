@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { familyOf, indexed, onDafont, plain, published, unhoused, shorter, shownIn, sound, summary, siteRole } from '../scripts/screens.mjs'
+import { familyOf, indexed, onDafont, plain, published, unhoused, shorter, SEEN, shown, shownIn, sound, unnamed, summary, siteRole } from '../scripts/screens.mjs'
 import { normalize } from '../scripts/photos.mjs'
 
 const names = new Map(['Roboto', 'Montserrat', 'Google Sans', 'Roboto Condensed', 'Inter'].map(family => [normalize(family), { family, catalog: 'google-fonts' }]))
@@ -44,10 +44,10 @@ test('an answer on DaFont is told from one that links elsewhere', () => {
   for (const url of ['https://www.dafont.com/gotham.font', 'http://dafont.com/hobo.font?text=Hi']) assert.ok(onDafont(url), url)
   for (const url of ['https://www.typography.com/fonts/gotham', 'https://notdafont.com/x', 'https:// https://www.myfonts.com/', '', undefined]) assert.ok(!onDafont(url), String(url))
   // DaFont's Vivaldi is its own; the one sold elsewhere is Vivaldi MN, and a name only DaFont holds is DaFont's whoever links it.
-  const held = new Map([['Vivaldi', ['dafont']], ['Vivaldi MN', ['adobe-fonts']], ['Gotham', ['dafont', 'adobe-fonts']], ['Coolvetica', ['dafont']]].map(([family, catalogs]) => [normalize(family), { family, catalog: catalogs[0], catalogs, familyId: `${catalogs[0]}/${family}`, ids: Object.fromEntries(catalogs.map(id => [id, `${id}/${family}`])) }]))
+  const held = new Map([['Vivaldi', ['dafont']], ['Vivaldi MN', ['adobe-fonts']], ['Gotham', ['dafont', 'adobe-fonts']], ['Coolvetica', ['dafont']], ['Bliss', ['dafont']]].map(([family, catalogs]) => [normalize(family), { family, catalog: catalogs[0], catalogs, familyId: `${catalogs[0]}/${family}`, ids: Object.fromEntries(catalogs.map(id => [id, `${id}/${family}`])) }]))
   const on = name => `https://www.dafont.com/${name}.font`, found = (name, url) => shownIn({ name, url }, held)?.familyId
-  assert.deepEqual([found('Vivaldi'), found('Vivaldi', on('vivaldi')), found('Gotham Bold', 'https://www.typography.com/fonts/gotham'), found('Gotham', on('gotham')), found('Coolvetica'), found('Nobody')],
-    ['adobe-fonts/Vivaldi MN', 'dafont/Vivaldi', 'adobe-fonts/Gotham', 'dafont/Gotham', 'dafont/Coolvetica', undefined])
+  assert.deepEqual([found('Vivaldi'), found('Vivaldi', on('vivaldi')), found('Gotham Bold', 'https://www.typography.com/fonts/gotham'), found('Gotham', on('gotham')), found('Coolvetica'), found('Bliss', on('bliss')), found('Bliss'), found('Nobody')],
+    ['adobe-fonts/Vivaldi MN', 'dafont/Vivaldi', 'adobe-fonts/Gotham', 'dafont/Gotham', 'dafont/Coolvetica', 'dafont/Bliss', undefined, undefined])  // the Bliss of websites is Jeremy Tankard's (bench/drawn-names.json)
 })
 
 test('empty and garbled names are left, never matched', () => {
@@ -83,4 +83,14 @@ test('a site is held out by the hash of its origin, one in ten, the same rule as
   const held = Array.from({ length: 2000 }, (_, i) => `https://site${i}.test`).filter(o => siteRole(o) === 'held-out').length
   assert.ok(held > 150 && held < 250, `${held} of 2000 held out`)
   assert.equal(indexed([record('Roboto')], names).kept[0].role, 'development')
+})
+
+test('a picture that does not show its line is left out; one nobody looked at, or in a script nothing could read, stays', () => {
+  const records = ['read.png', 'covered.png', 'unread.png', 'new.png'].map(image => ({ image }))
+  assert.deepEqual(shown(records, [{ image: 'read.png', seen: .9 }, { image: 'covered.png', seen: SEEN - .01 }, { image: 'unread.png', seen: null }]).map(r => r.image), ['read.png', 'unread.png', 'new.png'])
+})
+
+test('a font whose file carries no name of its own is no label; a system font is', () => {
+  for (const name of [null, '', ' ', '.', 'false', 'My Font', '\u0001\u0002', 'OTS derived font', 'Copyright Klim Type Foundry', 'TN web use only', 'Web use ONLY | Copyright C Emtype Foundry | emtype.net']) assert.equal(unnamed(name), true, `${name}`)
+  for (const name of ['.SF NS', 'Arial', '蘋方-繁', 'Copyrighter']) assert.equal(unnamed(name), false, name)
 })

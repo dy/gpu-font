@@ -394,20 +394,20 @@ The exact-family rule gives no credit to a clone: TeX Gyre and URW base 35 are t
 
 ## By requirement
 
-`train.style breakdown` splits the catalog benchmark's test queries, every family on text never trained on, by the requirements ([report](style-breakdown.json)), with the same script-aware search and twin credit; the figures are the shipped model's (`pangram-30k`), ranked as the page ranks since use counts ([below](#use)). Whole, 90.3% in the top five and 68.0% first; by likeness alone the same model read 93.1% and 73.2%, and the benchmark asks for every family equally often, where the page is asked for some far more.
+`train.style breakdown` splits the catalog benchmark's test queries, every family on text never trained on, by the requirements ([report](style-breakdown.json)), with the same script-aware search and twin credit; the figures are the shipped model's (`pangram-30k`), ranked as the page ranks since use counts ([below](#use)). Whole, 89.4% in the top five and 65.9% first; by likeness alone the same model read 93.1% and 73.2%, and the benchmark asks for every family equally often, where the page is asked for some far more.
 
-Decorative styles are the easy ones: slab geometric and serif didone 100% (153 and 206 queries), slab humanist 98.8%, theme blackletter 98.4%, slab clarendon 98.2%; display 96.5% and handwriting 96.0% as categories. Plain text faces are the hard ones, because many of them look alike and the best known of them comes first: sans geometric and sans grotesque 82.5%, sans neo-grotesque 84.9%, sans humanist 87.1%, serif transitional 87.2%, sans serif overall 85.5%. So a collected catalog of brush or script faces needs coverage, not training.
+Decorative styles are the easy ones: slab geometric 99.3% (153 queries), serif didone 100% (206), slab humanist 97.8%, theme blackletter 98.4%, slab clarendon 98.2%; display 96.1% and handwriting 95.8% as categories. Plain text faces are the hard ones, because many of them look alike and the best known of them comes first: sans geometric 81.3%, sans grotesque 79.5%, sans neo-grotesque 83.1%, sans humanist 85.2%, serif transitional 88.2%, sans serif overall 83.7%. So a collected catalog of brush or script faces needs coverage, not training.
 
-Length matters as expected: 88.2% at 5–7 characters, 92.7% at 8–10. Latin reads 90.9%, other scripts 85.2% on their own letters, Chinese 62.2% (418 queries).
+Length matters as expected: 87.2% at 5–7 characters, 91.8% at 8–10. Latin reads 90%, other scripts 83.3% on their own letters, Chinese 55.7% (388 queries).
 
 The shipped catalog holds every case and script of a face, which hides how little style crosses between letterforms. With one kind of reference removed for every family:
 
 | Query | References kept | Top-5 | With every reference |
 |---|---|---:|---:|
-| Capitals | lowercase only | 60.7% | 91.1% |
-| Lowercase | capitals only | 67.1% | 90.0% |
-| Other scripts | Latin only | 57.3% | 85.2% |
-| Chinese | Latin only | 39.4% | 61.1% |
+| Capitals | lowercase only | 60.7% | 90.4% |
+| Lowercase | capitals only | 67.1% | 89.2% |
+| Other scripts | Latin only | 57.3% | 83.3% |
+| Chinese | Latin only | 39.4% | 55.7% |
 
 A catalog built from one case or from Latin alone, like most collected previews, finds capitals, other scripts and Chinese far less often. Style transfer across case and script is still the next thing to train.
 
@@ -443,7 +443,7 @@ Two fonts that look alike in a crop are not equally likely to be the one on the 
 
 **Use counts where a crop leaves doubt.** `scripts/popularity.mjs` gives each family a level from 0 to 13: the whole doublings of its share of use above one in 100,000, its share being the mean of two, the sites its text was drawn on (32,214 development sites of the web screens, [photos.md](photos.md#web-screens)) and the forum answers that named it (87,233 development threads). The ranking adds to a family's votes a twenty-second of the doubt for each level, the doubt being what the best likeness leaves below 1, at most 0.1 (`matchReadings`, src/catalog.mjs). A near-perfect match leaves almost none, so a clear crop of a rare font still names it. The sites were drawn on a Mac; where a Mac draws San Francisco, Times or Courier, Windows draws Segoe UI, Times New Roman or Courier New, and such a site counts for both. A name DaFont shares with another catalog is counted once for each when a line of the two looks otherwise (cosine under .6): DaFont's own takes the answers that linked to it, its namesake the rest.
 
-**Rows learned from use.** A reference is drawn clean, black on white; on a page the same font is fourteen pixels tall, grey on blue and hinted, and on a poster bent and outlined. `scripts/learned.mjs` takes a font's pictures from three places, none of them ever read in a test: the development sites, the development forum threads, each by the answer the asker accepted, and the specimens in Wikipedia's articles on typefaces. Their centres, one for every two pictures and 300 at most, join the font's rows: 41,264 rows from 74,199 pictures. A thread's line was cut by a machine, so a picture under .55 from every row of its font is left out. Learned rows count a fiftieth less than drawn ones. A font no catalog holds, met in two places or shown by one article, is learned the same way: 2,414 families make a catalog of their own, Seen in use (`in-use`): a name, its weights and those centres, nothing of a file.
+**Rows learned from use.** A reference is drawn clean, black on white; on a page the same font is fourteen pixels tall, grey on blue and hinted, and on a poster bent and outlined. `scripts/learned.mjs` takes a font's pictures from three places, none of them ever read in a test: the development sites, as a plain screen shows them and as a Retina one does, six lines of a font from one site at most, and only pictures that show their line ([photos.md](photos.md#popular-fonts)); the development forum threads, each by the answer the asker accepted, and the specimens in Wikipedia's articles on typefaces. Their centres, one for every two pictures and 300 at most, join the font's rows: 50,065 rows from 101,129 pictures. A thread's line was cut by a machine, so a picture under .55 from every row of its font is left out. Learned rows count a fiftieth less than drawn ones. Where only DaFont holds the name of a font websites draw, and DaFont's looks nothing like it, the two are told apart: TikTok Text is not DaFont's Tiktok, nor 38 more (`namesakes`, [drawn-names.json](drawn-names.json)). A font no catalog holds, met in two places or shown by one article, is learned the same way: 2,411 families make a catalog of their own, Seen in use (`in-use`): a name, its weights and those centres, nothing of a file.
 
 **Votes.** One row near a crop may be chance; several of one font seldom are. Each row votes for its family, e-fold less for every fortieth its cosine falls short of 1, and the families rank by their votes: the log-sum-exp of a family's likenesses in place of their maximum. A family of forty cuts has hundreds of rows, PP Neue Corp 980, and by number alone outvoted the font a crop showed: past four, a family's drawn rows count together as the root of how many they are. The score a match shows stays the cosine of its nearest row.
 
@@ -451,9 +451,20 @@ Two fonts that look alike in a crop are not equally likely to be the one on the 
 
 **Every script a crop may be in.** The search used to keep the fonts of the one script the model thought likeliest; digits, which every script shares, could read as Cyrillic and hide every font that draws Latin alone. It keeps now the fonts of each script given a twentieth or more, and a font is matched in the scripts it is met in, so Hiragino, indexed by its Latin letters, is found by its kana.
 
-**Popular.** The page opens with the families people meet: Google Fonts, every other family of level 2 and up, and, at that level at least, the classics of [classics.json](classics.json), 408 typefaces by hand, and those foundries and designers showed in the last months (`scripts/watch.mjs`), where a catalog holds them: 8,453 families in all, 4.5 MB with the model where All is 14. On websites it finds what All finds.
+**Lines.** A crop of several lines is most often one font, and each line adds what it knows: the lines' votes are multiplied, each line's readings taken by the better, and use, known before any line, counts once. A font one line gives no votes is held at 0.8% of that line's best, not ruled out, for a crop may hold two fonts. Only lines of comparable size are read, seven tenths of the tallest and half as wide as the widest: of the 590 held-out forum and website crops read in three ways or more, boxes round one line of text, 452 had been cut into several, the rest of them pieces of a neighbour or of a letter; 176 still are. Measured on held-out pictures outside the reported ones, first and top five, each family by its best line before, the lines together now:
 
-What each part gives, on 2,400 website lines and 2,400 forum requests of held-out sites and threads, none of them among the ones [photos.md](photos.md#popular-fonts) reports, and on 2,400 rendered crops, where every Google family is asked for equally often; in Popular, every line of the table over the same catalogs, a font in several of them counted as one:
+| | Pictures | Best line | Lines together |
+|---|---:|---:|---:|
+| Two lines of one font, from one website | 288 | 44.8 / 66.3% | 49.3 / 74.3% |
+| Two lines of two fonts, either found | 301 | 60.1 / 81.7% | 52.8 / 80.4% |
+| Forum requests cut into several lines | 384 | 14.8 / 26.6% | 18.8 / 28.6% |
+| Website lines cut into several | 68 | 26.5 / 41.2% | 25.0 / 35.3% |
+
+Two fonts in one crop is the price: crop one of them.
+
+**Popular.** The page opens with the families people meet: Google Fonts, every other family of level 2 and up, and, at that level at least, the classics of [classics.json](classics.json), 408 typefaces by hand, and those foundries and designers showed in the last months (`scripts/watch.mjs`), where a catalog holds them: 8,440 families in all, 4.5 MB with the model where All is 14. On websites it finds what All finds.
+
+What each part gives, on 2,400 website lines and 2,400 forum requests of held-out sites and threads, none of them among the ones [photos.md](photos.md#popular-fonts) reports, and on 2,400 rendered crops, where every Google family is asked for equally often; in Popular, every line of the table over the same catalogs, a font in several of them counted as one; read before pictures that do not show their line were left out, and before the lines of a crop were taken together:
 
 | First / top five | Websites | Forum requests | Rendered crops |
 |---|---:|---:|---:|

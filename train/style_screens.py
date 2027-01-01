@@ -23,6 +23,7 @@ from train.style_fonts import google_families, open_families
 
 SCREENS = ROOT/'.data/screens'
 HELD_OUT = 10
+SEEN = .6  # scripts/screens.mjs's: the share of a line's letters and digits its picture must show (scripts/web_seen.py)
 # What a font file adds to its family's name: a weight, a width, a slant, an optical size; scripts/screens.mjs's STYLE.
 STYLE = re.compile(r'(\s+(thin|hairline|extra\s?light|ultra\s?light|light|regular|normal|book|medium|semi\s?bold|demi\s?bold|demi|bold|extra\s?bold|ultra\s?bold|black|heavy|italic|oblique|condensed|narrow|\d+pt|\d{3}))+$', re.I)
 SCRIPTS = {'LATIN': 'Latn', 'CYRILLIC': 'Cyrl', 'GREEK': 'Grek', 'ARABIC': 'Arab', 'HEBREW': 'Hebr', 'DEVANAGARI': 'Deva', 'THAI': 'Thai',
@@ -54,6 +55,12 @@ def script_of(text):
     return SCRIPTS.get(max(counts, key=counts.get))
 
 
+def shown(records, looks):
+    """The records whose picture shows their line; one not looked at, or in a script nobody could read, stays."""
+    seen = {l['image']: l['seen'] for l in looks}
+    return [r for r in records if seen.get(r['image']) is None or seen[r['image']] >= SEEN]
+
+
 def training_families():
     """Family id by normalized name, Google's first so a name in both keeps its Google identity."""
     out = {}
@@ -78,6 +85,7 @@ def pack(count=None):
     lines = (SCREENS/'records.jsonl').read_text().splitlines(); lines = lines[:count] if count else lines
     records = [json.loads(line) for line in lines if line.strip()]; families = training_families()
     records = list({r['image']: r for r in records}.values())  # a picture two sites wrote is its last record's
+    looks = SCREENS/'seen.jsonl'; records = shown(records, [json.loads(line) for line in looks.read_text().splitlines()] if looks.exists() else [])
     picked = chosen(records, families)
     images = []
     for r, *_ in picked:

@@ -31,6 +31,16 @@ export const SITES = {
   'swiss-typefaces': { name: 'Swiss Typefaces', list: 'https://www.swisstypefaces.com/fonts/', page: /^https:\/\/www\.swisstypefaces\.com\/fonts\/[^/]+\/$/, family: /^(.+?) –/, named: true, font: css => css === 'Suisse Intl' ? null : css.replace('’', "'").replace(/ VF Variable$/, '') },
   'production-type': { name: 'Production Type', list: 'https://productiontype.com/sitemap.xml', page: /\/font\/[^/]+$/, family: /^(.+?) \|/, font: css => css.replace(/ (?:name|display|text|tester)$/, '') },
   displaay: { name: 'Displaay', list: 'https://displaay.net/sitemap.xml', page: /\/typeface\/[^/]+$/, family: /^(.+?)(?: Latin)? - /, font: (css, slug) => css.startsWith('font-') ? slug : css },
+  cotype: { name: 'CoType', list: 'https://cotypefoundry.com/sitemap-fonts.xml', page: /\/our-fonts\/[^/]+$/, family: /^(.+?) \|/, font: css => /-(glyphs|greek|cyrillic|thai|hebrew|arabic|hangul)$/.test(css) ? null : css },
+  fontwerk: { name: 'Fontwerk', list: 'https://fontwerk.com/en/fonts', page: /^https:\/\/fontwerk\.com\/en\/fonts\/[^/?#]+$/, family: /^(.+?)(?: Collection)? [-–|] Fontwerk/, font: css => css.replace(/-sitewide$/, '') },
+  'designers-foundry': { name: 'The Designers Foundry', list: 'https://www.thedesignersfoundry.com/sitemap-0.xml', page: /\/typeface\/(?!random$)[^/]+$/, family: /^(.+?) \|/, font: css => css.replace(/ Var\b/, '') },
+  order: { name: 'Order Type Foundry', list: 'https://order.design/otf', page: /\/otf\/(?!eula$)[^/]+$/, named: true },
+  'okay-type': { name: 'Okay Type', list: 'https://okaytype.com/', page: /^https:\/\/okaytype\.com\/[a-z-]+$/, family: /✶ (.+)$/ },
+  'socio-type': { name: 'Sociotype', list: 'https://socio-type.com/', page: /^https:\/\/socio-type\.com\/(?!about|faq|licenses|privacy|trials)[a-z-]+$/, family: /^(.+?) - /, named: true, css: { 'ceno-meso': 'ceno' }, font: css => /^Main | (Regular|Italics)$/.test(css) ? null : css },
+  arillatype: { name: 'Arillatype', list: 'https://arillatype.studio/sitemap.xml', page: /\/font\/[^/]+$/, family: /^(.+?) —/ },
+  newglyph: { name: 'Newglyph', list: 'https://newglyph.com/product-sitemap.xml', page: /\/typeface\/(?!.*collection)[^/]+\/$/, family: /^(.+?) - /, font: css => css.replace(/ No Variable$/, ''), pause: 10000 },
+  djr: { name: 'DJR', list: 'https://djr.com/', page: /^https:\/\/djr\.com\/(?!about|cart|font-of|Condor)[a-z0-9-]+$/, family: /^(.+?) \|/, font: css => /X$|Ornaments/.test(css) ? null : css.replace(/Web$/, '').replace(/ ?DJRVariable/, '').replace(/ I$/, ' Italic') },
+  'good-type': { name: 'Good Type Foundry', list: 'https://goodtypefoundry.com/', page: /^https:\/\/goodtypefoundry\.com\/(?!about|career|cart|custom-fonts|eula|faq|goods|my-account)[a-z-]+\/?$/, family: /^(.+?) – / },
   signal: { name: 'Signal Type Foundry', list: 'https://signalfoundry.com/typefaces/thalo', page: /\/typefaces\/[^/]+$/, family: /^(.+?) \|/ },
   'local-type': { name: 'Local Type', list: 'https://localtype.co/project-sitemap.xml', page: /\/fonts\/[^/]+$/, family: /^(.+?)(?: Variable)? by / },
   'mira-mayne': { name: 'Mira Mayne', list: 'https://www.mira.design/typefaces/', page: /\/typefaces\/[^/]+\/$/, family: /^(.+?) - /, css: { 'mira-display': 'mirafont' }, style: 'Regular', pause: 10000 },
@@ -50,7 +60,7 @@ export const SITES = {
 const SHORT = [[/\bIta?\b/g, 'Italic'], [/\bRec\b/g, 'Reclined'], [/\bLgt\b/g, 'Light'], [/\bB(l?)d\b/g, 'Bold'], [/\bMed\b/g, 'Medium'], [/\bReg\b/g, 'Regular'], [/\bNrm\b/g, 'Normal'], [/\bExt? (?=Bold|Light)/g, 'Extra '], [/\bUlt (?=Light)/g, 'Ultra '], [/\bUlt\b/g, 'UltraLight'], [/\bSemi\b(?! ?(Bold|Light))/g, 'SemiBold']]
 /** A style's name from the page's own font name, less the family's: "rosco-jr-light-italic" is Light Italic. */
 export function styleOf(cssName, family) {
-  const spaced = cssName.replace(/___|[-_]/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/\b(VF|Trial|Web|DEMO|Family)\b/g, ' ')
+  const spaced = cssName.replace(/___|[-_]/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/\b(VF|Variable|Trial|Web|DEMO|Family)\b/g, ' ')
   const words = SHORT.reduce((name, [short, word]) => name.replace(short, word), spaced).replace(/\s+/g, ' ').trim().split(' ')
   let seen = ''; const own = squash(family)
   while (words.length && own.startsWith(seen + squash(words[0]))) seen += squash(words.shift())
@@ -61,12 +71,12 @@ export function styleOf(cssName, family) {
 /** The style a line names, alone or after its family: "Reckham №1 Demi Italic" is №1 Demi Italic; a sentence names none. */
 export function styleIn(text, family) {
   const line = text.replace(/\s+/g, ' ').trim(), rest = line.toLowerCase().startsWith(family.toLowerCase() + ' ') ? line.slice(family.length + 1) : line
-  return /^(№\d+|((extra|semi|ultra|demi)[ -]?)?(hairline|thin|light|book|regular|medium|bold|black|heavy)|demi|italic|oblique)( (№\d+|((extra|semi|ultra)[ -]?)?(light|bold|black)|demi|medium|regular|book|thin|heavy|italic|oblique))*$/i.test(rest) ? rest : null
+  return /^((text|display|headline|deck|micro|caption|condensed|compressed|narrow|extended|expanded|wide) )*(№\d+|((extra|semi|ultra|demi)[ -]?)?(hairline|air|thin|light|book|regular|medium|bold|black|heavy)|demi|italic|oblique)( (№\d+|((extra|semi|ultra)[ -]?)?(light|bold|black)|demi|medium|regular|book|thin|heavy|italic|oblique))*$/i.test(rest) ? rest : null
 }
 
 /** The weight and slope a style's name states; a numbered style (№74) states no weight. */
 export const stated = style => ({
-  weight: /^№\d+( italic)?$/i.test(style) ? null : weightFromName(style),
+  weight: /^№\d+( italic)?$/i.test(style) ? null : /^air( italic)?$/i.test(style) ? 100 : weightFromName(style),  // CoType's Air, under its Thin
   slant: /retalic|reclined|obli|slant/i.test(style) ? 'oblique' : /\bital/i.test(style) ? 'italic' : 'upright',
 })
 
@@ -235,11 +245,11 @@ async function collect(id, browser, only) {
       const styleFor = ({ face, name, texts, varied }) => {
         const own = said(texts), style = added(name)
         if (varied) return own && !/^(italic|oblique)$/i.test(own) ? own : settingStyle(style, face, called.get(name)) ?? own ?? null
-        return site.style ?? (style !== 'Regular' && /thin|light|book|regular|medium|demi|bold|black|heavy/i.test(style) ? style : settingStyle(style, face, called.get(name)))
+        return site.style ?? (style !== 'Regular' && /thin|\bair\b|light|book|regular|medium|demi|bold|black|heavy/i.test(style) ? style : settingStyle(style, face, called.get(name)))
       }
       const nameless = groups.size > 0 && [...groups.values()].every(g => g.varied && !styleFor(g))
       for (const group of groups.values()) {
-        const { face, name, texts, varied } = group, own = site.named ? name : family, style = styleFor(group); let n = 0
+        const { face, name, texts, varied } = group, own = site.named ? name : family, style = styleFor(group)?.replace(/\bRegular (?=Italic$)/, ''); let n = 0
         if (!style && !nameless) continue
         if (held.has(`${own}/${style}`) && !nameless) continue
         const shown = chooseLines(texts, own, !site.scripts), others = [...groups.values()].filter(g => !site.named || g.name === name).flatMap(g => g.texts.filter(t => !styleIn(t, family)))

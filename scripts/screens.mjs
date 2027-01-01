@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { matchPhotos, rankOf, twinSets, catalogNames, normalize, accuracy } from './photos.mjs'
 
-const ROOT = '.data/screens', GOOGLE = 'google-fonts', DAFONT = 'dafont', { names: PUBLISHED } = JSON.parse(readFileSync(new URL('../bench/drawn-names.json', import.meta.url)))
+const ROOT = '.data/screens', GOOGLE = 'google-fonts', DAFONT = 'dafont', { names: PUBLISHED, namesakes } = JSON.parse(readFileSync(new URL('../bench/drawn-names.json', import.meta.url)))
 // What a font file adds to its family's name: a weight, a width, a slant, an optical size ("Google Sans 18pt"), and the codes
 // foundries and web font services write for them ("Proxima Nova Rg", "Helvetica Neue LT W01", "Futura PT Web").
 const WORDS = 'hairline thin extra\\s?light ultra\\s?light light regular normal book roman medium semi\\s?bold demi\\s?bold demi bold extra\\s?bold ultra\\s?bold black heavy italic oblique condensed narrow cond rg lt th bk md bd sembd semibd smbld smbd medi blk extd it ' +
@@ -17,7 +17,9 @@ const WORDS = 'hairline thin extra\\s?light ultra\\s?light light regular normal 
 // Joined to the name ("RobotoMedium"), a style word is told by its capital.
 const JOINED = /(?<=[a-z0-9])(Thin|ExtraLight|UltraLight|Light|Regular|Book|Medium|Semi[Bb]old|Demi[Bb]old|Demi|Bold|ExtraBold|Black|Heavy|Italic|Condensed|Display|Text|Web|Trial|Variable|VF|LT|LTStd|Std|Pro)$/
 
-export const unnamed = name => !name || !name.trim() || /[\x00-\x1f\x7f]/.test(name)  // nothing, or bytes where a name should be: a subset web font
+// Nothing, or bytes or a full stop where a name should be, a tool's word for none (`false`), what the browser calls a file without
+// one (OTS, its sanitizer), or a notice set in the name's place: a web font stripped of its name.
+export const unnamed = name => !/\p{L}/u.test(name ?? '') || /[\x00-\x1f\x7f]/.test(name) || /^(false|null|undefined|my ?font|OTS derived font|WebSubsetFont|copyright\b.*|.*\bweb use only\b.*)$/i.test(name.trim())
 // macOS gives its Chinese typefaces by their Chinese names; Apple lists them by the Latin ones (support.apple.com/120414).
 const CHINESE = { '蘋方-簡': 'PingFang SC', '蘋方-繁': 'PingFang TC', '蘋方-港': 'PingFang HK' }
 const TRIED = /^Test[\s_-]+(?=\p{Lu})/u  // a foundry's file for trying a font before it is bought: Test Söhne
@@ -63,6 +65,10 @@ export function familyOf(name, names) {
 /** An answer that links to DaFont means the font DaFont holds under that name, whoever else has one: its Gotham, Hobo and
  * Bauhaus are not the typefaces known by those names. */
 export const onDafont = url => { try { return /(^|\.)dafont\.com$/.test(new URL(url).host) } catch { return false } }
+const NAMESAKES = new Set(namesakes)
+/** DaFont's font of a name nobody linked there, unless it is known to be another design than the one websites draw under that
+ * name (`namesakes` of bench/drawn-names.json, found by scripts/learned.mjs): TikTok Text is not DaFont's Tiktok. */
+export const unlinked = (name, dafont) => { const hit = familyOf(name, dafont); return hit && !NAMESAKES.has(normalize(hit.family)) ? hit : null }
 const views = new WeakMap()
 /** The catalog family a known picture shows, by its font's name and, of an answer, its link: DaFont's own where the link leads
  * there, else another catalog's, and DaFont's only when no other holds the name. `names` is catalogNames(). */
@@ -72,8 +78,8 @@ export function shownIn({ name, url }, names) {
     for (const [key, hit] of names) { const held = hit.catalogs ?? [hit.catalog], other = held.find(id => id !== DAFONT), as = id => ({ ...hit, catalog: id, familyId: hit.ids?.[id] ?? hit.familyId }); if (held.includes(DAFONT)) view.dafont.set(key, as(DAFONT)); if (other || !held.includes(DAFONT)) view.others.set(key, as(other)) }
     views.set(names, view)
   }
-  const { dafont, others } = views.get(names), [first, last] = onDafont(url) ? [dafont, others] : [others, dafont]
-  return familyOf(name, first) ?? familyOf(name, last)
+  const { dafont, others } = views.get(names)
+  return onDafont(url) ? familyOf(name, dafont) ?? familyOf(name, others) : familyOf(name, others) ?? unlinked(name, dafont)
 }
 
 /** A site's role: one in ten by the hash of its origin is `held-out`, never trained on; the rest `development`, which
@@ -83,11 +89,20 @@ export const siteRole = origin => parseInt(createHash('sha1').update(origin).dig
 /** The records whose picture is theirs and whose site is what its role says. Two sites that lead to one host once wrote their
  * crops under the same names, so a picture is its last record's; and a held-out site that leads where a development site also
  * led was seen in training, so it is no read. */
-export function sound(records) {
-  const host = r => new URL(r.url).host, own = [...new Map(records.map(r => [r.image, r])).values()], seen = new Set(records.filter(r => siteRole(r.origin) === 'development').map(host))
+export function sound(records, others = []) {
+  const host = r => new URL(r.url).host, own = [...new Map(records.map(r => [r.image, r])).values()], seen = new Set([...records, ...others].filter(r => siteRole(r.origin) === 'development').map(host))
   return own.filter(r => siteRole(r.origin) === 'development' || !seen.has(host(r)))
 }
-export const webRecords = async () => sound((await readFile(`${ROOT}/records.jsonl`, 'utf8')).trim().split('\n').map(line => JSON.parse(line)))
+/** The records whose picture shows their line: read back by scripts/web_seen.py, three in five of its letters and digits at least.
+ * One it has not looked at, or in a script it cannot read, stays. */
+export const SEEN = .6
+export const shown = (records, looks) => { const seen = new Map(looks.map(l => [l.image, l.seen])); return records.filter(r => (seen.get(r.image) ?? 1) >= SEEN) }
+const rows = async (file, none) => (await readFile(file, 'utf8').catch(error => { if (none && error.code === 'ENOENT') return ''; throw error })).split('\n').filter(Boolean).map(line => JSON.parse(line))
+/** The websites' lines at one pixel a point, or at two as a Retina screen draws them (scripts/web_screens.mjs --scale 2). */
+export async function webRecords(scale = 1) {
+  const root = scale === 1 ? ROOT : `${ROOT}-${scale}x`, others = scale === 1 ? [] : await rows(`${ROOT}/records.jsonl`, true)
+  return shown(sound(await rows(`${root}/records.jsonl`, scale !== 1), others), await rows(`${root}/seen.jsonl`, true))
+}
 
 /** Records captured up to `until`, each with the catalog family of its font; the rest counted by why they were left. */
 export function indexed(records, names, until = Infinity) {

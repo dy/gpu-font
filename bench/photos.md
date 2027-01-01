@@ -1,6 +1,6 @@
 # Photos and real requests
 
-The [frozen benchmark](style.md#frozen-benchmark) reads Chromium renders. The results below are the shipped model (`pangram-30k`, SHA-256 `6e35d208…`), which trained on the development photographs, the development sites' screens and the forum's development threads, so only the final part is a read; the failure analyses under them were made with the earlier encoder (`wider-20k`) and describe what goes wrong, with that model's numbers where they give any. People bring photos, screenshots and logos. Three sets measure that, each read as the page reads it (`scripts/photos.mjs`): every shipped catalog searched as one (the page's All), the crop at full resolution and read as the page reads a crop ([Reading a crop](#reading-a-crop): its lines, each as it stands and cleaned, a steep one turned level as well), rows folded as the page shows them. A result is right when the true family, or a family folded into its row, is among the first five rows; any weight counts.
+The [frozen benchmark](style.md#frozen-benchmark) reads Chromium renders. The results below are the shipped model (`pangram-30k`, SHA-256 `6e35d208…`), which trained on the development photographs, the development sites' screens and the forum's development threads, so only the final part is a read; the failure analyses under them were made with the earlier encoder (`wider-20k`) and describe what goes wrong, with that model's numbers where they give any. People bring photos, screenshots and logos. Three sets measure that, each read as the page reads it (`scripts/photos.mjs`): every shipped catalog searched as one (the page's All), the crop at full resolution and read as the page reads a crop ([Reading a crop](#reading-a-crop): its lines, each as it stands and cleaned, a steep one turned level as well), rows folded as the page shows them. A result is right when the true family, or a family folded into its row, is among the first five rows; any weight counts. [Popular fonts](#popular-fonts) is read with the shipped catalogs; the other sets were read one release earlier, before ten more foundries, the newest learned rows and the rule that a crop's lines count together.
 
 | Set | What it holds | gpu-font can answer | Licence | Crop |
 |---|---|---|---|---|
@@ -45,7 +45,7 @@ Finder set ([answers](finders.json)), gpu-font top-5: 17 of the 30 scored crops,
 The model learned from clean renders, and a photograph reaches it as grey texture under uneven light, coloured letters on a coloured wall, or two lines where it expects one. Before the frozen preparation (`src/line.mjs`, which the model binds by hash), the page now reads a crop by its readings (`src/clean.mjs`):
 
 - **Read as it stands, and cleaned.** Each line is matched as it is and, unless it is already two-tone, cleaned as well, each family keeping its better match: cleaning lifts photographs, and a screenshot with a picture behind its letters, which cleaning hurts, keeps its own reading. Cleaning finds the ink by colour, two means in RGB seeded from the border's colour and the pixel farthest from it, each pixel placed between them, Otsu's threshold, the ink within 0.15 of it keeping its grey: black on white with soft edges. A crop already two-tone goes through as it is: one whose pixels between ink and background are edges, an ink and a background pixel among the eight neighbours, as a renderer's anti-aliasing leaves them, but for 1% of the crop. A share of all pixels between would grow as text shrinks: small screen text is nearly all edge, and a first gate built so cleaned 83% of the screen crops and halved their read.
-- **Cut into its lines.** Rows whose ink reaches a tenth of the busiest row's, split where a gap of columns wider than the line's height parts them; up to six lines, none under two fifths of the tallest, so the clipped edge of a line above or below is not one. Each line is matched, and each family keeps its best line.
+- **Cut into its lines.** Rows whose ink reaches a tenth of the busiest row's, split where a gap of columns wider than the line's height parts them; up to six lines, each at least seven tenths of the tallest and half as wide as the widest, so neither the clipped edge of a line above or below nor the small print under a headline is one. Each line is matched, and the lines count together ([style.md](style.md#use), Lines).
 - **Turned, when steep.** A line whose ink lies along an axis 8 to 45 degrees off level, and gathers into rows when turned by it, is read turned level as well as it stands. Not inside the preparation: a calligraphic Arabic line can lie diagonally while level (two of the catalog benchmark's 27,703 queries did), so both readings are matched and each family keeps the better.
 
 The same model and catalogs throughout (the variable fonts as their named instances, below):
@@ -83,7 +83,7 @@ The cover line as a row of every face ([style.md](style.md#catalog), The cover l
 
 ## Web screens
 
-Read with 0.4.3, before use counted in the ranking and before the catalogs held the fonts systems install; [Popular fonts](#popular-fonts) is today's read of the same held-out sites.
+Read with 0.4.3, before use counted in the ranking, before the catalogs held the fonts systems install, and before pictures that do not show their line were left out; [Popular fonts](#popular-fonts) is today's read of the same held-out sites.
 
 Lines from the top sites' homepages, as the browser drew them ([report](screens.json)): 185,903 crops from 35,738 sites at the read, 126,732 of them naming a family a catalog holds. Sites are split by the hash of their origin: nine in ten are development, whose crops train the model since the eighth step; the held-out tenth is the read. The label is the font file, so a page set in Arial or Helvetica is labelled with a font no catalog holds, and the exact-family rule counts the answer wrong even when it names a clone (a twin by the teacher's distance counts, as in every read): so the installed fonts are a floor, and the web fonts the pages load are the read.
 
@@ -102,35 +102,48 @@ By family, each counted once, so Arial's thousands of crops do not speak for the
 
 ## Popular fonts
 
-The commonest question: text on a live website, in the fonts websites use ([report](popular.json), `scripts/popular.mjs`). 1,200 lines from held-out sites, one for each font on each site, so San Francisco stands 162 times and Figtree 7, and 1,200 held-out forum requests; the page's own ranking, before its second stage ([reader.md](reader.md#websites)). A font no catalog holds counts as missed.
+The commonest question: text on a live website, in the fonts websites use ([report](popular.json), `scripts/popular.mjs`). 1,200 lines from held-out sites, one for each font on each site, so San Francisco stands 160 times and Figtree 8; 316 lines of held-out sites at two pixels to the point, as a Retina screen shows them; and 1,200 held-out forum requests; the page's own ranking, before its second stage ([reader.md](reader.md#websites)). A font no catalog holds counts as missed.
 
 | | Pictures | Held | First | Top five | Top twenty |
 |---|---:|---:|---:|---:|---:|
-| Websites, in Popular, which the page opens with | 1,200 | 1,103 | 50.5% | 73.8% | 82.7% |
-| Websites, in All | 1,200 | 1,103 | 50.5% | 73.4% | 82.5% |
-| Websites, in All, by likeness alone | 1,200 | 1,103 | 37.6% | 57.2% | 73.4% |
-| Forum requests, in Popular | 1,200 | 1,018 | 20.2% | 31.2% | 39.1% |
-| Forum requests, in All | 1,200 | 1,018 | 19.8% | 32.1% | 41.0% |
-| Forum requests, in All, by likeness alone | 1,200 | 1,018 | 15.3% | 26.2% | 36.2% |
+| Websites, in Popular, which the page opens with | 1,200 | 1,121 | 57.6% | 79.2% | 87.2% |
+| Websites, in All | 1,200 | 1,121 | 57.4% | 79.1% | 86.9% |
+| Websites, in All, by likeness alone | 1,200 | 1,121 | 40.1% | 62.6% | 79.0% |
+| Websites, as a Retina screen shows them, in Popular | 316 | 297 | 60.4% | 82.6% | 87.7% |
+| Websites, as a Retina screen shows them, in All | 316 | 297 | 60.4% | 82.0% | 87.7% |
+| Websites, as a Retina screen shows them, in All, by likeness alone | 316 | 297 | 44.0% | 69.0% | 80.1% |
+| Forum requests, in Popular | 1,200 | 1,019 | 20.2% | 31.3% | 39.3% |
+| Forum requests, in All | 1,200 | 1,019 | 19.7% | 31.8% | 41.2% |
+| Forum requests, in All, by likeness alone | 1,200 | 1,019 | 15.1% | 26.2% | 36.5% |
 
-The last row of each set ranks by the nearest row, without votes and use. How rows vote, how use counts, and the rows learned from the development sites and threads: [style.md](style.md#use). Before rows voted and threads taught, the same pictures read 47.3% and 70.9% on websites, 10.8% and 18.2% on the forum, in Popular.
+The last row of each set ranks by the nearest row, without votes and use. How rows vote, how use counts, and the rows learned from the development sites and threads: [style.md](style.md#use).
+
+How much a font is used, by the development sites and threads ([popularity.json](popularity.json)), decides most of it; in Popular, first and top five:
+
+| | Websites | | Retina | | Forum requests | |
+|---|---:|---:|---:|---:|---:|---:|
+| The 84 used most | 919 | 67.9% / 91.6% | 248 | 73.0% / 94.0% | 140 | 38.6% / 57.9% |
+| The next 865 | 133 | 39.1% / 65.4% | 34 | 26.5% / 73.5% | 322 | 33.2% / 48.4% |
+| Every other font, or in no catalog | 148 | 10.1% / 14.2% | 34 | 2.9% / 8.8% | 738 | 11.0% / 18.7% |
 
 The sixteen fonts met most, in Popular:
 
 | | Lines | First | Top five | | Lines | First | Top five |
 |---|---:|---:|---:|---|---:|---:|---:|
-| SF Pro | 162 | 73.5% | 95.1% | Poppins | 32 | 59.4% | 90.6% |
-| Arial | 101 | 34.7% | 85.1% | Lato | 22 | 59.1% | 68.2% |
-| Times | 76 | 93.4% | 96.1% | Source Sans Pro | 22 | 59.1% | 77.3% |
-| Helvetica | 65 | 43.1% | 92.3% | Montserrat | 20 | 65.0% | 75.0% |
-| Roboto | 60 | 75.0% | 85.0% | Hiragino Kaku Gothic ProN | 15 | 60.0% | 86.7% |
-| Open Sans | 43 | 74.4% | 93.0% | Google Sans | 13 | 100.0% | 100.0% |
-| Helvetica Neue | 39 | 59.0% | 84.6% | Tahoma | 12 | 75.0% | 100.0% |
-| Inter | 37 | 35.1% | 86.5% | Verdana | 12 | 91.7% | 100.0% |
+| SF Pro | 160 | 83.1% | 95.6% | Poppins | 32 | 71.9% | 90.6% |
+| Arial | 99 | 50.5% | 88.9% | Lato | 21 | 47.6% | 85.7% |
+| Times | 77 | 93.5% | 97.4% | Source Sans Pro | 21 | 61.9% | 85.7% |
+| Helvetica | 69 | 53.6% | 91.3% | Montserrat | 20 | 70.0% | 85.0% |
+| Roboto | 68 | 79.4% | 97.1% | Hiragino Kaku Gothic ProN | 16 | 62.5% | 100.0% |
+| Open Sans | 41 | 78.0% | 95.1% | Google Sans | 13 | 100.0% | 100.0% |
+| Inter | 36 | 25.0% | 97.2% | Tahoma | 13 | 76.9% | 76.9% |
+| Helvetica Neue | 34 | 55.9% | 94.1% | Verdana | 13 | 76.9% | 92.3% |
 
 Arial, Helvetica and Helvetica Neue are taken for one another, and for San Francisco and Inter: at 14 pixels their letters differ little, so the right one is among the five far more often than first.
 
-What this does not show. One Mac drew every page, in Chromium at 1280×800, one pixel to the point: a Retina screenshot has twice the pixels and Windows smooths its letters another way, and neither is read here. The constants of the ranking were chosen on the next 2,400 lines and requests of the same held-out sites and threads, not on these.
+**The test changed with the detector.** A page draws text that a menu, a cookie notice or a fade then covers, and a crop of it shows something else. macOS Vision now reads every picture (`scripts/web_seen.py`), and one that does not show the line the page set there is left out, of this test and of what is learned: 23,596 of 178,234, 13.2%; a random 72 of them, looked at one by one, were all rightly left out, and 3,432 in scripts Vision does not read stay in. The figures published before counted such pictures as misses: 50.5% first and 73.8% in the top five. On the pictures of this page the release before reads 55.3 / 78.1% on websites, 56.0 / 80.4% at Retina's pixels and 20.1 / 31.3% on the forum; what is new in the detector is the rest of the way to the table.
+
+What this does not show. One Mac drew every page, in Chromium at 1280×800: Windows smooths its letters another way, and it is not read here. The constants of the ranking were chosen on the next 2,400 lines and requests of the same held-out sites and threads, not on these.
 
 ## Fonts In Use
 

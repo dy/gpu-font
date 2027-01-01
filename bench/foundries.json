@@ -2409,7 +2409,7 @@
    "work": {
     "status": "indexed",
     "route": "the centres of the pictures of each font, labelled by the name the browser drew it under or the forum's answer, from three sites or threads or more (scripts/learned.mjs)",
-    "familiesIndexed": 2414
+    "familiesIndexed": 2394
    },
    "log": [
     {
@@ -2720,6 +2720,294 @@
    "availableNote": "counted on the foundry's own catalogue in the 2026-09-23 survey (bench/font-sources.md)"
   },
   {
+   "id": "fontwerk",
+   "name": "Fontwerk",
+   "url": "https://fontwerk.com/",
+   "kind": "foundry",
+   "access": "previews",
+   "licence": "commercial",
+   "terms": {
+    "status": "none-found",
+    "url": "https://fontwerk.com/en/terms",
+    "note": "Terms, licensing and EULA read: they govern the font files and the sale; nothing on automated reading, indexing or AI. robots.txt closes nothing.",
+    "checked": "2027-01-01"
+   },
+   "work": {
+    "status": "indexed",
+    "familiesIndexed": 15
+   },
+   "log": [
+    {
+     "date": "2027-01-01",
+     "event": "Terms read; the typeface pages' own specimens indexed by scripts/specimens.mjs"
+    }
+   ],
+   "familiesAvailable": 17,
+   "availableUnit": "families",
+   "availableNote": "counted on the foundry's own pages, 2027-01-01",
+   "decision": {
+    "ship": true,
+    "date": "2027-01-01",
+    "note": "Shipped at the maintainer's decision, 2027-01-01: names, links and style vectors from the words its typeface pages show, taken in the page's own fonts, black on white, and a 64-pixel picture of each face from them; no images or font files kept in the release, nothing trained on them; the catalog comes down at Fontwerk's request."
+   }
+  },
+  {
+   "id": "designers-foundry",
+   "name": "The Designers Foundry",
+   "url": "https://www.thedesignersfoundry.com/",
+   "kind": "foundry",
+   "access": "previews",
+   "licence": "commercial",
+   "terms": {
+    "status": "none-found",
+    "url": "https://www.thedesignersfoundry.com/licenses",
+    "note": "Licences read: they govern the font files, and forbid basing typographic work on the designs; nothing on automated reading, indexing or AI. robots.txt closes nothing.",
+    "checked": "2027-01-01"
+   },
+   "work": {
+    "status": "indexed",
+    "familiesIndexed": 60
+   },
+   "log": [
+    {
+     "date": "2027-01-01",
+     "event": "Terms read; the typeface pages' own specimens indexed by scripts/specimens.mjs"
+    }
+   ],
+   "familiesAvailable": 62,
+   "availableUnit": "families",
+   "availableNote": "counted on the foundry's own pages, 2027-01-01",
+   "decision": {
+    "ship": true,
+    "date": "2027-01-01",
+    "note": "Shipped at the maintainer's decision, 2027-01-01: names, links and style vectors from the words its typeface pages show, taken in the page's own fonts, black on white, and a 64-pixel picture of each face from them; no images or font files kept in the release, nothing trained on them; the catalog comes down at The Designers Foundry's request."
+   }
+  },
+  {
+   "id": "order",
+   "name": "Order Type Foundry",
+   "url": "https://order.design/otf",
+   "kind": "foundry",
+   "access": "previews",
+   "licence": "commercial",
+   "terms": {
+    "status": "none-found",
+    "url": "https://order.design/otf/eula",
+    "note": "EULA read: it governs the font files; nothing on automated reading, indexing or AI. robots.txt closes nothing.",
+    "checked": "2027-01-01"
+   },
+   "work": {
+    "status": "indexed",
+    "familiesIndexed": 9
+   },
+   "log": [
+    {
+     "date": "2027-01-01",
+     "event": "Terms read; the typeface pages' own specimens indexed by scripts/specimens.mjs"
+    }
+   ],
+   "familiesAvailable": 8,
+   "availableUnit": "families",
+   "availableNote": "counted on the foundry's own pages, 2027-01-01",
+   "decision": {
+    "ship": true,
+    "date": "2027-01-01",
+    "note": "Shipped at the maintainer's decision, 2027-01-01: names, links and style vectors from the words its typeface pages show, taken in the page's own fonts, black on white, and a 64-pixel picture of each face from them; no images or font files kept in the release, nothing trained on them; the catalog comes down at Order Type Foundry's request."
+   }
+  },
+  {
+   "id": "okay-type",
+   "name": "Okay Type",
+   "url": "https://okaytype.com/",
+   "kind": "foundry",
+   "access": "previews",
+   "licence": "commercial",
+   "terms": {
+    "status": "none-found",
+    "url": "https://okaytype.com/license",
+    "note": "Licence and privacy policy read: they govern the font files; nothing on automated reading, indexing or AI. No robots.txt.",
+    "checked": "2027-01-01"
+   },
+   "work": {
+    "status": "indexed",
+    "familiesIndexed": 4
+   },
+   "log": [
+    {
+     "date": "2027-01-01",
+     "event": "Terms read; the typeface pages' own specimens indexed by scripts/specimens.mjs"
+    }
+   ],
+   "familiesAvailable": 5,
+   "availableUnit": "families",
+   "availableNote": "counted on the foundry's own pages, 2027-01-01",
+   "decision": {
+    "ship": true,
+    "date": "2027-01-01",
+    "note": "Shipped at the maintainer's decision, 2027-01-01: names, links and style vectors from the words its typeface pages show, taken in the page's own fonts, black on white, and a 64-pixel picture of each face from them; no images or font files kept in the release, nothing trained on them; the catalog comes down at Okay Type's request."
+   }
+  },
+  {
+   "id": "socio-type",
+   "name": "Sociotype",
+   "url": "https://socio-type.com/",
+   "kind": "foundry",
+   "access": "previews",
+   "licence": "commercial",
+   "terms": {
+    "status": "none-found",
+    "url": "https://socio-type.com/licenses",
+    "note": "Licences read: they govern the font files; nothing on automated reading, indexing or AI. robots.txt closes nothing.",
+    "checked": "2027-01-01"
+   },
+   "work": {
+    "status": "indexed",
+    "familiesIndexed": 6
+   },
+   "log": [
+    {
+     "date": "2027-01-01",
+     "event": "Terms read; the typeface pages' own specimens indexed by scripts/specimens.mjs"
+    }
+   ],
+   "familiesAvailable": 6,
+   "availableUnit": "families",
+   "availableNote": "counted on the foundry's own pages, 2027-01-01",
+   "decision": {
+    "ship": true,
+    "date": "2027-01-01",
+    "note": "Shipped at the maintainer's decision, 2027-01-01: names, links and style vectors from the words its typeface pages show, taken in the page's own fonts, black on white, and a 64-pixel picture of each face from them; no images or font files kept in the release, nothing trained on them; the catalog comes down at Sociotype's request."
+   }
+  },
+  {
+   "id": "arillatype",
+   "name": "Arillatype",
+   "url": "https://arillatype.studio/",
+   "kind": "foundry",
+   "access": "previews",
+   "licence": "commercial",
+   "terms": {
+    "status": "none-found",
+    "url": "https://arillatype.studio/licensing",
+    "note": "Three licensing pages read, summaries of the licence: nothing on automated reading, indexing or AI. No robots.txt.",
+    "checked": "2027-01-01"
+   },
+   "work": {
+    "status": "indexed",
+    "familiesIndexed": 24
+   },
+   "log": [
+    {
+     "date": "2027-01-01",
+     "event": "Terms read; the typeface pages' own specimens indexed by scripts/specimens.mjs"
+    }
+   ],
+   "familiesAvailable": 28,
+   "availableUnit": "families",
+   "availableNote": "counted on the foundry's own pages, 2027-01-01",
+   "decision": {
+    "ship": true,
+    "date": "2027-01-01",
+    "note": "Shipped at the maintainer's decision, 2027-01-01: names, links and style vectors from the words its typeface pages show, taken in the page's own fonts, black on white, and a 64-pixel picture of each face from them; no images or font files kept in the release, nothing trained on them; the catalog comes down at Arillatype's request."
+   }
+  },
+  {
+   "id": "newglyph",
+   "name": "Newglyph",
+   "url": "https://newglyph.com/",
+   "kind": "foundry",
+   "access": "previews",
+   "licence": "commercial",
+   "terms": {
+    "status": "none-found",
+    "url": "https://newglyph.com/licences/",
+    "note": "Legal page, licences and two EULAs read: they govern the font files; nothing on automated reading, indexing or AI. robots.txt asks for ten seconds between pages, kept.",
+    "checked": "2027-01-01"
+   },
+   "work": {
+    "status": "indexed",
+    "familiesIndexed": 24
+   },
+   "log": [
+    {
+     "date": "2027-01-01",
+     "event": "Terms read; the typeface pages' own specimens indexed by scripts/specimens.mjs"
+    }
+   ],
+   "familiesAvailable": 26,
+   "availableUnit": "families",
+   "availableNote": "counted on the foundry's own pages, 2027-01-01",
+   "decision": {
+    "ship": true,
+    "date": "2027-01-01",
+    "note": "Shipped at the maintainer's decision, 2027-01-01: names, links and style vectors from the words its typeface pages show, taken in the page's own fonts, black on white, and a 64-pixel picture of each face from them; no images or font files kept in the release, nothing trained on them; the catalog comes down at Newglyph's request."
+   }
+  },
+  {
+   "id": "djr",
+   "name": "DJR",
+   "url": "https://djr.com/",
+   "kind": "foundry",
+   "access": "previews",
+   "licence": "commercial",
+   "terms": {
+    "status": "none-found",
+    "url": "https://djr.com/license",
+    "note": "Licence and privacy policy read: they govern the font files; nothing on automated reading, indexing or AI. No robots.txt.",
+    "checked": "2027-01-01"
+   },
+   "work": {
+    "status": "indexed",
+    "familiesIndexed": 21
+   },
+   "log": [
+    {
+     "date": "2027-01-01",
+     "event": "Terms read; the typeface pages' own specimens indexed by scripts/specimens.mjs"
+    }
+   ],
+   "familiesAvailable": 50,
+   "availableUnit": "families",
+   "availableNote": "counted on the foundry's own pages, 2027-01-01",
+   "decision": {
+    "ship": true,
+    "date": "2027-01-01",
+    "note": "Shipped at the maintainer's decision, 2027-01-01: names, links and style vectors from the words its typeface pages show, taken in the page's own fonts, black on white, and a 64-pixel picture of each face from them; no images or font files kept in the release, nothing trained on them; the catalog comes down at DJR's request."
+   }
+  },
+  {
+   "id": "good-type",
+   "name": "Good Type Foundry",
+   "url": "https://goodtypefoundry.com/",
+   "kind": "foundry",
+   "access": "previews",
+   "licence": "commercial",
+   "terms": {
+    "status": "none-found",
+    "url": "https://goodtypefoundry.com/eula/",
+    "note": "EULA read: it governs the font files; nothing on automated reading, indexing or AI. robots.txt leaves the typeface pages open.",
+    "checked": "2027-01-01"
+   },
+   "work": {
+    "status": "indexed",
+    "familiesIndexed": 22
+   },
+   "log": [
+    {
+     "date": "2027-01-01",
+     "event": "Terms read; the typeface pages' own specimens indexed by scripts/specimens.mjs"
+    }
+   ],
+   "familiesAvailable": 23,
+   "availableUnit": "families",
+   "availableNote": "counted on the foundry's own pages, 2027-01-01",
+   "decision": {
+    "ship": true,
+    "date": "2027-01-01",
+    "note": "Shipped at the maintainer's decision, 2027-01-01: names, links and style vectors from the words its typeface pages show, taken in the page's own fonts, black on white, and a 64-pixel picture of each face from them; no images or font files kept in the release, nothing trained on them; the catalog comes down at Good Type Foundry's request."
+   }
+  },
+  {
    "id": "klim",
    "name": "Klim Type Foundry",
    "url": "https://klim.co.nz/",
@@ -2926,28 +3214,39 @@
   },
   {
    "id": "cotype",
-   "name": "CoType Foundry",
+   "name": "CoType",
    "url": "https://cotypefoundry.com/",
    "kind": "foundry",
    "access": "previews",
    "licence": "commercial",
    "terms": {
-    "status": "not-verified",
-    "checked": "2026-09-23"
+    "status": "none-found",
+    "url": "https://cotypefoundry.com/terms-and-conditions",
+    "note": "Terms and conditions, licensing and three EULAs read: they govern the font files and the sale; nothing on automated reading, indexing or AI. robots.txt closes nothing.",
+    "checked": "2027-01-01"
    },
    "work": {
-    "status": "excluded",
-    "reason": "commercial; no terms page found"
+    "status": "indexed",
+    "familiesIndexed": 15
    },
    "log": [
     {
      "date": "2026-09-23",
      "event": "Surveyed; Aeonik"
+    },
+    {
+     "date": "2027-01-01",
+     "event": "Terms read; the typeface pages' own specimens indexed by scripts/specimens.mjs"
     }
    ],
    "familiesAvailable": 10,
    "availableUnit": "families",
-   "availableNote": "Own site's \"Our Typefaces\" section states \"10\", listing: Aeonik Family, RM Family, Lock Family, Altform, Ambit, Coanda, Scandium, Orbikular, Gridular, Betatron. (own site: https://cotypefoundry.com/about), 2026-09-24"
+   "availableNote": "counted on the foundry's own pages, 2027-01-01",
+   "decision": {
+    "ship": true,
+    "date": "2027-01-01",
+    "note": "Shipped at the maintainer's decision, 2027-01-01: names, links and style vectors from the words its typeface pages show, taken in the page's own fonts, black on white, and a 64-pixel picture of each face from them; no images or font files kept in the release, nothing trained on them; the catalog comes down at CoType's request."
+   }
   },
   {
    "id": "house-industries",
@@ -3026,7 +3325,12 @@
     "note": "Shipped at the maintainer's decision, 2026-10-07, under the permission Mat at Pangram Pangram gave the same day to train the model with the library: names, product-page links and style vectors from the font files the site loads; no font files kept in the release; the catalog comes down at Pangram Pangram's request.",
     "webFonts": true,
     "webFontsDate": "2026-10-13",
-    "webFontsNote": "The page draws the foundry's faces from the web fonts its site serves (the same files, at an instance's axes) for previews and the same-text stage, by the foundry's permission of 2026-10-13 (Mat, via the maintainer); nothing stored; down on request."
+    "webFontsNote": "The page draws the foundry's faces from the web fonts its site serves (the same files, at an instance's axes) for previews and the same-text stage, by the foundry's permission of 2026-10-13 (Mat, via the maintainer); nothing stored; down on request.",
+    "training": {
+     "allowed": true,
+     "date": "2026-10-07",
+     "note": "The library may train the model, by the foundry's permission of 2026-10-07 (Mat, via the maintainer)."
+    }
    }
   },
   {

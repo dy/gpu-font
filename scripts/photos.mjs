@@ -123,7 +123,7 @@ export async function matchPhotos(items, { limit = 20, log = console.log, text =
         }
         if (!embeddings.length) return { status, ms: performance.now() - start, rows: [] }
         const embedding = embeddings[principal(kept)], judged = encoder.heads ? c.verdict(embedding, encoder.heads) : null
-        const rows = c.foldTwins(c.matchReadings(embeddings, catalog, judged), catalog, { script: judged?.script?.[0]?.label, limit: reader ? Math.max(limit, SHORTLIST) : limit })
+        const rows = c.foldTwins(c.matchReadings(embeddings, catalog, judged, kept.map(r => r.line)), catalog, { script: judged?.script?.[0]?.label, limit: reader ? Math.max(limit, SHORTLIST) : limit })
         const result = { status, ms: performance.now() - start, rows: plain(rows).slice(0, limit) }
         if (reader) {
           const started = performance.now(), read = reader.read(taken[0].crop)?.text ?? ''  /* the reader reads the first line as it is, as on the page */; result.read = read; result.readMs = performance.now() - started

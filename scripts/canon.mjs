@@ -13,7 +13,7 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 const CACHE = '.data/canon'
 const PRIVATE = process.argv.includes('--private')
 const OUT = PRIVATE ? '.data/private/canon.json' : 'bench/canon.json'
-const UA = 'gpu-font/0.1 (typeface recognition research; https://github.com/dy/gpu-font)'
+const UA = 'font-recognition-research/1.0'
 const args = process.argv.slice(2)
 const size = Number(args[args.indexOf('--size') + 1] || 1000) || 1000
 const refresh = args.includes('--refresh')

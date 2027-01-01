@@ -91,13 +91,13 @@ export async function createMatcher(catalogUrl = catalogs['google-fonts'], model
     encoder,
     embed,
     // Fonts best first, identical designs folded into one entry with their `siblings`; [] when the crop holds no text.
-    // A crop is matched reading by reading, each family at its best.
+    // A crop is matched line by line, its lines counted together.
     async match(imageData) {
       const read = []
       for (const reading of readings(imageData)) { const e = await embedOne(reading); if (e) read.push({ ...reading, e }) }  // one projection at a time, as the encoder runs them
       if (!read.length) return []
       const embeddings = read.map(r => r.e), judged = encoder.heads ? verdict(embeddings[principal(read)], encoder.heads) : null
-      return foldTwins(matchReadings(embeddings, catalog, judged), catalog, { script: judged?.script?.[0]?.label })
+      return foldTwins(matchReadings(embeddings, catalog, judged, read.map(r => r.line)), catalog, { script: judged?.script?.[0]?.label })
     },
     destroy: encoder.destroy
   }

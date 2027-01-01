@@ -6,7 +6,7 @@ import { readFile, writeFile, mkdir, access } from 'node:fs/promises'
 import { matchPhotos, rankOf, twinSets, catalogNames, normalize } from './photos.mjs'
 
 const COMMIT = '810d681299104de5e5affded5b2f7cb7ef7d8918', RAW = `https://raw.githubusercontent.com/MaxHalford/llm-font-recognition/${COMMIT}/src/data`
-const ROOT = '.data/dafont', AGENT = 'gpu-font benchmark (+https://github.com/dy/gpu-font)'
+const ROOT = '.data/dafont', AGENT = 'font-recognition-research/1.0'
 const exists = path => access(path).then(() => true, () => false)
 async function fetched(url, path) {
   if (!await exists(path)) {

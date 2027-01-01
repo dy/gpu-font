@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { packVectors } from '../src/references.mjs'
-import { centres, homeOf, homesOf, learn, metIn, nearestFace, page } from '../scripts/learned.mjs'
+import { centres, homeOf, homesOf, learn, metIn, namesakes, nearestFace, page } from '../scripts/learned.mjs'
 
 const at = (angle, tilt = 0) => { const v = new Float32Array(16); v[0] = Math.cos(angle) * Math.cos(tilt); v[1] = Math.sin(angle) * Math.cos(tilt); v[2] = Math.sin(tilt); return v }
 
@@ -19,6 +19,14 @@ test('a centre goes to the face nearest its weight, upright to upright', () => {
   const faces = [{ id: 'r', weight: 400, style: 'normal' }, { id: 'b', weight: 700, style: 'normal' }, { id: 'i', weight: 400, style: 'italic' }]
   assert.deepEqual([[400, false], [600, false], [300, true], [700, true]].map(([w, i]) => nearestFace(faces, w, i).id), ['r', 'b', 'i', 'i'])
   assert.equal(nearestFace([{ id: 'only' }], 700, true).id, 'only')
+})
+
+test('a website\'s font that looks like nothing of DaFont\'s font of its name is another design, when pictures enough say so', () => {
+  const face = (id, family) => ({ id, familyId: id, family }), homes = homesOf({ dafont: { faces: [face('d-tiktok', 'Tiktok'), face('d-dusk', 'Dusk'), face('d-once', 'Once')] } }), rows = { 'd-tiktok': [at(0)], 'd-dusk': [at(0), at(1.5)], 'd-once': [at(0)] }
+  const shot = (name, angle, site) => ({ name, weight: 400, from: `https://${site}.test`, e: at(angle), shared: true }), far = ['a', 'a', 'b', 'c'].map(site => shot('TikTok Text', 1.4, site))
+  const drawn = [...far, shot('Tiktok', .1, 'a'), ...['a', 'b', 'c'].map(site => shot('Dusk Bold', 1.4, site)), shot('Once', 1.5, 'a'), shot('Once', 1.5, 'b')]
+  assert.deepEqual(namesakes(drawn, homes, id => rows[id]), ['tiktok'])
+  assert.deepEqual(namesakes([...drawn, { ...shot('Once', 1.5, 'c'), shared: false }], homes, id => rows[id]), ['tiktok'])  // another catalog holds that one
 })
 
 test('a font is met in the scripts of a twentieth of its crops, kana and kanji together', () => {

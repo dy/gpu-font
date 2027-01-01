@@ -11,7 +11,8 @@
 // its files. Held-out sites and threads stay the read (scripts/popular.mjs, scripts/forum.mjs), and the 151 requests of
 // scripts/dafont.mjs too.
 //
-//   node scripts/learned.mjs     needs scripts/embeddings.mjs screens forum specimens -> .data/catalogs/learned.json and files/in-use.json, and Google's own rows
+//   node scripts/learned.mjs     needs scripts/embeddings.mjs screens retina forum specimens -> .data/catalogs/learned.json and files/in-use.json, and Google's own rows
+//   node scripts/learned.mjs --namesakes     the names websites draw that DaFont holds for another design -> `namesakes` of bench/drawn-names.json
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { preparationHash, readCatalog, unit } from '../src/catalog.mjs'
@@ -20,7 +21,7 @@ import { catalogs } from '../src/match.mjs'
 import { normalize } from './photos.mjs'
 import { threadRole } from './forum.mjs'
 import { encoderHash, savedReads } from './ranked.mjs'
-import { familyOf, onDafont, published, siteRole, unhoused, unnamed, webRecords } from './screens.mjs'
+import { familyOf, onDafont, published, siteRole, unhoused, unlinked, unnamed, webRecords } from './screens.mjs'
 
 const MODEL = 'models/encoder/encoder.json', GOOGLE = 'google-fonts', DAFONT = 'dafont', IN_USE = 'in-use', LEAST = 3, SOURCES = 2, PER = 2, PER_THREAD = 2, NEAR = .55, MOST = 300
 const read = async path => JSON.parse(await readFile(path, 'utf8'))
@@ -59,9 +60,11 @@ const common = list => [...Map.groupBy(list, x => x)].sort((a, b) => b[1].length
 
 /** The pictures to learn from, those of websites, threads and articles: { name, from, e, script }, and a website's weight and slant. */
 export async function pictures() {
-  const sites = new Map((await webRecords()).filter(r => siteRole(r.origin) === 'development').map(r => [r.image, r])), asked = new Set((await read('.data/dafont/tasks.json')).map(task => String(task.task_id)))
-  const vector = r => new Float32Array(Uint8Array.from(Buffer.from(r.e[r.at], 'base64')).buffer)
-  const web = [...(await savedReads('screens')).values()].filter(r => r.e && sites.has(r.id)).map(r => { const { font, origin, css } = sites.get(r.id); return { name: font.family, from: origin, e: vector(r), script: r.script, weight: Number(css.fontWeight) || 400, italic: css.fontStyle !== 'normal' } })
+  const vector = r => new Float32Array(Uint8Array.from(Buffer.from(r.e[r.at], 'base64')).buffer), asked = new Set((await read('.data/dafont/tasks.json')).map(task => String(task.task_id))), web = []
+  for (const [set, scale] of [['screens', 1], ['retina', 2]]) {
+    const sites = new Map((await webRecords(scale)).filter(r => siteRole(r.origin) === 'development').map(r => [r.image, r]))
+    web.push(...[...(await savedReads(set)).values()].filter(r => r.e && sites.has(r.id)).map(r => { const { font, origin, css } = sites.get(r.id); return { name: font.family, from: origin, e: vector(r), script: r.script, weight: Number(css.fontWeight) || 400, italic: css.fontStyle !== 'normal' } }))
+  }
   const forum = [...(await savedReads('forum')).values()].filter(r => r.e && threadRole(Number(r.id)) === 'development' && !asked.has(r.id)).map(r => ({ name: r.name, from: `thread ${r.id}`, url: page(r.url), linked: onDafont(r.url), e: vector(r), script: r.script }))
   const articles = [...(await savedReads('specimens')).values()].filter(r => r.e).map(r => ({ name: r.name, title: r.title, from: `article ${r.article}`, url: `https://en.wikipedia.org/wiki/${encodeURIComponent(r.article.replaceAll(' ', '_'))}`, e: vector(r), script: r.script }))
   return [...web, ...forum, ...articles]
@@ -80,7 +83,19 @@ export function homesOf(held) {
 }
 /** The home of the font a picture shows; null for one no catalog holds. A font a website drew may be DaFont's own, which a maker's
  * or an article's is not. */
-export const homeOf = ({ name, title = name, linked, weight }, { homes, dafont }) => linked ? familyOf(name, dafont) ?? familyOf(name, homes) : familyOf(name, homes) ?? familyOf(title, homes) ?? (weight ? familyOf(name, dafont) : null)
+export const homeOf = ({ name, title = name, linked, weight }, { homes, dafont }) => linked ? familyOf(name, dafont) ?? familyOf(name, homes) : familyOf(name, homes) ?? familyOf(title, homes) ?? (weight ? unlinked(name, dafont) : null)
+
+/** The fonts of DaFont's that share a name with one websites draw and are another design, where pictures enough to learn from show
+ * it: on the middle site, no row of DaFont's is as near the website's pictures as `like`. Alike and not fall far apart: of a
+ * hundred such names few lie between .4 and .5. */
+export function namesakes(pictures, { dafont }, rowsOf, like = .42) {
+  const met = Map.groupBy(pictures.filter(r => r.weight && r.shared), r => normalize(familyOf(r.name, dafont).family))
+  return [...met].filter(([key, list]) => {
+    if (list.length < LEAST) return false
+    const rows = dafont.get(key).faces.flatMap(face => rowsOf(face.id)), near = r => Math.max(...rows.map(row => dot(r.e, row)))
+    return median([...Map.groupBy(list, r => r.from).values()].map(site => median(site.map(near)))) < like
+  }).map(([key]) => key).sort()
+}
 
 /** What the pictures teach: the rows of each held catalog's faces, { catalog: [{ face, scripts, vector }] }, and the faces and
  * rows of the fonts none holds. */
@@ -126,6 +141,12 @@ export function learn(pictures, held, binding, { pages = {}, per = PER, perThrea
 async function main() {
   const { pages } = await read('bench/drawn-names.json'), encoderSha256 = await encoderHash(), binding = { encoderSha256, preparationSha256: await preparationHash((await read(MODEL)).preparation) }, held = {}
   for (const [id, url] of Object.entries(catalogs)) if (id !== IN_USE) held[id] = await read(url)
+  if (process.argv.includes('--namesakes')) {
+    const at = homesOf(held), { vectors, owners, faces, dimensions: d } = readCatalog(withLearned(held[DAFONT], []), binding), rows = Map.groupBy(owners.keys(), r => faces[owners[r]].id), path = 'bench/drawn-names.json'
+    const shared = (await pictures()).filter(r => r.weight).map(r => ({ ...r, shared: !familyOf(r.name, at.homes) && !!familyOf(r.name, at.dafont) }))
+    const found = namesakes(shared, at, id => rows.get(id).map(r => vectors.subarray(r * d, (r + 1) * d)))
+    await writeFile(path, JSON.stringify({ ...await read(path), namesakes: found }, null, 1) + '\n'); return console.log(`${found.length} of DaFont's fonts are not the ones websites draw by their names: ${found.join(', ')}`)
+  }
   const { learned, faces, rows, owners, count } = learn(await pictures(), held, binding, { pages })
   learned[IN_USE] = rows.map((vector, i) => ({ face: faces[owners[i]].id, vector }))
   const short = list => list.map(row => ({ ...row, vector: [...row.vector].map(v => Number(v.toFixed(5))) })), { preparationSha256, dimensions } = held[GOOGLE]

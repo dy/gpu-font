@@ -78,7 +78,7 @@ await page.evaluate(async () => {
     }
     if (!embeddings.length) return { rows: [] }
     const embedding = embeddings[principal(kept)], judged = encoder.heads ? c.verdict(embedding, encoder.heads) : null
-    const rows = c.foldTwins(c.matchReadings(embeddings, catalog, judged), catalog, { script: judged?.script?.[0]?.label, limit })
+    const rows = c.foldTwins(c.matchReadings(embeddings, catalog, judged, kept.map(r => r.line)), catalog, { script: judged?.script?.[0]?.label, limit })
     const read = reader.read(taken[0].crop)?.text ?? '', options = { embedding, encoder, draw, height: kept[principal(kept)].height }
     const pangram = rows.filter(r => r.family.startsWith('pangram-pangram'))
     return {

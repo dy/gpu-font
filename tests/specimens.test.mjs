@@ -14,6 +14,9 @@ test('a variable font\'s style is the one its line names, a sentence naming none
   const read = text => styleIn(text, 'Reckham')
   assert.deepEqual(['Reckham №1 Demi Italic', '№3 Bold', 'Extra Bold', 'Medium Italic', '№74 Italic', 'Italic'].map(read), ['№1 Demi Italic', '№3 Bold', 'Extra Bold', 'Medium Italic', '№74 Italic', 'Italic'])
   assert.deepEqual(['Reckham', 'Light the fire', 'Bold & Bouncy', 'Reckham №4 Series'].map(read), [null, null, null, null])
+  // A cut's width or size before its weight, and CoType's lightest.
+  assert.deepEqual(['Reckham Display Thin Italic', 'Headline SemiBold', 'Air Italic', 'Display', 'Text'].map(read), ['Display Thin Italic', 'Headline SemiBold', 'Air Italic', null, null])
+  assert.deepEqual([stated('Air Italic'), stated('Text Thin').weight], [{ weight: 100, slant: 'italic' }, 100])
 })
 
 test('a font set at weights is a face where the weight has a name, the page\'s own before the common one', () => {
@@ -33,6 +36,9 @@ test('a page\'s own font is read by the foundry\'s way of naming it, its interfa
   assert.equal(read('swiss-typefaces', 'Suisse Int’l'), "Suisse Int'l"); assert.equal(read('swiss-typefaces', 'Suisse Intl'), null)
   assert.equal(styleOf(read('production-type', 'Cardinal Classic Short Medium Italic display'), 'cardinal'), 'Classic Short Medium Italic')
   assert.equal(read('displaay', 'font-e3049fbb', 'roobert'), 'roobert')
+  assert.equal(read('cotype', 'aeonik-mono'), 'aeonik-mono'); assert.equal(read('cotype', 'aeonik-glyphs'), null)
+  assert.equal(styleOf(read('designers-foundry', 'Wulkan Var Italic'), 'wulkan'), 'Italic'); assert.equal(read('newglyph', 'Baikal No Variable'), 'Baikal')
+  assert.equal(read('socio-type', 'Gestura Mono'), 'Gestura Mono'); assert.equal(read('socio-type', 'Main Onsite'), null); assert.equal(read('djr', 'RoslindaleDispCnd-LightX'), null)
 })
 
 test('a style\'s name states its weight and slope', () => {

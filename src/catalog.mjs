@@ -247,9 +247,9 @@ const POSSIBLE = .05
 /** The labels of the scripts a crop may be in, likeliest first. */
 export const possible = judged => (judged?.script ?? []).filter(({ p = 1 }, i) => !i || p >= POSSIBLE).map(s => s.label)
 export const matchCatalog = (embedding, catalog, judged = null) => byScore(drawing([embedding], catalog, judged).matches)
-function drawing(embeddings, catalog, judged) {
-  const scripts = possible(judged), found = scripts.length ? nearest(embeddings, catalog, scripts) : null
-  return found?.matches.length ? found : nearest(embeddings, catalog)
+function drawing(embeddings, catalog, judged, lines) {
+  const scripts = possible(judged), found = scripts.length ? nearest(embeddings, catalog, scripts, lines) : null
+  return found?.matches.length ? found : nearest(embeddings, catalog, null, lines)
 }
 
 // One row near a crop may be chance; several of one font seldom are. Each row votes for its family by its likeness, e-fold less
@@ -260,42 +260,53 @@ const VOTE = 40
 // open up to .1: a crop read with certainty is decided by its letters, a doubtful one by use as well, and no use lifts a font
 // that looks otherwise. bench/style.md, Use, has the measurements behind both numbers.
 const USE = 1 / 22, DOUBT = .1
+// The lines of a crop are most often one font, and each adds what it knows; a line in another font, one in a hundred or so, takes
+// no more from a family than this share of the line's most voted one (bench/style.md, Lines).
+const STRAY = .008
 // A crop's matches over its readings (src/clean.mjs), ranked by `likely`: the family's votes, the most voted at the best score
-// found, and its use; `score` stays the cosine of its nearest row.
-export function matchReadings(embeddings, catalog, judged = null) {
-  const { matches, votes } = drawing(embeddings, catalog, judged), best = matches.reduce((best, m) => Math.max(best, m.score), -1), most = votes.reduce((most, v) => Math.max(most, v), 0), doubt = Math.min(1 - best, DOUBT)
-  matches.forEach((m, i) => { m.likely = best + Math.log(votes[i] / most) / VOTE + doubt * USE * (m.face.level ?? 0) })
-  return matches.sort((a, b) => b.likely - a.likely || (a.family < b.family ? -1 : a.family > b.family ? 1 : 0))
+// found, and its use; `score` stays the cosine of its nearest row. `lines` numbers each reading's line: readings of one line
+// are ranked by the better, lines by the sum of what each says, and use, known before any, counts once. Families no line votes for
+// differ past the ninth decimal, where one engine's logarithm differs from another's: they stand by their score.
+export function matchReadings(embeddings, catalog, judged = null, lines = embeddings.map(() => 0)) {
+  const { matches, votes, nearest } = drawing(embeddings, catalog, judged, lines), best = Math.max(...nearest), n = votes.length, stray = n > 1 ? STRAY : 0
+  const most = votes.map(line => line.reduce((most, v) => Math.max(most, v), 0)), doubt = nearest.reduce((sum, score) => sum + Math.min(1 - score, DOUBT), 0) / n
+  matches.forEach((m, i) => { m.likely = Math.round((best + (votes.reduce((sum, line, l) => sum + Math.log(line[i] / most[l] + stray), 0) / VOTE + doubt * USE * (m.face.level ?? 0)) / n) * 1e9) / 1e9 })
+  return matches.sort((a, b) => b.likely - a.likely || b.score - a.score || (a.family < b.family ? -1 : a.family > b.family ? 1 : 0))
 }
 
 // `script` skips faces that cannot draw it; faces without declared coverage stay eligible. Each family's match names the
 // row, the reference, that scored it.
 export const rankCatalog = (embedding, catalog, { script } = {}) => byScore(nearest([embedding], catalog, script && [script]).matches)
 const byScore = matches => matches.sort((a, b) => b.score - a.score || (a.family < b.family ? -1 : a.family > b.family ? 1 : 0))
-// Each family's best row for any of the embeddings, in the catalog's order, and beside them the votes of all its rows. A catalog
-// numbers its families once.
+// Each family's best row for any of the embeddings, in the catalog's order; beside them, for each line, the votes of all its rows
+// and the line's own best score. A catalog numbers its families once.
 const numbered = new WeakMap()
-function nearest(embeddings, catalog, scripts) {
+function nearest(embeddings, catalog, scripts, lines = embeddings.map(() => 0)) {
   const { dimensions: d, vectors, owners, weights, faces } = catalog
   if (embeddings.some(e => e?.length !== d)) throw new Error('Invalid embedding dimensions')
   if (!numbered.has(catalog)) { const numbers = new Map(); numbered.set(catalog, { family: Int32Array.from(faces, f => numbers.get(f.familyId) ?? (numbers.set(f.familyId, numbers.size), numbers.size - 1)), count: new Set(faces.map(f => f.familyId)).size }) }
-  const { family, count } = numbered.get(catalog), queries = embeddings.map(unit), draws = faces.map(f => !scripts || !Array.isArray(f.scripts) || scripts.some(s => f.scripts.includes(s)))
-  const best = new Float64Array(count).fill(-2), at = new Int32Array(count).fill(-1), sums = new Float64Array(count)
+  const { family, count } = numbered.get(catalog), queries = [...new Set(lines)].map(line => embeddings.filter((_, i) => lines[i] === line).map(unit)), draws = faces.map(f => !scripts || !Array.isArray(f.scripts) || scripts.some(s => f.scripts.includes(s)))
+  const best = new Float64Array(count).fill(-2), at = new Int32Array(count).fill(-1), sums = queries.map(() => new Float64Array(count)), tops = queries.map(() => -1)
   for (let row = 0; row < owners.length; row++) {
     const owner = owners[row]
     if (!draws[owner]) continue
-    let score = -1
-    for (const query of queries) {
-      let sum = 0
-      for (let i = 0, o = row * d; i < d; i++) sum += query[i] * vectors[o + i]
-      if (sum > score) score = sum
-    }
-    if (score > 1) score = 1
     const f = family[owner]
-    sums[f] += weights[row] * Math.exp(VOTE * (score - 1))
+    let score = -1
+    for (let line = 0; line < queries.length; line++) {
+      let near = -1
+      for (const query of queries[line]) {
+        let sum = 0
+        for (let i = 0, o = row * d; i < d; i++) sum += query[i] * vectors[o + i]
+        if (sum > near) near = sum
+      }
+      if (near > 1) near = 1
+      sums[line][f] += weights[row] * Math.exp(VOTE * (near - 1))
+      if (near > tops[line]) tops[line] = near
+      if (near > score) score = near
+    }
     if (score > best[f] || (score === best[f] && faces[owner].id < faces[owners[at[f]]].id)) { best[f] = score; at[f] = row }
   }
-  const matches = [], votes = []
-  for (const row of at) if (row >= 0) { const face = faces[owners[row]], f = family[owners[row]]; matches.push({ family: face.familyId, score: best[f], face, row }); votes.push(sums[f]) }
-  return { matches, votes }
+  const matches = [], votes = sums.map(() => [])
+  for (const row of at) if (row >= 0) { const face = faces[owners[row]], f = family[owners[row]]; matches.push({ family: face.familyId, score: best[f], face, row }); sums.forEach((sum, line) => votes[line].push(sum[f])) }
+  return { matches, votes, nearest: tops }
 }

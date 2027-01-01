@@ -54,7 +54,7 @@ const sameMatches = (actual, expected) => assert.deepEqual(actual.map((m, i) => 
 async function verify(page, value, option) {
   assert.deepEqual(await intro(page), expectedIntro, 'Shipped figures and measured accuracy stay fixed through catalog switches')
   assert.doesNotMatch(await page.locator('body').textContent(), /never leaves|nothing is uploaded|images stay/i)
-  const catalog = readCatalog(await read(option.file), data), expected = matchReadings(value.embeddings ?? [value.embedding], catalog, value.verdict)
+  const catalog = readCatalog(await read(option.file), data), expected = matchReadings(value.embeddings ?? [value.embedding], catalog, value.verdict, value.readings?.map(r => r.line))
   sameMatches(value.matches, expected)
   assert.equal(value.catalog.sha256, option.sha256); assert.equal(value.accepted, null); assert.equal(value.scoreType, 'cosine')
   // Only families that can draw a script the crop may be in are ranked; a catalog with none of them ranks every family by style.
@@ -681,7 +681,7 @@ try {
   await page.waitForFunction(() => document.querySelector('#message').textContent.includes('Could not read'))
   assert.equal(await page.locator('.result').count(), 0)
   await page.locator('#source-font').click(); assert.equal((await result(page)).source.known, 'lora', 'Aa recovers the last sample from a drawing')
-  // A crop of two lines is read line by line: two readings, each family at its best; switching catalogs ranks it the same way.
+  // A crop of two lines is read line by line: two readings, counted together; switching catalogs ranks it the same way.
   const twoLines = Buffer.from((await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 900; c.height = 260; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 900, 260); g.fillStyle = '#000'; g.font = '64px serif'; g.fillText('Harbour lights', 30, 100); g.font = 'bold 64px sans-serif'; g.fillText('Quiet rivers', 30, 220); return c.toDataURL() })).split(',')[1], 'base64')
   await page.locator('#file').setInputFiles({ name: 'two-lines.png', mimeType: 'image/png', buffer: twoLines })
   for (const option of [data.catalogs[0], data.catalogs[1], data.catalogs[0]]) {
@@ -728,7 +728,7 @@ try {
   // It opens with Popular: Google Fonts and the other catalogs' families in use, two files, each match marked with its source.
   const google = readCatalog(await read(data.catalogs[0].file), data), opening = unionCatalogs([google, readCatalog(await read(data.popular.file), data)])
   const sender = await shared.newPage(), senderFiles = requested(sender); await sender.goto(base); const initial = await result(sender)
-  sameMatches(initial.matches, matchReadings(initial.embeddings ?? [initial.embedding], opening, initial.verdict)); assert.deepEqual([initial.catalog.id, initial.catalog.sha256], ['popular', [data.catalogs[0].sha256, data.popular.sha256]])
+  sameMatches(initial.matches, matchReadings(initial.embeddings ?? [initial.embedding], opening, initial.verdict, initial.readings?.map(r => r.line))); assert.deepEqual([initial.catalog.id, initial.catalog.sha256], ['popular', [data.catalogs[0].sha256, data.popular.sha256]])
   assert.equal(opening.families, data.popular.families); assert.ok([data.catalogs[0].file, data.popular.file].every(file => senderFiles.has(file)))
   assert.deepEqual([await sender.locator('#catalog-label').textContent(), await sender.locator('[data-catalog="popular"]').getAttribute('aria-pressed'), await sender.locator('#catalog-loading-name').textContent()], ['Popular', 'true', ''])
   const titles = await sender.locator('#results .match-source').evaluateAll(all => all.map(m => m.title)), sources = new Set([data.catalogs[0].name, ...data.popular.sources.map(s => s.name)])
@@ -742,6 +742,17 @@ try {
   const resample = await shared.newPage(); await resample.goto(sender.url()); const resampled = await result(resample)
   assert.deepEqual([resampled.source.known, await resample.locator('#sample-label').textContent(), resampled.matches.slice(0, 5).map(m => m.family)], [named.id, named.name, sampled.matches.slice(0, 5).map(m => m.family)], 'A sample link draws the sample again')
   await resample.close()
+  // A font slow to come holds the list a second, not longer: it shows as the catalog ranks it, and again once the words rank it.
+  const slow = await shared.newPage(); let release; const held = new Promise(resolve => { release = resolve })
+  await slow.goto(base); await result(slow); await slow.route('https://fonts.gstatic.com/**', async route => { await held; await route.continue().catch(() => {}) })
+  await slow.locator('#catalog-button').click(); await slow.locator('[data-catalog="google-fonts"]').click()
+  await slow.waitForFunction(() => document.querySelector('#catalog-label').textContent === 'Google Fonts' && document.querySelectorAll('#results .result').length)
+  const byCatalog = foldTwins(matchReadings(initial.embeddings ?? [initial.embedding], google, initial.verdict, initial.readings?.map(r => r.line)), google, { script: initial.verdict?.script?.[0]?.label, limit: 5 }).map(m => m.face.family)
+  const shownRows = () => slow.locator('#results .font-name a').allTextContents().then(all => all.slice(0, 5).map(name => name.replace(' ↗', '')))
+  assert.deepEqual([await shownRows(), await slow.locator('#results').getAttribute('aria-busy'), await slow.locator('#text-note').isVisible()], [byCatalog, 'true', false], 'A list still waiting for fonts shows the catalog\'s order')
+  release(); const worded = await result(slow)
+  assert.ok(worded.sametext, 'The words rank it once the fonts are there'); assert.deepEqual([await shownRows(), await slow.locator('#text-note').isVisible()], [worded.sametext.rows.slice(0, 5).map(r => worded.matches.find(m => m.family === r.family).face.family), true])
+  await slow.close()
   // Its text rides along unless the default; text the previews refuse is ignored, and the default drawn instead.
   for (const [text, drawnText] of [['Hamburg', 'Hamburg'], ['a~b', 'Quiet rivers flow']]) {
     const texted = await shared.newPage(); await texted.goto(`${base}/?sample=${named.id}&text=${encodeURIComponent(text)}`); const value = await result(texted)

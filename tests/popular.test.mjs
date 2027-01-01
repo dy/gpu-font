@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { asMet, drawn } from '../scripts/popular.mjs'
+import { asMet, drawn, usedBy } from '../scripts/popular.mjs'
 import { LEAST, shares, split, level, leveled, raised } from '../scripts/popularity.mjs'
 import { normalize } from '../scripts/photos.mjs'
 
@@ -11,6 +11,10 @@ test('held-out sites give one picture a font and site, an unread one standing in
   assert.deepEqual(asMet(records, reads), [{ id: `${held[0]} Arial`, e: 'a2', name: 'Arial' }, { id: `${held[1]} Arial`, e: 'a2', name: 'Arial' }])  // Inter: nothing read; x: a development site
   const items = Array.from({ length: 20 }, (_, i) => ({ id: `n${i}` }))
   assert.deepEqual(drawn(items, 5), drawn(items.toReversed(), 5)); assert.equal(drawn(items, 99).length, 20)
+})
+
+test('a font is read among those used as much as it, one no catalog holds among the least used', () => {
+  assert.deepEqual(['Open Sans', 'Lora', 'Gilroy', 'Nobody', undefined].map(family => usedBy({ opensans: 10, lora: 6, gilroy: 3 }, family)), [7, 4, 0, 0, 0])
 })
 
 test('use is counted once a site or thread, as doublings of a share, and written on faces by name', () => {

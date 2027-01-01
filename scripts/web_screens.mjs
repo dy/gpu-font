@@ -8,15 +8,17 @@
 // The crops are other people's designs: they stay in .data/screens for evaluation.
 //
 //   node scripts/web_screens.mjs [--top 5000] [--workers 4]
+//   node scripts/web_screens.mjs --scale 2 [--sites 3000]     the same, two pixels a point as a Retina screen has, from sites
+//                                                             that gave lines at one, into .data/screens-2x
 import { chromium } from 'playwright'
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
 import { gunzipSync } from 'node:zlib'
 
-const OUT = '.data/screens'
 const LIST = 'https://raw.githubusercontent.com/zakird/crux-top-lists/e4997a8328df329b11f29d737287ab1c18ec669a/data/global/202608.csv.gz'
-const NAME = 'gpu-font-research (+https://github.com/dy/gpu-font)'
+const NAME = 'font-recognition-research/1.0'
 const option = (name, fallback) => { const at = process.argv.indexOf(`--${name}`); return at < 0 ? fallback : Number(process.argv[at + 1]) }
-const top = option('top', 5000), workers = option('workers', 4)
+const top = option('top', 5000), workers = option('workers', 4), scale = option('scale', 1), sites = option('sites', 3000), SCREENS = '.data/screens', OUT = scale === 1 ? SCREENS : `${SCREENS}-${scale}x`
 const PER_PAGE = 12 // crops a page at most, one per font and size
 const DEADLINE = 120000 // ms a site may hold its worker: a page that never settles is closed, not waited on
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
@@ -37,10 +39,14 @@ export function allowed(robots, path = '/') {
     const best = rules.filter(match).sort((a, b) => b.path.length - a.path.length || a.allow - b.allow)[0] // longest rule wins; Disallow on a tie
     return !best || best.allow
   }
-  return verdict('gpu-font-research') && verdict('claudebot')
+  return verdict('font-recognition-research') && verdict('claudebot')
 }
 
 async function origins() {
+  if (scale !== 1) { // the sites that gave lines at one pixel a point, in an order fixed by their names, a tenth of them held out (scripts/screens.mjs siteRole)
+    const order = text => createHash('sha1').update(`${text} ${scale}x`).digest('hex'), known = new Set((await readFile(`${SCREENS}/records.jsonl`, 'utf8')).trim().split('\n').map(line => JSON.parse(line).origin))
+    return [...known].map(origin => [order(origin), origin]).sort(([a], [b]) => a < b ? -1 : 1).slice(0, sites).map(([, origin]) => origin)
+  }
   const response = await fetch(LIST)
   const rows = gunzipSync(Buffer.from(await response.arrayBuffer())).toString().trim().split('\n').slice(1).map(line => line.split(','))
   return rows.filter(([, rank]) => Number(rank) <= top).map(([origin]) => origin)
@@ -93,10 +99,15 @@ async function capture(browser, options, origin) {
       if (seen.has(key)) continue
       seen.add(key)
       const box = await page.evaluate(index => {
-        const element = document.querySelector(`[data-screen="${index}"]`); element.scrollIntoView({ block: 'center' })
-        const range = document.createRange(); range.selectNodeContents(element); const rect = range.getBoundingClientRect()
-        return { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
+        const element = document.querySelector(`[data-screen="${index}"]`); element.scrollIntoView({ block: 'center', behavior: 'instant' })
+        const range = document.createRange(); range.selectNodeContents(element); const { x, y, width, height } = range.getBoundingClientRect()
+        // Seen: nothing lies over the line (a notice, a fixed header), and nothing it is in is blurred or faded.
+        const over = [.1, .3, .5, .7, .9].map(at => document.elementFromPoint(x + width * at, y + height / 2)), chain = []
+        for (let e = element; e; e = e.parentElement) chain.push(getComputedStyle(e))
+        const seen = over.every(top => top && (element.contains(top) || top.contains(element))) && !chain.some(s => s.filter.includes('blur')) && chain.reduce((o, s) => o * s.opacity, 1) >= .9
+        return { x, y, width, height, seen }
       }, item.index)
+      if (!box.seen) { seen.delete(key); continue }  // the next line in the same font may be in sight
       const pad = Math.max(4, box.height * 0.3), view = page.viewportSize()
       const clip = { x: Math.max(0, box.x - pad), y: Math.max(0, box.y - pad) }
       clip.width = Math.min(view.width, box.x + box.width + pad) - clip.x; clip.height = Math.min(view.height, box.y + box.height + pad) - clip.y
@@ -115,9 +126,9 @@ async function main() {
   await mkdir(`${OUT}/images`, { recursive: true })
   const done = new Set((await readFile(`${OUT}/done.txt`, 'utf8').catch(() => '')).split('\n').filter(Boolean))
   const queue = (await origins()).filter(origin => !done.has(origin))
-  console.log(`${queue.length} origins to visit (top ${top})`)
+  console.log(`${queue.length} origins to visit (${scale === 1 ? `top ${top}` : `${scale} pixels a point`})`)
   const browser = await chromium.launch(), agent = `${(await browser.newPage().then(async page => { const ua = await page.evaluate(() => navigator.userAgent); await page.close(); return ua }))} ${NAME}`
-  const options = { userAgent: agent, viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 }
+  const options = { userAgent: agent, viewport: { width: 1280, height: 800 }, deviceScaleFactor: scale }
   let crops = 0
   await Promise.all(Array.from({ length: workers }, async () => {
     for (let origin; browser.isConnected() && (origin = queue.shift());) {
