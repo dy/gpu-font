@@ -1,7 +1,7 @@
 // Foundries' own specimens, indexed at the maintainer's decision (bench/foundries.json): what each typeface page already
 // shows. Two readers. Words the page sets in its own faces (a style's name in the style, a headline, a tester's opening
 // line) are set again in that page, in the same font, at one size, black on white, and screenshotted: not a photograph of
-// the page. Pictures that show one face are taken as they are. No words of ours are typed, no font file is kept, nothing
+// the page; a style shown by fewer lines than three takes the page's other lines of its typeface. Pictures that show one face are taken as they are. No words of ours are typed, no font file is kept, nothing
 // here trains the model. robots.txt allows every page read (checked 2026-12-31); a site that answers 403 or 429 is left.
 //
 //   node scripts/specimens.mjs latinotype,naipe [--only recoleta,brinell]   -> .data/previews/specimens/<id>
@@ -11,19 +11,26 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { decodePng, inkBounds, padRegion, readJsonl, sha256, weightFromName } from './preview-lib.mjs'
 
-const ROOT = '.data/previews/specimens', AGENT = 'gpu-font font-recognition research', PAUSE = 1500, LINES = 3
+const ROOT = '.data/previews/specimens', AGENT = 'font-recognition-research/1.0', PAUSE = 1500, LINES = 3
 const slug = text => text.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const squash = text => text.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g, '')
 const now = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z')
 const title = text => text.replace(/\b[a-z]/g, c => c.toUpperCase())
 
-/** Each site: its typeface pages, and either `text` (faces set on the page) or `pictures` (one face an image). */
+/** Each site: its typeface pages, and either `text` (faces set on the page) or `pictures` (one face an image).
+ *  `font` gives the name to read a page's own font name as, null for one that is not its typeface's; `named`: that name is
+ *  the family's ("Suisse Works" on Suisse's page). */
 export const SITES = {
   latinotype: { name: 'Latinotype', list: 'https://www.latinotype.com/sitemap.xml', page: /\/typefaces\/(?!new-releases|best-sellers|collections)[^/]+$/, family: /^(.+?)(?: Font| Typeface)?(?: Family)?(?: [—–-] [^|]+)? \|/, more: /^Show all \d+ styles$/ },
   naipe: { name: 'Naipe Foundry', list: 'https://store.naipefoundry.com/sitemap.xml', at: url => url.replace('www.', 'store.'), page: /\/fonts\/[^/]+$/, family: /^(.+?)(?:(?::| Typeface by| Color Font)[^|—]*)?(?: —| \|)/ },
   'studio-type': { name: 'Studio Type', list: 'https://studiotype.be/sitemap.xml', page: /\/fonts\/[^/]+$/, family: /^(.+?) ·/ },
   'gallery-type': { name: 'Gallery Type', list: 'https://gallerytype.com/sitemap.xml', page: /\/fonts\/(?:se-collection\/)?(?!se-collection$)[^/]+$/, family: /^(.+?) \|/ },
   typemates: { name: 'TypeMates', list: 'https://www.typemates.com/fonts', page: /^https:\/\/www\.typemates\.com\/fonts\/(?!inspiration$)[^/]+$/, family: /^(.+?) Font \|/, css: { 'netto-and-icons': 'netto' } },
+  klim: { name: 'Klim Type Foundry', list: 'https://klim.co.nz/fonts/', page: /^https:\/\/klim\.co\.nz\/fonts\/[^/]+\/?$/, family: /^(.+?) fonts ·/, font: css => css.startsWith('k-') ? css.slice(2).replace(/-vf$/, '') : null },
+  grilli: { name: 'Grilli Type', list: 'https://www.grillitype.com/sitemap.xml', page: /\/font\/[^/]+$/, family: /^(.+?) \|/, font: css => /Arabic|Hebrew|Thai|Korean|Devanagari|subset/i.test(css) ? null : css.replace(/-(Latin|Cyrillic|Greek|Vietnamese)(?=-)/g, '') },
+  'swiss-typefaces': { name: 'Swiss Typefaces', list: 'https://www.swisstypefaces.com/fonts/', page: /^https:\/\/www\.swisstypefaces\.com\/fonts\/[^/]+\/$/, family: /^(.+?) –/, named: true, font: css => css === 'Suisse Intl' ? null : css.replace('’', "'").replace(/ VF Variable$/, '') },
+  'production-type': { name: 'Production Type', list: 'https://productiontype.com/sitemap.xml', page: /\/font\/[^/]+$/, family: /^(.+?) \|/, font: css => css.replace(/ (?:name|display|text|tester)$/, '') },
+  displaay: { name: 'Displaay', list: 'https://displaay.net/sitemap.xml', page: /\/typeface\/[^/]+$/, family: /^(.+?)(?: Latin)? - /, font: (css, slug) => css.startsWith('font-') ? slug : css },
   signal: { name: 'Signal Type Foundry', list: 'https://signalfoundry.com/typefaces/thalo', page: /\/typefaces\/[^/]+$/, family: /^(.+?) \|/ },
   'local-type': { name: 'Local Type', list: 'https://localtype.co/project-sitemap.xml', page: /\/fonts\/[^/]+$/, family: /^(.+?)(?: Variable)? by / },
   'mira-mayne': { name: 'Mira Mayne', list: 'https://www.mira.design/typefaces/', page: /\/typefaces\/[^/]+\/$/, family: /^(.+?) - /, css: { 'mira-display': 'mirafont' }, style: 'Regular', pause: 10000 },
@@ -59,20 +66,32 @@ export function styleIn(text, family) {
 
 /** The weight and slope a style's name states; a numbered style (№74) states no weight. */
 export const stated = style => ({
-  weight: /^№\d+( italic)?$/i.test(style) ? null : weightFromName(/bold|light|medium|black|thin|heavy/i.test(style) ? style.replace(/\b(Text|Book|Plain)\b/g, '') : style),
+  weight: /^№\d+( italic)?$/i.test(style) ? null : weightFromName(style),
   slant: /retalic|reclined|obli|slant/i.test(style) ? 'oblique' : /\bital/i.test(style) ? 'italic' : 'upright',
 })
 
 const NAMES = { 100: 'Thin', 200: 'ExtraLight', 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'SemiBold', 700: 'Bold', 800: 'ExtraBold', 900: 'Black' }
-/** One font name set at several weights: the page's weight and slant name the style where the font's name does not. */
-export const cssStyle = (style, { weight, style: slant }) => style !== 'Regular' ? style : [NAMES[weight] ?? `W${weight}`, slant === 'italic' ? 'Italic' : ''].join(' ').replace(/^Regular Italic$/, 'Italic').trim()
+/** A variable font's settings by axis: '"wght" 600, "slnt" -11' is { wght: 600, slnt: -11 }. */
+export const axesOf = variation => Object.fromEntries([...variation.matchAll(/"(\w{4})"\s+(-?[\d.]+)/g)].map(([, tag, v]) => [tag, Number(v)]))
+
+/** The style of a setting whose font's name states no weight: what that name adds to its family's, the weight's name (the
+ *  page's own for it, in `called`, or the common one) and the slope; null where the weight has no name (a slider, a headline
+ *  drawn to fit). */
+export function settingStyle(style, { weight, style: slant, variation = '' }, called = new Map()) {
+  const { wght = Number(weight), ital = 0, slnt = 0, MONO = 0 } = axesOf(variation), name = called.get(wght) ?? NAMES[wght]
+  if (!name || MONO % 100) return null
+  const words = [style === 'Regular' ? '' : style, MONO ? 'Mono' : '', name === 'Regular' ? '' : name, slant === 'italic' || ital || slnt ? 'Italic' : '']
+  return words.filter(Boolean).join(' ') || 'Regular'
+}
 
 /** The site's typeface whose name a font's name starts with, the longest one: "Andes Neue Bold" is Andes Neue's, not Andes'. */
 export const ownerOf = (cssName, slugs, css = {}) => slugs.filter(s => squash(cssName).startsWith(squash(css[s] ?? s))).sort((a, b) => squash(css[b] ?? b).length - squash(css[a] ?? a).length)[0] ?? null
 
-/** The lines to keep of a face: distinct, those with most letters first, the family's own name last (previews.py shows it). */
-export function chooseLines(texts, family) {
-  const clean = [...new Set(texts.map(t => t.replace(/\s+/g, ' ').trim()))].filter(t => (t.match(/\p{L}/gu) ?? []).length >= 4)
+/** The lines to keep of a face: distinct, in Latin unless the foundry's script is another, those with most letters first,
+ *  the family's own name last (previews.py shows it). */
+export function chooseLines(texts, family, latin = true) {
+  const count = (t, set) => (t.match(set) ?? []).length
+  const clean = [...new Set(texts.map(t => t.replace(/\s+/g, ' ').trim()))].filter(t => count(t, /\p{L}/gu) >= 4 && (latin ? count(t, /\p{Script=Latin}/gu) * 2 > count(t, /\p{L}/gu) : true))
   const letters = t => new Set(t.toLowerCase().match(/\p{L}/gu)).size, name = clean.find(t => squash(t) === squash(family))
   return [...clean.filter(t => t !== name).sort((a, b) => letters(b) - letters(a)).slice(0, LINES), ...name ? [name] : []]
 }
@@ -112,9 +131,9 @@ const setLine = async ({ face, text }) => {
   if (!line) {
     const sheet = document.createElement('dialog'); sheet.id = 'gpu-font-sheet'  // the top layer: over every banner and header
     line = document.createElement('div'); line.id = 'gpu-font-line'; sheet.append(line); document.body.append(sheet); sheet.showModal()
-    sheet.style.cssText = 'position:fixed;inset:0;margin:0;padding:0;border:0;width:100vw;height:100vh;max-width:none;max-height:none;background:#fff;display:block;overflow:hidden'
+    sheet.style.cssText = 'all:initial;position:fixed;inset:0;margin:0;padding:0;border:0;width:100vw;height:100vh;max-width:none;max-height:none;background:#fff;display:block;overflow:hidden'
   }
-  line.style.cssText = 'position:absolute;left:0;top:0;display:inline-block;padding:32px;line-height:1.6;color:#000;background:#fff'
+  line.style.cssText = 'all:initial;position:absolute;left:0;top:0;display:inline-block;padding:32px;line-height:1.6;color:#000;background:#fff'
   Object.assign(line.style, css, { fontFamily: own }); line.textContent = text
   while (line.getBoundingClientRect().width > innerWidth && line.textContent.includes(' ')) line.textContent = line.textContent.replace(/\s+\S*$/, '')
   return line.getBoundingClientRect().width <= innerWidth ? line.textContent : null
@@ -203,24 +222,34 @@ async function collect(id, browser, only) {
     } else {
       const groups = new Map()
       for (const t of await page.evaluate(readText)) {
-        if (ownerOf(t.font, slugs, site.css) !== slugOf(url)) continue
+        const name = site.font ? site.font(t.font, slugOf(url)) : t.font
+        if (!name || ownerOf(name, slugs, site.css) !== slugOf(url)) continue
         const varied = t.variation !== 'normal', key = [t.font, t.weight, t.style, varied ? t.variation : ''].join('|')
-        ;(groups.get(key) ?? groups.set(key, { face: t, texts: [], varied }).get(key)).texts.push(t.text)
+        ;(groups.get(key) ?? groups.set(key, { face: t, name, texts: [], varied }).get(key)).texts.push(t.text)
       }
-      const nameless = groups.size > 0 && [...groups.values()].every(g => g.varied && !g.texts.some(t => styleIn(t, family)))
-      for (const { face, texts, varied } of groups.values()) {
-        // A variable font names its styles on the page, not in its own name: only a setting the page names is a face.
-        const named = varied ? texts.map(t => styleIn(t, family)).find(Boolean) : null
-        if (varied && !named && !nameless) continue
-        const style = nameless ? null : named ?? site.style ?? cssStyle(styleOf(face.font, site.css?.[slugOf(url)] ?? slugOf(url)), face); let n = 0
-        if (held.has(style) && !nameless) continue
-        for (const text of chooseLines(texts, family)) {
+      // A font named for a weight is that face. Any other is set at weights, by the page's style or a variable font's axis: a
+      // setting is a face where the page names it or its weight, or where the weight is a named one.
+      const added = name => site.named ? 'Regular' : styleOf(name, site.css?.[slugOf(url)] ?? slugOf(url)), called = new Map()
+      const said = texts => texts.map(t => styleIn(t, family)).find(Boolean), weightOf = face => axesOf(face.variation).wght ?? Number(face.weight)
+      for (const { face, name, texts } of groups.values()) { const own = said(texts); if (own && !/italic|oblique/i.test(own)) (called.get(name) ?? called.set(name, new Map()).get(name)).set(weightOf(face), own) }
+      const styleFor = ({ face, name, texts, varied }) => {
+        const own = said(texts), style = added(name)
+        if (varied) return own && !/^(italic|oblique)$/i.test(own) ? own : settingStyle(style, face, called.get(name)) ?? own ?? null
+        return site.style ?? (style !== 'Regular' && /thin|light|book|regular|medium|demi|bold|black|heavy/i.test(style) ? style : settingStyle(style, face, called.get(name)))
+      }
+      const nameless = groups.size > 0 && [...groups.values()].every(g => g.varied && !styleFor(g))
+      for (const group of groups.values()) {
+        const { face, name, texts, varied } = group, own = site.named ? name : family, style = styleFor(group); let n = 0
+        if (!style && !nameless) continue
+        if (held.has(`${own}/${style}`) && !nameless) continue
+        const shown = chooseLines(texts, own, !site.scripts), others = [...groups.values()].filter(g => !site.named || g.name === name).flatMap(g => g.texts.filter(t => !styleIn(t, family)))
+        for (const text of [...shown, ...chooseLines(others, own, !site.scripts).filter(t => !shown.includes(t)).slice(0, Math.max(0, LINES - shown.length))]) {
           const set = await page.evaluate(setLine, { face, text }); if (!set) continue
           const shot = await page.locator('#gpu-font-line').screenshot({ animations: 'disabled' })
-          const axes = Object.fromEntries([...(varied ? face.variation : '').matchAll(/"(\w{4})"\s+(-?[\d.]+)/g)].map(([, tag, v]) => [tag, Number(v)]))
-          n += await keep(shot, { family, style, axes: nameless ? {} : axes, slant: nameless ? null : stated(style).slant === 'upright' && (face.style === 'italic' || / italic$/i.test(family)) ? 'italic' : stated(style).slant, url, text: set, regions: image => [inkBounds(image)], n: (nameless ? lines : n) + 1 }, 'browser-screenshot')
+          const axes = varied ? axesOf(face.variation) : {}
+          n += await keep(shot, { family: own, style, axes: nameless ? {} : axes, slant: nameless ? null : stated(style).slant === 'upright' && (face.style === 'italic' || / italic$/i.test(family)) ? 'italic' : stated(style).slant, url, text: set, regions: image => [inkBounds(image)], n: (nameless ? lines : n) + 1 }, 'browser-screenshot')
         }
-        if (n) { held.add(style); faces++ }
+        if (n) { held.add(`${own}/${style}`); faces++ }
       }
     }
     await appendFile(`${out}/progress.jsonl`, JSON.stringify({ at: now(), url, status: held.size ? 'done' : 'empty', family, faces: held.size }) + '\n')

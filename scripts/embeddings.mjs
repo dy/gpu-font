@@ -1,8 +1,8 @@
 // Every real picture with a known font read once through the shipped encoder, so a ranking is tried in seconds without the
-// browser: the forum's requests, the web screens and the WhatFontIs photographs, each crop as the page reads it
+// browser: the forum's requests, the web screens, the WhatFontIs photographs and Wikipedia's specimens, each crop as the page reads it
 // (src/clean.mjs readings), one unit embedding a reading and the detected script. Resumable; held-out pictures first.
 //
-//   node scripts/embeddings.mjs [forum|screens|photos ...]     needs `npm run demo` -> .data/reads/<encoder>/<set>.jsonl
+//   node scripts/embeddings.mjs [forum|screens|photos|specimens ...]     needs `npm run demo` -> .data/reads/<encoder>/<set>.jsonl
 import { readFile, mkdir, appendFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { extname } from 'node:path'
@@ -42,8 +42,20 @@ const SETS = {
   async photos() {
     const items = (await whatfontisSet()).indexed.map(({ label, truth, final, path, box }) => ({ id: String(label.id), role: final ? 'held-out' : 'development', name: truth.family, family: truth.family, text: label.text, path, box }))
     return items.sort((a, b) => (a.role === 'development') - (b.role === 'development'))
+  },
+  /** Each line of letters in the pictures of Wikipedia's articles on typefaces (scripts/wikipedia_specimens.py). */
+  async specimens() {
+    const root = '.data/photos/wikipedia', boxes = new Map((await jsonl(`${root}/boxes.jsonl`)).map(b => [b.file, b]))
+    return (await jsonl(`${root}/articles.jsonl`)).flatMap(({ article, font, title, files }) => files.flatMap(file => lettered(boxes.get(file)?.lines ?? []).map((line, i) => ({ id: `${article}#${file}#${i}`, role: 'development', name: font, title, article, text: line.text, px: line.box[3] - line.box[1], path: `${root}/images/${boxes.get(file).path}`, box: padded(line.box) }))))
+  },
+  /** The same lines of the pictures Fonts In Use's feed shows (scripts/uses.mjs); which of its typefaces a line is set in, nobody wrote. */
+  async uses() {
+    const root = '.data/photos/uses', boxes = new Map((await jsonl(`${root}/boxes.jsonl`)).map(b => [b.file, b]))
+    return (await jsonl(`${root}/uses.jsonl`)).flatMap(({ file, names }) => lettered(boxes.get(file)?.lines ?? []).map((line, i) => ({ id: `${file}#${i}`, role: 'held-out', name: names[0], names, file, text: line.text, px: line.box[3] - line.box[1], path: `${root}/images/${file}`, box: padded(line.box) })))
   }
 }
+/** The lines worth reading of a specimen, a dozen at most and the largest first: read with confidence, of four letters or digits and more, twelve pixels tall and wider than tall. */
+export const lettered = lines => lines.filter(({ box: [x0, y0, x1, y1], text, confidence }) => confidence >= .5 && (text.match(/[\p{L}\p{N}]/gu) ?? []).length >= 4 && y1 - y0 >= 12 && x1 - x0 > y1 - y0).slice(0, 12)
 
 async function read(set, items, folder) {
   const file = `${folder}/${set}.jsonl`, done = new Set((await jsonl(file).catch(() => [])).map(r => r.id)), queue = items.filter(i => !done.has(i.id))

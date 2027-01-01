@@ -16,12 +16,12 @@ export const catalogs = {
   dafont: new URL('../models/encoder/catalogs/dafont.json', import.meta.url),
   'adobe-fonts': new URL('../models/encoder/catalogs/adobe-fonts.json', import.meta.url),
   github: new URL('../models/encoder/catalogs/github.json', import.meta.url),
+  'in-use': new URL('../models/encoder/catalogs/in-use.json', import.meta.url),
   debian: new URL('../models/encoder/catalogs/debian.json', import.meta.url),
   fontlibrary: new URL('../models/encoder/catalogs/fontlibrary.json', import.meta.url),
   latinotype: new URL('../models/encoder/catalogs/latinotype.json', import.meta.url),
   whatfontis: new URL('../models/encoder/catalogs/whatfontis.json', import.meta.url),
   'pangram-pangram': new URL('../models/encoder/catalogs/pangram-pangram.json', import.meta.url),
-  'in-use': new URL('../models/encoder/catalogs/in-use.json', import.meta.url),
   'apple-system': new URL('../models/encoder/catalogs/apple-system.json', import.meta.url),
   other: new URL('../models/encoder/catalogs/other.json', import.meta.url)
 }

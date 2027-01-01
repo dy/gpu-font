@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { sourceCatalogs } from '../scripts/catalog-sources.mjs'
+import { gathered, sourceCatalogs, weighed } from '../scripts/catalog-sources.mjs'
+import { normalize } from '../scripts/photos.mjs'
 import { readCatalog, rankCatalog, pack } from '../src/catalog.mjs'
 
 const binding = { encoderSha256: 'encoder', preparationSha256: 'preparation' }
@@ -52,4 +53,25 @@ test('a grouped catalog takes its sources\' embedding width, 64 as well as 128, 
   const query = new Float32Array(64); query[1] = 1
   assert.deepEqual(rankCatalog(query, readCatalog(merged.data, binding)).map(m => [m.family, m.score]), [['b', 1], ['a', 0]])
   assert.throws(() => sourceCatalogs([batch('a', 'fontshare', 0, 64), batch('b', 'fontshare', 1)], binding), /dimensions/)
+})
+test('a captured face takes the weight its style\'s name states, the family\'s own words apart', () => {
+  for (const [family, styleName, weight] of [['Arial', 'Arial Black', 900], ['210 Supersize Black', '210 Supersize Black', null], ['Abril Text', 'Abril Text Bold', 700], ['Corundum Text', 'Corundum Text Bold Roman', 700],
+    ['Avenir', 'Avenir LT Pro 95 Black', 900], ['FF Meta', 'Meta Pro Book', 350], ['Univers', 'Univers LT Pro 57 Condensed', 400], ['Wigwag', 'Wigwag Deluxe', null]]) assert.equal(weighed({ family, styleName, weight: null }).weight, weight, styleName)
+  assert.equal(weighed({ family: 'A', styleName: 'A Bold', weight: 650 }).weight, 650)  // one stated stands
+  assert.equal(weighed({ family: 'A', styleName: null, weight: null }).weight, null)
+})
+
+test('a typeface its files split by weight, optical size or being variable is one family', () => {
+  const face = (family, style = 'Regular', weight = 400, file = `${family}-${style}`) => ({ id: `x-${family}/${file}`, familyId: `x-${family}`, family, styleName: style, weight, style: 'normal' })
+  const read = (faces, held = [], official = []) => gathered({ faces }, new Map(held.map(name => [normalize(name), name])), new Set(official.map(normalize))).faces
+  const gilroy = read([face('Gilroy-Bold'), face('Gilroy-Medium'), face('Lone Light', 'Light', 300)])
+  assert.deepEqual(gilroy.map(f => [f.family, f.styleName, f.weight]), [['Gilroy', 'Bold', 700], ['Gilroy', 'Medium', 500], ['Lone Light', 'Light', 300]], 'two parts make a family, one alone keeps its name')
+  assert.equal(new Set(gilroy.slice(0, 2).map(f => f.familyId)).size, 1); assert.deepEqual(gilroy.map(f => f.id), ['x-Gilroy-Bold/Gilroy-Bold-Regular', 'x-Gilroy-Medium/Gilroy-Medium-Regular', 'x-Lone Light/Lone Light-Light'])
+  const own = read([face('Inter 18pt', 'Black', 900), face('Acumin Variable'), face('Acumin'), face('proxima-nova-black')], ['Inter', 'Acumin', 'Proxima Nova'])
+  assert.deepEqual(own.map(f => [f.family, f.weight]), [['Inter', 900], ['Acumin', 400], ['Acumin', 400], ['Proxima Nova', 900]], 'spelled as another catalog spells it'); assert.equal(own[1].familyId, 'x-Acumin')
+  assert.deepEqual(read([face('Arial Black'), face('Cooper Black'), face('Archivo Black')], ['Arial', 'Cooper', 'Archivo'], ['Archivo Black']).map(f => f.family), ['Arial Black', 'Cooper Black', 'Archivo Black'], 'some are families of their own')
+  assert.equal(read([face('Circular Std')])[0].family, 'LL Circular')
+  assert.deepEqual(read([face('Circular Std', 'Black', 900, 'CircularStd-BlackItalic')]).map(f => [f.style, f.styleName]), [['italic', 'Black Italic']], 'an italic its file tells')
+  const twins = read([{ ...face('Solo Light'), twins: { Latn: ['x-Solo Bold', 'x-Other'] } }, face('Solo Bold'), face('Other')])
+  assert.deepEqual(twins[0].twins, { Latn: ['x-Other'] }, 'no family is its own twin')
 })

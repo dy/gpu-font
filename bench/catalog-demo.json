@@ -3,80 +3,80 @@
   "catalogs": [
     {
       "id": "google-fonts",
-      "sha256": "09b873c2c203a4b81060473932c2f894719d17acd0b5ac628b403d33c2fa0486",
+      "sha256": "75e9ea2900b4dc5aa473e58f386d2353dc405f0e06742f98c071d5adf5f5cbd9",
       "families": 2014,
       "faces": 8186
     },
     {
       "id": "dafont",
-      "sha256": "fe761f2c299401bc7e106b300983e107dd2e099382ea1be4d13d7f79a5199002",
+      "sha256": "4c58074a2e1041be6a18c3e174d0e1a7dfc3d869d0227cb0376847de18cf47ee",
       "families": 96212,
       "faces": 96212
     },
     {
       "id": "adobe-fonts",
-      "sha256": "fc9e81051c7f5c5578ed92fd4ef8fa3d0d58a16d48acb9d4b934bd4ec8cd285e",
-      "families": 4784,
-      "faces": 4788
+      "sha256": "73b26713368ab4c1d26fd8dbfeefc8f2d96c056e90b1b8176d6aa6dc4038b8a5",
+      "families": 4727,
+      "faces": 5400
     },
     {
       "id": "github",
-      "sha256": "35f3fa9c670f33a3ee2e6ab7a3a23148a2836a558ba60a6fb77bf15914694ce8",
-      "families": 3586,
-      "faces": 11991
+      "sha256": "ac9608b2514d427ca070d3e40e99d5406e15d3e2dca1e34efbc32605bed80a77",
+      "families": 3456,
+      "faces": 11999
+    },
+    {
+      "id": "in-use",
+      "sha256": "bea6b560128748968e7304cab2d20a7fe56e96ea08a842e98767929a85a9eb5d",
+      "families": 2414,
+      "faces": 2772
     },
     {
       "id": "debian",
-      "sha256": "f7a36c411f37ba1b11efc3e7657d2c92deb4ffbc28ed2170a32f54c86870bc3d",
-      "families": 2165,
+      "sha256": "9aad9cc33fd254528d04fd9c9185fc3afb3ec414d78691d041e8d283964fbee2",
+      "families": 2101,
       "faces": 4451
     },
     {
       "id": "fontlibrary",
-      "sha256": "70d19b0a7288f3136ea32da8c78fb3c117015012550fcf811f0fd6b1c33c83f9",
-      "families": 1221,
+      "sha256": "ac6734b914e4e15f613583e23422720976723f97f20bcbf0b60b1ba86f4ffeac",
+      "families": 1206,
       "faces": 3996
     },
     {
       "id": "latinotype",
-      "sha256": "8c614bca99b7659149e261bd0bc7c216c3c4d622f97ce0b815f213e8f38a0011",
-      "families": 283,
+      "sha256": "bad6143ff37044db9b681b032e1103b3d1037cec6480e0391fba4e19a81b1c18",
+      "families": 277,
       "faces": 4890
     },
     {
       "id": "whatfontis",
-      "sha256": "17a76b16b948ea43f5ddf4c3483df0f299f230c0c70489175071362f01334f6b",
+      "sha256": "0e7378d63735308d5a4f042f8f934d3f0d14d94aed96ebc1d2f55331d440cd4a",
       "families": 226,
       "faces": 226
     },
     {
       "id": "pangram-pangram",
-      "sha256": "0ea4f87d0053647d1d339a3147f92352ff2a1c20cd5e7de797204bd130159fb1",
+      "sha256": "3eb5aa3edb104e4f06561b058c25cc3590560f9ad4809b769695ee0093b922d6",
       "families": 202,
       "faces": 4611
     },
     {
-      "id": "in-use",
-      "sha256": "0bbc3d1d1e9f583adb6ab20e7e3d17de00a1fd74b4dd28f1aa9fb8e19c42b068",
-      "families": 172,
-      "faces": 451
-    },
-    {
       "id": "apple-system",
-      "sha256": "0704f28fd4b99cb4b8d7ad74672cf7ebef7dfe53f00f1d90b95132c135862aa7",
+      "sha256": "bb2e8fdaae64464995579cba44c64a8c485c925726d7cd4d28750798847784d5",
       "families": 126,
       "faces": 481
     },
     {
       "id": "other",
-      "sha256": "bca126b04f25495baa4c49d2460f0e6a96b1d20b5c4d1df9f24992af5048f6f6",
-      "families": 930,
-      "faces": 3982
+      "sha256": "2abf372fadcc746288d74e89517e7f74943bd3fd8ecdf11608fbda01f96b7d5f",
+      "families": 1121,
+      "faces": 6169
     }
   ],
   "cpuError": 1.0058283805847168e-7,
   "gpuError": 4.172325134277344e-7,
-  "detectionMilliseconds": 117.89999999850988,
+  "detectionMilliseconds": 66.39999999850988,
   "checks": [
     "native CPU/PyTorch/WebGPU projections",
     "exact displayed tensors and input stats",

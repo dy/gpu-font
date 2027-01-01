@@ -12,7 +12,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { matchPhotos, rankOf, twinSets, accuracy, catalogNames } from './photos.mjs'
 import { asMet, drawn } from './popular.mjs'
-import { familyOf, webRecords } from './screens.mjs'
+import { shownIn, webRecords } from './screens.mjs'
 import { whatfontisSet } from './whatfontis.mjs'
 
 const CLASSES = ' 0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
@@ -45,7 +45,7 @@ const pct = v => v === null ? '–' : `${(100 * v).toFixed(1)}%`
 async function websites(count) {
   const encoder = createHash('sha256').update(await readFile('models/encoder/encoder.json')).digest('hex'), names = await catalogNames(), twins = await twinSets()
   const reads = new Map((await readFile(`.data/reads/${encoder.slice(0, 8)}/screens.jsonl`, 'utf8')).trim().split('\n').map(line => JSON.parse(line)).map(r => [r.id, { ...r, image: r.id }]))
-  const items = drawn(asMet(await webRecords(), reads), 1200).map(r => ({ ...r, truth: familyOf(r.name, names) })).filter(r => r.truth).slice(0, count)
+  const items = drawn(asMet(await webRecords(), reads), 1200).map(r => ({ ...r, truth: shownIn(r, names) })).filter(r => r.truth).slice(0, count)
   const report = { set: `${items.length} lines of text on held-out websites, fonts as often as the web draws them (scripts/popular.mjs), of fonts a catalog holds`, rule: 'Right when the family, a family folded into its row, or a twin the teacher cannot tell from it, is among the first rows; ranked in Popular.', date: null, encoderSha256: encoder, results: {} }
   for (const machine of [false, true]) {
     const { results } = await matchPhotos(items.map(r => ({ path: `.data/screens/${r.image}`, box: [0, 0, 1e9, 1e9], text: r.text })), { limit: 30, text: true, searched: 'popular', machine })

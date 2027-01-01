@@ -1,0 +1,383 @@
+{
+ "date": "2027-01-01",
+ "encoderSha256": "6e35d208a2549812be98f0a0dac6e6eaabca5528d4295086c62d4db5c8476076",
+ "method": "The pictures of Fonts In Use's feed, their lines of letters boxed by macOS Vision and ranked as the page ranks a crop. A line is right when it finds any typeface named for its use, a use when one of its lines, a dozen at most, does. Only uses with a typeface a catalog holds count.",
+ "popular": {
+  "pictures": 38,
+  "typefaces": 100,
+  "held": 40,
+  "uses": {
+   "count": 24,
+   "top1": 0.2083,
+   "top5": 0.3333
+  },
+  "lines": {
+   "count": 119,
+   "top1": 0.0756,
+   "top5": 0.1429
+  },
+  "named": {
+   "count": 47,
+   "top1": 0.1064,
+   "top5": 0.1702
+  }
+ },
+ "all": {
+  "pictures": 38,
+  "typefaces": 100,
+  "held": 40,
+  "uses": {
+   "count": 24,
+   "top1": 0.2083,
+   "top5": 0.3333
+  },
+  "lines": {
+   "count": 119,
+   "top1": 0.042,
+   "top5": 0.1261
+  },
+  "named": {
+   "count": 47,
+   "top1": 0.1064,
+   "top5": 0.1702
+  }
+ },
+ "list": [
+  {
+   "use": "https://fontsinuse.com/uses/44571/die-besten-glueckwuensche-zum-neuen-jahr-1951",
+   "date": "2026-12-31",
+   "typefaces": {
+    "Civilite": 1,
+    "Fleischmann": null
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/14198/moxon-chappel-invitation",
+   "date": "2026-12-31",
+   "typefaces": {
+    "Civilite Atf": null
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/82599/the-clash-london-calling-single-cover",
+   "date": "2026-12-31",
+   "typefaces": {
+    "Franklin Gothic": 13
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/82408/frankie-paul-live-and-love-album-art",
+   "date": "2026-12-30",
+   "typefaces": {
+    "Franklin Gothic": 16,
+    "Itc Benguiat Gothic": null,
+    "Helvetica": 10,
+    "Theme": 99,
+    "Univers Selectric": null,
+    "Optima": 99
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/81254/men-at-work-business-as-usual-album-art",
+   "date": "2026-12-30",
+   "typefaces": {
+    "Trooper Roman": 1,
+    "Quicksilver": 99,
+    "Akzidenz Grotesk Condensed": 99,
+    "Glaser Stencil": 99
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/64488/tchaikovsky-favorites-album-art",
+   "date": "2026-12-30",
+   "typefaces": {
+    "Greco Adornado": null,
+    "Greco Gans": null
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/82527/meddmia-unfriendly-hater-feat-hatsune-miku-an",
+   "date": "2026-12-30",
+   "typefaces": {
+    "Vdl Lineg": 99
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/81774/bossa-playlist",
+   "date": "2026-12-30",
+   "typefaces": {
+    "Cortese Sans": null
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/82104/the-mountain-goats-at-the-fillmore-poster-ser",
+   "date": "2026-12-29",
+   "typefaces": {
+    "Arny": null,
+    "Amador": 11,
+    "Itc Avant Garde Gothic": 99,
+    "Goudy Text": 99,
+    "Lombardic Capitals": null
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/39559/bo-diddley-et-al-at-the-fillmore-concert-post",
+   "date": "2026-12-29",
+   "typefaces": {
+    "Lettre Coupe": null,
+    "Vogue": 99,
+    "News Gothic": 99,
+    "Futura Condensed": 11
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/49916/la-vuelta-al-mundo-en-ochenta-dias-by-jules-v",
+   "date": "2026-12-29",
+   "typefaces": {
+    "Arnold Boecklin": 1
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/79386/emmylou-harris-and-rodney-crowell-old-yellow-",
+   "date": "2026-12-29",
+   "typefaces": {
+    "Baskerville Old Face": 99,
+    "Monotype Baskerville": null,
+    "Adobe Wood Type Ornaments": null
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/82133/edward-scissorhands-movie-poster-and-title-se",
+   "date": "2026-12-29",
+   "typefaces": {
+    "Goudy Oldstyle": 99,
+    "Luther": null
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/82241/big-daddy-movie-poster",
+   "date": "2026-12-29",
+   "typefaces": {
+    "Futura Black Agency": null,
+    "Helvetica": 7
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/82406/chicago-seed-vol-3-no-11",
+   "date": "2026-12-28",
+   "typefaces": {
+    "The American Beauty": null,
+    "Helvetica": 3,
+    "News No 14": null,
+    "Grande Nouveau Jlf": null
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/61092/camerata-woodwind-quintet-music-minus-one-fre",
+   "date": "2026-12-28",
+   "typefaces": {
+    "Orient Express": 99,
+    "News Gothic": 99,
+    "West Italiano": null,
+    "Helvetica": 5,
+    "Optima": 99,
+    "Futura": 99,
+    "Windsor": 99,
+    "Trade Gothic Extended": null,
+    "Univers Selectric": null,
+    "Atf Garamond": null,
+    "Staudel Xenotype G": null,
+    "Hullabaloo": null
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/82323/shakkar-shy-identity-and-website",
+   "date": "2026-12-28",
+   "typefaces": {
+    "Baloo": 99,
+    "Tay Fortune": null,
+    "Khand": 99,
+    "Mukta": 99,
+    "Mukta Latin": null,
+    "Arial": 99
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/82290/tower-of-questions-trivia-game",
+   "date": "2026-12-28",
+   "typefaces": {
+    "Alkhemikal": null,
+    "Pixel Operator": 99,
+    "Chakra Petch": 99,
+    "Alegreya": 99
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/82077/duke-nukem-ii",
+   "date": "2026-12-28",
+   "typefaces": {
+    "Cartoon 12": 99
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/81802/sparktop-website",
+   "date": "2026-12-28",
+   "typefaces": {
+    "Discomonkey": null,
+    "Impress Bitstream": null,
+    "Freestyle Script": 99,
+    "Arial": 3
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/82380/das-problem-card",
+   "date": "2026-12-26",
+   "typefaces": {
+    "Claudius": null
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/81916/comedie-francaise-2026-2027",
+   "date": "2026-12-21",
+   "typefaces": {
+    "Kalice": null,
+    "Acid Grotesk": null
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/82337/the-classic-performances-of-ten-years-after-a",
+   "date": "2026-12-20",
+   "typefaces": {
+    "Quaint Desdemona": null,
+    "Eightway": null,
+    "Quill Pen": null,
+    "Caslon Rounded": null,
+    "Cheltenham": 99
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/82398/the-tony-bennett-bill-evans-album",
+   "date": "2026-12-19",
+   "typefaces": {
+    "Bulletin Typewriter": 1,
+    "Pyramid": null,
+    "Memphis": 99,
+    "Cairo Intertype": null,
+    "Karnak": null
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/82244/simon-fraser-university-signage",
+   "date": "2026-12-17",
+   "typefaces": {
+    "November": 99
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/81855/frontier-garamba-national-park",
+   "date": "2026-12-17",
+   "typefaces": {
+    "Botter": null,
+    "Neutral": null,
+    "Ll Ivory": null
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/81817/park-at-kims-stamp",
+   "date": "2026-12-16",
+   "typefaces": {
+    "Schenk": null
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/81190/the-new-republic-website-2026",
+   "date": "2026-12-14",
+   "typefaces": {
+    "Cosi Azure": 1,
+    "Ikanseeyouall": null,
+    "Fakt": null,
+    "Tiempos": null
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/81711/cardosgraphy",
+   "date": "2026-12-12",
+   "typefaces": {
+    "Dosage Mek Txt": null,
+    "Mekzantine": null
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/81339/can-i-take-a-shower-today",
+   "date": "2026-12-10",
+   "typefaces": {
+    "Electric Blue": null
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/81433/collection-cailloux",
+   "date": "2026-12-09",
+   "typefaces": {
+    "Indiana": 99,
+    "Clarenville": null
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/81091/les-echos-week-end",
+   "date": "2026-12-09",
+   "typefaces": {
+    "Queens": 99,
+    "A2 Aveny T": null,
+    "Calibre": 99,
+    "Sueca": null
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/81613/festival-deroutes-2026",
+   "date": "2026-12-09",
+   "typefaces": {
+    "Garara": null
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/79956/osteria-condal",
+   "date": "2026-12-08",
+   "typefaces": {
+    "Condal Mono": null,
+    "Voreres": null
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/81593/carlo-maria-mariani-l-eternita-della-pittura",
+   "date": "2026-12-07",
+   "typefaces": {
+    "Ot Rima": null
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/74590/colloque-shesl-2026-1",
+   "date": "2026-12-04",
+   "typefaces": {
+    "Hex Franklin": null,
+    "Olivier 75": 99
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/80970/hans-gerber-and-sabine-hertig-interfaces-of-s",
+   "date": "2026-12-03",
+   "typefaces": {
+    "Ot Kairo": null
+   }
+  },
+  {
+   "use": "https://fontsinuse.com/uses/81419/bloomberg-businessweek-november-1-2026-the-fu",
+   "date": "2026-12-01",
+   "typefaces": {
+    "Ktf Rublena": null,
+    "Neue Haas Grotesk": 6,
+    "Neue Haas Grotesk Mono": null,
+    "Publico": null
+   }
+  }
+ ]
+}

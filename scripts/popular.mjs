@@ -7,7 +7,7 @@
 import { writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { catalogNames, rankOf, twinSets } from './photos.mjs'
-import { familyOf, siteRole, unnamed, webRecords } from './screens.mjs'
+import { shownIn, siteRole, unnamed, webRecords } from './screens.mjs'
 import { encoderHash, rankReads, savedReads } from './ranked.mjs'
 
 const order = text => createHash('sha1').update(text).digest('hex')
@@ -29,7 +29,7 @@ async function main() {
   const at = process.argv.indexOf('--sample'), sample = at < 0 ? 1200 : Number(process.argv[at + 1]), names = await catalogNames(), encoderSha256 = await encoderHash(), twins = await twinSets()
   const screens = await savedReads('screens'), forum = await savedReads('forum')
   const sets = { web: asMet(await webRecords(), screens), forum: [...forum.values()].filter(r => r.role === 'held-out') }, items = []
-  for (const [set, list] of Object.entries(sets)) for (const r of drawn(list, sample)) items.push({ set, name: r.name, truth: familyOf(r.name, names), e: r.e, at: r.at })
+  for (const [set, list] of Object.entries(sets)) for (const r of drawn(list, sample)) items.push({ set, name: r.name, truth: shownIn(r, names), e: r.e, at: r.at })
   const known = items.filter(i => i.truth && i.e), ranked = await rankReads(known, ['popular', 'all', 'alone'])
   known.forEach((item, i) => { for (const [name, rows] of Object.entries(ranked[i])) item[name] = rankOf(rows, item.truth.family, twins.get(item.truth.familyId)) })
   const read = (list, key) => Object.fromEntries([1, 5, 20].map(n => [`top${n}`, list.filter(i => i[key] && i[key] <= n).length / list.length]))

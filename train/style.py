@@ -12,6 +12,7 @@ import re
 import random
 import shutil
 import time
+import unicodedata
 import zlib
 
 import numpy as np
@@ -376,13 +377,13 @@ def losses(e, heads, proxies, setup, views, device, pairs=0.0, follow=None, bank
 def family_levels(names):
     """Each name's level of use, as scripts/popularity.mjs writes it on the shipped faces; 0 for a font hardly met."""
     levels = read(ROOT/'bench/popularity.json')['levels']
-    return np.array([levels.get(re.sub(r'[^a-z0-9]', '', n.lower()), 0) for n in names], np.float32)
+    return np.array([levels.get(re.sub(r'[^a-z0-9]', '', unicodedata.normalize('NFKD', n).lower()), 0) for n in names], np.float32)
 
 
 def with_learned(faces, vectors, keys):
-    """The references with Google's rows learned from use, each at 24 parts of 25, as src/catalog.mjs readCatalog has them."""
+    """The references with Google's rows learned from use, each at 49 parts of 50, as src/catalog.mjs readCatalog has them."""
     rows = read(ROOT/'.data/catalogs/learned.json')['catalogs']['google-fonts']; at = {f['id']: i for i, f in enumerate(faces)}
-    learned = np.array([r['vector'] for r in rows], np.float32); learned *= .96 / np.linalg.norm(learned, axis=1, keepdims=True)
+    learned = np.array([r['vector'] for r in rows], np.float32); learned *= .98 / np.linalg.norm(learned, axis=1, keepdims=True)
     return np.concatenate([vectors, learned]), list(keys) + [(at[r['face']], 'learned') for r in rows]
 
 
@@ -392,9 +393,18 @@ def possible(logits):
     return p >= min(.05, p.max())
 
 
-def with_use(scores, levels):
-    """Families' scores with each one's use added, as src/catalog.mjs matchReadings adds it: most where the best match is far."""
-    return scores + min(1 - scores.max(), .15) / 18 * levels
+def row_votes(rows, learned=False, axis=-1):
+    """What a family's rows say together of a crop, by their likenesses to it, the drawn ones past four as the root of how many
+    they are: src/catalog.mjs VOTE and weigh."""
+    rows = np.asarray(rows, np.float64); learned = np.broadcast_to(learned, rows.shape[axis])
+    return (np.exp(40 * (rows - 1)) * np.where(learned, 1, np.sqrt(4 / max(4, (~learned).sum())))).sum(axis)
+
+
+def with_use(scores, levels, votes):
+    """Families by their rows' votes, the most voted at the best score, each one's use added, as src/catalog.mjs matchReadings has
+    them: most where the best match is far."""
+    best = scores.max(); votes = np.maximum(votes, 1e-300)
+    return best + np.log(votes / votes.max()) / 40 + min(1 - best, .1) / 22 * levels
 
 
 def evaluate(model, heads, setup, roles, device='mps', name='bench', source='pillow', kinds=None, catalog=None, use=False):
@@ -411,11 +421,12 @@ def evaluate(model, heads, setup, roles, device='mps', name='bench', source='pil
     selected = [i for i, q in enumerate(bench['samples']) if q['role'] in roles and q['family'] in fpos]; queries = [bench['samples'][i] for i in selected]
     q = embed_manifest(model, bench, bench_pixels, selected, device); verdict = None
     sims = q @ vectors.T
-    scores = np.full((len(q), len(family_ids)), -2, np.float32); best = np.zeros((len(q), len(family_ids)), np.int64)
+    sims, keep = fold_readings(queries, sims); queries = [queries[i] for i in keep]; q = q[keep]
+    scores = np.full((len(q), len(family_ids)), -2, np.float32); best = np.zeros((len(q), len(family_ids)), np.int64); votes = np.zeros((len(q), len(family_ids)))
     order = np.argsort(owner, kind='stable'); starts = np.r_[0, np.flatnonzero(np.diff(owner[order])) + 1]
     for a, b in zip(starts, np.r_[starts[1:], len(order)]):
         cols = order[a:b]; block = sims[:, cols]; best[:, owner[cols[0]]] = cols[block.argmax(1)]; scores[:, owner[cols[0]]] = block.max(1)
-    scores, best, keep = fold_readings(queries, scores, best); queries = [queries[i] for i in keep]; q = q[keep]
+        if use: votes[:, owner[cols[0]]] = row_votes(block, np.array([keys[c][1] == 'learned' for c in cols]))
     if heads is not None:
         with torch.no_grad(): verdict = {k: v.cpu().numpy() for k, v in heads(torch.from_numpy(q).to(device)).items()}
     # Twins and style neighbours between default faces, Latin letter-by-letter distance.
@@ -430,9 +441,9 @@ def evaluate(model, heads, setup, roles, device='mps', name='bench', source='pil
     for n, s in enumerate(queries):
         t = fpos[s['family']]
         for filtered in (False, True) if verdict is not None else (False,):
-            sc = scores[n].copy()
-            if filtered: sc[~supports[possible(verdict['script'][n])].any(0)] = -3
-            if use: sc = with_use(sc, levels)
+            sc = scores[n].copy(); drawn = supports[possible(verdict['script'][n])].any(0) if filtered else slice(None)
+            if filtered: sc[~drawn] = -3
+            if use: ranked = np.full(len(sc), -3.); ranked[drawn] = with_use(sc[drawn], levels[drawn], votes[n][drawn]); sc = ranked
             top = np.argsort(-sc, kind='stable')[:5]
             twin = [(j == t) or (D[t, j] < setup.floor) for j in top]
             face = faces[int(keys[best[n, top[0]]][0])]
@@ -469,20 +480,16 @@ def evaluate(model, heads, setup, roles, device='mps', name='bench', source='pil
     return report
 
 
-def fold_readings(samples, scores, best):
-    """A picture packed as several readings (train.style_photos: as it stands, cleaned, turned) is one query, each family
-    at its best score over the readings, as the page reads a crop. Its principal reading, the first line cleaned when it
-    was, else as it stands, keeps the row and speaks for it to the heads. Returns the folded scores and best rows and the
+def fold_readings(samples, sims):
+    """A picture packed as several readings (train.style_photos: as it stands, cleaned, turned) is one query, each reference
+    at its likeness to the nearest reading, as the page reads a crop. Its principal reading, the first line cleaned when it
+    was, else as it stands, keeps the row and speaks for it to the heads. Returns the folded likenesses and the
     kept sample indices in order; a sample with no picture stands alone."""
     groups = {}
     for i, s in enumerate(samples): groups.setdefault(s.get('picture', ('alone', i)), []).append(i)
-    keep = []; folded = scores.copy(); rows = best.copy()
-    for members in groups.values():
-        lead = next((i for i in members if samples[i].get('reading') == 'cleaned' and samples[i].get('line', 0) == 0), members[0]); keep.append(lead)
-        if len(members) == 1: continue
-        block = scores[members]; at = block.argmax(0)
-        folded[lead] = block.max(0); rows[lead] = best[members][at, np.arange(block.shape[1])]
-    return folded[keep], rows[keep], keep
+    if len(groups) == len(samples): return sims, list(range(len(samples)))
+    lead = lambda members: next((i for i in members if samples[i].get('reading') == 'cleaned' and samples[i].get('line', 0) == 0), members[0])
+    return np.stack([sims[members].max(0) for members in groups.values()]), [lead(members) for members in groups.values()]
 
 
 def carried(state, setup):

@@ -442,9 +442,11 @@ export const writeJsonl = (file, rows) => writeFile(file, rows.map(row => JSON.s
 
 const WEIGHT_WORDS = [ // Semi Light as DirectWrite's DWRITE_FONT_WEIGHT_SEMI_LIGHT, 350
   [/\bhair(line)?\b|\b(extra|ultra) ?thin\b/i, 50], [/\bthin\b/i, 100], [/\b((extra|ultra) ?|x)light\b/i, 200],
-  [/\b(semi|demi) ?light\b/i, 350], [/\blight\b/i, 300], [/\bbook\b/i, 350], [/\b(regular|roman|normal|text|plain)\b/i, 400], [/\bmedium\b/i, 500],
+  [/\b(semi|demi) ?light\b/i, 350], [/\blight\b/i, 300], [/\bmedium\b/i, 500],
   [/\b(semi|demi) ?bold\b/i, 600], [/\b((extra|ultra) ?|xx?)bold\b/i, 800], [/\bbold\b/i, 700],
   [/\bdemi\b/i, 600], [/\b(heavy|extra ?black)\b/i, 850], [/\b((ultra ?)?black|ultra|super|fat)\b/i, 900],
+  // Last, for they also name a cut: Abril Text Bold is bold, Corundum Text Bold Roman too.
+  [/\bbook\b/i, 350], [/\b(regular|roman|normal|text|plain)\b/i, 400],
 ]
 
 /** The weight a published face name implies: words, 100–1000 numbers, or Univers-style codes. */

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-31",
+ "updated": "2027-01-01",
  "purpose": "Every font source considered: what it offers, its licence, what its terms allow, and where work with it stands. Work never proceeds against a written ban without recorded permission.",
  "sources": [
   {
@@ -142,7 +142,8 @@
     "checked": "2026-12-31"
    },
    "work": {
-    "status": "indexed"
+    "status": "indexed",
+    "familiesIndexed": 277
    },
    "log": [
     {
@@ -174,7 +175,8 @@
     "checked": "2026-12-31"
    },
    "work": {
-    "status": "indexed"
+    "status": "indexed",
+    "familiesIndexed": 60
    },
    "log": [
     {
@@ -206,7 +208,8 @@
     "checked": "2026-12-31"
    },
    "work": {
-    "status": "indexed"
+    "status": "indexed",
+    "familiesIndexed": 19
    },
    "log": [
     {
@@ -238,7 +241,8 @@
     "checked": "2026-12-31"
    },
    "work": {
-    "status": "indexed"
+    "status": "indexed",
+    "familiesIndexed": 41
    },
    "log": [
     {
@@ -270,7 +274,8 @@
     "checked": "2026-12-31"
    },
    "work": {
-    "status": "indexed"
+    "status": "indexed",
+    "familiesIndexed": 88
    },
    "log": [
     {
@@ -302,7 +307,8 @@
     "checked": "2026-12-31"
    },
    "work": {
-    "status": "indexed"
+    "status": "indexed",
+    "familiesIndexed": 6
    },
    "log": [
     {
@@ -334,7 +340,8 @@
     "checked": "2026-12-31"
    },
    "work": {
-    "status": "indexed"
+    "status": "indexed",
+    "familiesIndexed": 12
    },
    "log": [
     {
@@ -366,7 +373,8 @@
     "checked": "2026-12-31"
    },
    "work": {
-    "status": "indexed"
+    "status": "indexed",
+    "familiesIndexed": 5
    },
    "log": [
     {
@@ -398,7 +406,8 @@
     "checked": "2026-12-31"
    },
    "work": {
-    "status": "indexed"
+    "status": "indexed",
+    "familiesIndexed": 1
    },
    "log": [
     {
@@ -430,7 +439,8 @@
     "checked": "2026-12-31"
    },
    "work": {
-    "status": "indexed"
+    "status": "indexed",
+    "familiesIndexed": 1
    },
    "log": [
     {
@@ -462,7 +472,8 @@
     "checked": "2026-12-31"
    },
    "work": {
-    "status": "indexed"
+    "status": "indexed",
+    "familiesIndexed": 65
    },
    "log": [
     {
@@ -564,7 +575,8 @@
     "checked": "2026-12-31"
    },
    "work": {
-    "status": "indexed"
+    "status": "indexed",
+    "familiesIndexed": 54
    },
    "log": [
     {
@@ -771,7 +783,7 @@
    "work": {
     "status": "indexed",
     "route": "families resolved to their designers' repositories or sites and pinned; bench/open-releases.json lists each one and every family left out",
-    "familiesIndexed": 71
+    "familiesIndexed": 70
    },
    "log": [
     {
@@ -833,7 +845,7 @@
    "work": {
     "status": "indexed",
     "route": "every package in the fonts section of Debian's archive, TeX Live's two font packages (CTAN's OpenType and TrueType fonts) included, pinned to the SHA-256 its index publishes; collections split into their fonts; families a rights holder publishes are taken from the rights holder",
-    "familiesIndexed": 2165
+    "familiesIndexed": 2101
    },
    "log": [
     {
@@ -870,7 +882,7 @@
    "work": {
     "status": "indexed",
     "route": "scripts/github_fonts.py lists the repositories, open_releases.py pins each to a commit and its release folder, open_fonts.py takes each family unless a source earlier in its order has it",
-    "familiesIndexed": 3576
+    "familiesIndexed": 3456
    },
    "familiesAvailable": 11892,
    "availableUnit": "families",
@@ -930,7 +942,7 @@
    "work": {
     "status": "indexed",
     "route": "every family page read at 1.8-second spacing; each openly licensed family's zip downloaded once and pinned",
-    "familiesIndexed": 1221
+    "familiesIndexed": 1206
    },
    "log": [
     {
@@ -1262,7 +1274,7 @@
    "work": {
     "status": "indexed",
     "route": "each family's folder in Luuse's own fonts.luuse repository on GitLab, pinned to a commit",
-    "familiesIndexed": 42
+    "familiesIndexed": 41
    },
    "log": [
     {
@@ -1556,7 +1568,7 @@
    "work": {
     "status": "indexed",
     "route": "pinned official archive, inventoried like the Google corpus; built into a catalogue from those files",
-    "familiesIndexed": 17
+    "familiesIndexed": 14
    },
    "log": [
     {
@@ -2360,7 +2372,8 @@
    },
    "work": {
     "status": "indexed",
-    "route": "the faces a Mac installs, gathered by scripts/system_fonts.py into .data/manual/macos.zip, pinned; built into a catalogue from those files"
+    "route": "the faces a Mac installs, gathered by scripts/system_fonts.py into .data/manual/macos.zip, pinned; built into a catalogue from those files",
+    "familiesIndexed": 126
    },
    "log": [
     {
@@ -2383,7 +2396,7 @@
   },
   {
    "id": "in-use",
-   "name": "Seen on websites",
+   "name": "Seen in use",
    "url": "https://dy.github.io/gpu-font/",
    "kind": "platform",
    "access": "previews",
@@ -2391,11 +2404,12 @@
    "terms": {
     "status": "none-found",
     "checked": "2026-12-31",
-    "note": "Not one source: text as the homepages of the top sites set it, where their robots.txt allows a visit (scripts/web_screens.mjs). Nothing is taken from a foundry's site or files."
+    "note": "Not one source: text as the homepages of the top sites set it, where their robots.txt allows a visit (scripts/web_screens.mjs), and the pictures people asked the DaFont forum about (scripts/dafont_forum.py). Nothing is taken from a foundry's site or files."
    },
    "work": {
     "status": "indexed",
-    "route": "the centres of the pictures of each font, labelled by the name the browser drew it under, from three sites or more (scripts/learned.mjs)"
+    "route": "the centres of the pictures of each font, labelled by the name the browser drew it under or the forum's answer, from three sites or threads or more (scripts/learned.mjs)",
+    "familiesIndexed": 2414
    },
    "log": [
     {
@@ -2483,7 +2497,7 @@
      "via": "email",
      "scope": "no issues with the approach as shipped: previews taken from the specimen pages and used for everything the catalog holds (names, links, style vectors, a 64-pixel picture of each face), never for training; no font files"
     },
-    "familiesIndexed": 4784
+    "familiesIndexed": 4727
    },
    "log": [
     {
@@ -2714,21 +2728,32 @@
    "licence": "commercial",
    "terms": {
     "status": "none-found",
-    "checked": "2026-09-23"
+    "url": "https://klim.co.nz/licences/",
+    "note": "Licences and FAQ read: they govern the font files; nothing on automated reading, indexing or AI. robots.txt closes the site to GPTBot alone.",
+    "checked": "2027-01-01"
    },
    "work": {
-    "status": "excluded",
-    "reason": "commercial; revisit with permission"
+    "status": "indexed",
+    "familiesIndexed": 55
    },
    "log": [
     {
      "date": "2026-09-23",
      "event": "Surveyed; ~50 families (Söhne, Tiempos)"
+    },
+    {
+     "date": "2027-01-01",
+     "event": "Terms read; the typeface pages' own specimens indexed by scripts/specimens.mjs"
     }
    ],
    "familiesAvailable": 50,
    "availableUnit": "families",
-   "availableNote": "counted on the foundry's own catalogue in the 2026-09-23 survey (bench/font-sources.md)"
+   "availableNote": "counted on the foundry's own catalogue in the 2026-09-23 survey (bench/font-sources.md)",
+   "decision": {
+    "ship": true,
+    "date": "2027-01-01",
+    "note": "Shipped at the maintainer's decision, 2027-01-01: names, links and style vectors from the words its typeface pages show, taken in the page's own fonts, black on white, and a 64-pixel picture of each face from them; no images or font files kept in the release, nothing trained on them; the catalog comes down at Klim Type Foundry's request."
+   }
   },
   {
    "id": "grilli",
@@ -2739,21 +2764,32 @@
    "licence": "commercial",
    "terms": {
     "status": "none-found",
-    "checked": "2026-09-23"
+    "url": "https://www.grillitype.com/eula",
+    "note": "EULA read. 3.7 bars training a model that generates typefaces with the fonts or with images made with them, and any model trained directly on the fonts. Nothing on reading or indexing the specimens. robots.txt leaves the typeface pages open.",
+    "checked": "2027-01-01"
    },
    "work": {
-    "status": "excluded",
-    "reason": "commercial; revisit with permission"
+    "status": "indexed",
+    "familiesIndexed": 20
    },
    "log": [
     {
      "date": "2026-09-23",
      "event": "Surveyed; 21 families (GT America, GT Walsheim)"
+    },
+    {
+     "date": "2027-01-01",
+     "event": "Terms read; the typeface pages' own specimens indexed by scripts/specimens.mjs"
     }
    ],
    "familiesAvailable": 21,
    "availableUnit": "families",
-   "availableNote": "counted on the foundry's own catalogue in the 2026-09-23 survey (bench/font-sources.md)"
+   "availableNote": "counted on the foundry's own catalogue in the 2026-09-23 survey (bench/font-sources.md)",
+   "decision": {
+    "ship": true,
+    "date": "2027-01-01",
+    "note": "Shipped at the maintainer's decision, 2027-01-01: names, links and style vectors from the words its typeface pages show, taken in the page's own fonts, black on white, and a 64-pixel picture of each face from them; no images or font files kept in the release, nothing trained on them; the catalog comes down at Grilli Type's request."
+   }
   },
   {
    "id": "swiss-typefaces",
@@ -2764,21 +2800,32 @@
    "licence": "commercial",
    "terms": {
     "status": "none-found",
-    "checked": "2026-09-23"
+    "url": "https://www.swisstypefaces.com/support/termsofservice/",
+    "note": "Terms of service and licensing page searched: nothing on automated reading, indexing or AI. robots.txt closes /cart/ alone.",
+    "checked": "2027-01-01"
    },
    "work": {
-    "status": "excluded",
-    "reason": "commercial; revisit with permission"
+    "status": "indexed",
+    "familiesIndexed": 37
    },
    "log": [
     {
      "date": "2026-09-23",
      "event": "Surveyed; 18 families (Suisse)"
+    },
+    {
+     "date": "2027-01-01",
+     "event": "Terms read; the typeface pages' own specimens indexed by scripts/specimens.mjs"
     }
    ],
    "familiesAvailable": 18,
    "availableUnit": "families",
-   "availableNote": "counted on the foundry's own catalogue in the 2026-09-23 survey (bench/font-sources.md)"
+   "availableNote": "counted on the foundry's own catalogue in the 2026-09-23 survey (bench/font-sources.md)",
+   "decision": {
+    "ship": true,
+    "date": "2027-01-01",
+    "note": "Shipped at the maintainer's decision, 2027-01-01: names, links and style vectors from the words its typeface pages show, taken in the page's own fonts, black on white, and a 64-pixel picture of each face from them; no images or font files kept in the release, nothing trained on them; the catalog comes down at Swiss Typefaces's request."
+   }
   },
   {
    "id": "oh-no-type",
@@ -2814,21 +2861,32 @@
    "licence": "commercial",
    "terms": {
     "status": "none-found",
-    "checked": "2026-09-23"
+    "url": "https://help.productiontype.com/docs/terms_conditions/terms_of_use",
+    "note": "Terms of use and EULA searched: nothing on automated reading, indexing or AI. robots.txt closes /account/ and /api/ alone.",
+    "checked": "2027-01-01"
    },
    "work": {
-    "status": "excluded",
-    "reason": "commercial; revisit with permission"
+    "status": "indexed",
+    "familiesIndexed": 51
    },
    "log": [
     {
      "date": "2026-09-23",
      "event": "Surveyed"
+    },
+    {
+     "date": "2027-01-01",
+     "event": "Terms read; the typeface pages' own specimens indexed by scripts/specimens.mjs"
     }
    ],
    "familiesAvailable": 80,
    "availableUnit": "families",
-   "availableNote": "\"Explore 80+ typefaces by Production Type, offering over 800 font styles of all types: serif, sans serif, monospace, variable...\" (own site: https://productiontype.com/), 2026-09-24"
+   "availableNote": "\"Explore 80+ typefaces by Production Type, offering over 800 font styles of all types: serif, sans serif, monospace, variable...\" (own site: https://productiontype.com/), 2026-09-24",
+   "decision": {
+    "ship": true,
+    "date": "2027-01-01",
+    "note": "Shipped at the maintainer's decision, 2027-01-01: names, links and style vectors from the words its typeface pages show, taken in the page's own fonts, black on white, and a 64-pixel picture of each face from them; no images or font files kept in the release, nothing trained on them; the catalog comes down at Production Type's request."
+   }
   },
   {
    "id": "displaay",
@@ -2839,21 +2897,32 @@
    "licence": "commercial",
    "terms": {
     "status": "none-found",
-    "checked": "2026-09-23"
+    "url": "https://displaay.net/terms-of-use",
+    "note": "Terms of use, terms and conditions and licences searched: nothing on automated reading, indexing or AI. robots.txt leaves the typeface pages open.",
+    "checked": "2027-01-01"
    },
    "work": {
-    "status": "excluded",
-    "reason": "commercial; revisit with permission"
+    "status": "indexed",
+    "familiesIndexed": 34
    },
    "log": [
     {
      "date": "2026-09-23",
      "event": "Surveyed; ~29 families"
+    },
+    {
+     "date": "2027-01-01",
+     "event": "Terms read; the typeface pages' own specimens indexed by scripts/specimens.mjs"
     }
    ],
    "familiesAvailable": 29,
    "availableUnit": "families",
-   "availableNote": "counted on the foundry's own catalogue in the 2026-09-23 survey (bench/font-sources.md)"
+   "availableNote": "counted on the foundry's own catalogue in the 2026-09-23 survey (bench/font-sources.md)",
+   "decision": {
+    "ship": true,
+    "date": "2027-01-01",
+    "note": "Shipped at the maintainer's decision, 2027-01-01: names, links and style vectors from the words its typeface pages show, taken in the page's own fonts, black on white, and a 64-pixel picture of each face from them; no images or font files kept in the release, nothing trained on them; the catalog comes down at Displaay's request."
+   }
   },
   {
    "id": "cotype",
@@ -2924,7 +2993,7 @@
      "scope": "training the model with its font library; an integration of gpu-font on its site is to be discussed with its lead developer",
      "quote": "yes, you have my permission to train your model with our library."
     },
-    "familiesIndexed": 201
+    "familiesIndexed": 202
    },
    "log": [
     {

@@ -167,7 +167,7 @@ test('rows learned from use follow a catalog\'s own, are replaced when learned a
   const make = (ids, rows) => ({ version: 3, kind: 'font-catalog', ...binding, dimensions: 64, faces: ids.map(id => ({ id, familyId: id, family: id })), vectors: { ...packVectors(rows.map(r => axis(r[1]))), owners: rows.map(r => r[0]) } })
   const own = make(['a', 'b'], [[0, 0], [1, 1]]), once = withLearned(own, [{ face: 'b', vector: axis(5) }, { face: 'a', vector: axis(6) }])
   assert.deepEqual([once.vectors.owners, once.vectors.learned, once.vectors.shape], [[0, 1, 1, 0], 2, [4, 64]])
-  const read = readCatalog(once, binding); assert.equal(read.vectors[0], 1); for (const at of [2 * 64 + 5, 3 * 64 + 6]) assert.ok(Math.abs(read.vectors[at] - .96) < 1e-6)  // a learned row counts a twenty-fifth less
+  const read = readCatalog(once, binding); assert.equal(read.vectors[0], 1); for (const at of [2 * 64 + 5, 3 * 64 + 6]) assert.ok(Math.abs(read.vectors[at] - .98) < 1e-6)  // a learned row counts a twenty-fifth less
   assert.throws(() => readCatalog({ ...once, vectors: { ...once.vectors, learned: 5 } }, binding), /learned/)
   const again = withLearned(once, [{ face: 'a', vector: axis(7) }]); assert.deepEqual([again.vectors.owners, again.vectors.learned], [[0, 1, 0], 1])
   assert.deepEqual(withLearned(again, []), { ...own, vectors: { ...own.vectors } })

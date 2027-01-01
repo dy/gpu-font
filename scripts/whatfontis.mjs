@@ -8,6 +8,7 @@ import { readFile, writeFile, access, readdir } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
 import { cleanFlag, matchPhotos, rankOf, twinSets, catalogNames, normalize } from './photos.mjs'
 import { readItems } from './ranked.mjs'
+import { shownIn } from './screens.mjs'
 
 export const REPO = 'https://github.com/whatfontis/WhatFontIs-Bench', COMMIT = 'f01d865380c160b5d54b07d0d1aba54d6ae3fefe'
 const ROOT = '.data/whatfontis', SET = `${ROOT}/WhatFontIs-Bench/v1`
@@ -51,7 +52,7 @@ export async function whatfontisSet() {
   const labels = (await readFile(`${SET}/labels.jsonl`, 'utf8')).trim().split('\n').map(line => JSON.parse(line))
   const adobe = [...names.values()].filter(n => n.catalogs.includes('adobe-fonts')).map(n => n.family)
   const indexed = labels.flatMap(label => {
-    const truth = names.get(normalize(family(label.family))) ?? (label.source === 'Adobe Fonts' ? names.get(normalize(adobeFamily(label.title, adobe) ?? '')) : undefined)
+    const name = family(label.family), truth = names.get(normalize(name)) ?? (label.source === 'Adobe Fonts' ? names.get(normalize(adobeFamily(label.title, adobe) ?? '')) : undefined) ?? shownIn({ name }, names) ?? names.get(normalize(label.dafont_page?.match(/([\w-]+)\.font/)?.[1] ?? ''))  // the set's names lost their accents: Louis George Caf
     if (!truth) return []
     const role = truth.catalog === 'google-fonts' ? roles[truth.familyId] : 'other catalogs'
     return [{ label, truth, role, final: role === 'test' || role === 'other catalogs', path: `${SET}/${label.image}`, box: label.crop_box }]

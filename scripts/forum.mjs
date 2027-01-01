@@ -12,7 +12,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { cleanFlag, matchPhotos, rankOf, twinSets, catalogNames, accuracy } from './photos.mjs'
 import { readItems } from './ranked.mjs'
-import { familyOf } from './screens.mjs'
+import { shownIn } from './screens.mjs'
 
 const ROOT = '.data/forum/dafont'
 const CONFIDENT = .5, PAD = .25
@@ -50,7 +50,7 @@ export function indexed(requests, boxes, names, role = 'held-out') {
     if (!found?.lines) { left.unboxed++; continue }
     const answer = request.identified[0], line = lineOf(found.lines, previewText(answer.url))
     if (!line) { left['no line']++; continue }
-    const truth = familyOf(answer.name, names)
+    const truth = shownIn(answer, names)
     if (truth) kept.push({ request, answer, line, truth }); else left['not indexed']++
   }
   return { kept, left }

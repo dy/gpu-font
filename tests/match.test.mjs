@@ -60,7 +60,7 @@ test('Popular is Google Fonts and the other catalogs\' families in use, searched
   assert.deepEqual(rest.faces.filter(f => JSON.stringify(Object.entries(f).sort()) !== JSON.stringify(Object.entries(held.get(f.id) ?? {}).sort())).map(f => f.id).slice(0, 5), [], 'each as its own catalog holds it, naming it')
   assert.equal([...held.values()].filter(f => f.level >= 2).length, rest.faces.length, 'and none left out')
   assert.deepEqual(site.popular.sources.map(s => s.id), [...new Set(rest.faces.map(f => f.sourceId))].sort())
-  assert.equal(site.popular.families, new Set([...google.faces, ...rest.faces].map(f => f.familyId)).size); assert.equal(site.popular.bytes, (await readFile(popular[1])).length)
+  assert.equal(site.popular.families, new Set([...google.faces, ...rest.faces].map(f => f.family.toLowerCase())).size); assert.equal(site.popular.bytes, (await readFile(popular[1])).length)
   const matcher = await createMatcher(popular), names = new Set((await matcher.match(image())).flatMap(m => [m.face.family, ...m.siblings]))
   assert.ok(names.has('Lora') && names.has('Helvetica') && names.has('Graphik')); matcher.destroy()
 })

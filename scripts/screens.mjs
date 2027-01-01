@@ -9,35 +9,71 @@ import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { matchPhotos, rankOf, twinSets, catalogNames, normalize, accuracy } from './photos.mjs'
 
-const ROOT = '.data/screens', { names: PUBLISHED } = JSON.parse(readFileSync(new URL('../bench/drawn-names.json', import.meta.url)))
+const ROOT = '.data/screens', GOOGLE = 'google-fonts', DAFONT = 'dafont', { names: PUBLISHED } = JSON.parse(readFileSync(new URL('../bench/drawn-names.json', import.meta.url)))
 // What a font file adds to its family's name: a weight, a width, a slant, an optical size ("Google Sans 18pt"), and the codes
 // foundries and web font services write for them ("Proxima Nova Rg", "Helvetica Neue LT W01", "Futura PT Web").
-const WORDS = 'hairline thin extra\\s?light ultra\\s?light light regular normal book roman medium semi\\s?bold demi\\s?bold demi bold extra\\s?bold ultra\\s?bold black heavy italic oblique condensed narrow cond rg lt th bk md bd sembd semibd blk it ' +
-  'variable var vf gx web font std pro com lt mt cyr cyrl w\\d\\d display text \\d+pt \\d{2,3}', LAST = new RegExp(`[\\s_-]+(${WORDS.replaceAll(' ', '|')})$`, 'i')
+const WORDS = 'hairline thin extra\\s?light ultra\\s?light light regular normal book roman medium semi\\s?bold demi\\s?bold demi bold extra\\s?bold ultra\\s?bold black heavy italic oblique condensed narrow cond rg lt th bk md bd sembd semibd smbld smbd medi blk extd it ' +
+  'variable var vf gx web font std pro com lt mt cyr cyrl w1g w\\d\\d trial display text \\d+pt \\d{2,3}', LAST = new RegExp(`[\\s_-]+(${WORDS.replaceAll(' ', '|')})$`, 'i')
 // Joined to the name ("RobotoMedium"), a style word is told by its capital.
-const JOINED = /(?<=[a-z0-9])(Thin|ExtraLight|UltraLight|Light|Regular|Book|Medium|Semi[Bb]old|Demi[Bb]old|Demi|Bold|ExtraBold|Black|Heavy|Italic|Variable|VF|LT|LTStd|Std|Pro)$/
+const JOINED = /(?<=[a-z0-9])(Thin|ExtraLight|UltraLight|Light|Regular|Book|Medium|Semi[Bb]old|Demi[Bb]old|Demi|Bold|ExtraBold|Black|Heavy|Italic|Condensed|Display|Text|Web|Trial|Variable|VF|LT|LTStd|Std|Pro)$/
 
 export const unnamed = name => !name || !name.trim() || /[\x00-\x1f\x7f]/.test(name)  // nothing, or bytes where a name should be: a subset web font
 // macOS gives its Chinese typefaces by their Chinese names; Apple lists them by the Latin ones (support.apple.com/120414).
 const CHINESE = { '蘋方-簡': 'PingFang SC', '蘋方-繁': 'PingFang TC', '蘋方-港': 'PingFang HK' }
+const TRIED = /^Test[\s_-]+(?=\p{Lu})/u  // a foundry's file for trying a font before it is bought: Test Söhne
 /** A drawn font's name and that name with its style words taken off the end, one more each time. */
 export function shorter(name) {
   const names = [name = CHINESE[name.trim()] ?? name.trim()]
+  if (TRIED.test(name)) names.push(name = name.replace(TRIED, ''))
   for (let cut; (cut = name.replace(LAST, '') === name ? name.replace(JOINED, '') : name.replace(LAST, '')) !== name; ) names.push(name = cut)
   return names
 }
+/** The name bench/drawn-names.json gives a file's own: Circular Std is LL Circular. */
+export const given = name => PUBLISHED[normalize(name)] ?? name
 /** The name without its style words. */
 export const plain = name => shorter(name).at(-1)
 // macOS's own typeface under the hidden names it gives the browser.
 const HIDDEN = { sfns: 'sfpro', systemfont: 'sfpro', sfnsmono: 'sfmono', sfnsrounded: 'sfprorounded' }
 /** The name a drawn font is published under, when bench/drawn-names.json knows its file's; else its own without style words. */
 export const published = name => shorter(name).map(shown => PUBLISHED[normalize(shown)]).find(Boolean) ?? plain(name)
-/** The catalog family a drawn font belongs to: its own name when indexed, else the longest that is once style words come off
- * its end; null when none is or the name is empty or garbled (a subset web font named by bytes). */
+// A weight, a slant or an optical size alone at the end, one at a time: what a static file of a Google family adds to its name
+// ("DM Sans 9pt", "Open Sans SemiBold", "open_sansbold"). A copy of that file elsewhere is no family of its own.
+const CUT = /(?:[\s_-]+(?:hairline|thin|extra\s?light|ultra\s?light|light|regular|normal|book|medium|semi\s?bold|demi\s?bold|demi|bold|extra\s?bold|ultra\s?bold|black|heavy|italic|oblique|variable|var|vf|trial|\d+pt)|(?<=[a-z0-9])(?:Thin|ExtraLight|Light|Regular|Medium|Semi[Bb]old|Bold|ExtraBold|Black|Italic|Variable|VF)|(?<=^open_sans)(?:light|regular|medium|semibold|bold))$/i
+/** A name and that name with those taken off its end, one more each time. */
+export const cuts = name => { const out = [name = name.trim()]; for (let next; (next = name.replace(CUT, '')) !== name && next;) out.push(name = next); return out }
+// The house a typeface is sold by, which people leave out: Benguiat is ITC Benguiat, Comic Sans is Comic Sans MS, Lausanne is TWK
+// Lausanne. The other way round FF Scala is also Scala, but ITC Garamond a design of its own.
+const HOUSES = key => [...['itc', 'ff', 'adobe', 'linotype', 'monotype', 'abc', 'twk', 'gt'].map(house => house + key), ...['ms', 'mt', 'lt', 'bt', 'std', 'mn'].map(house => key + house)]
+const HOUSE = /^(?:ITC(?!\s?Garamond)|FF|ABC|TWK|GT|LL|HAL|PP|FS|TT|MVB)(?=[\s_-]|[A-Z][a-z])[\s_-]*/
+/** A name without the house before it. */
+export const unhoused = name => name.replace(HOUSE, '') || name
+/** The catalog family a drawn font belongs to: Google's when style words alone part them, its own name when indexed, else the
+ * longest that is once style words come off its end, else that name with its house's, or without it, though Google's Ultra is not
+ * GT Ultra nor DaFont's Brown LL Brown; null when none is or the name is empty or garbled (a subset web font named by bytes). */
 export function familyOf(name, names) {
   if (unnamed(name)) return null
-  for (const shown of shorter(name)) { const key = normalize(shown), code = PUBLISHED[key], hit = key && (names.get(HIDDEN[key] ?? key) ?? (code && names.get(normalize(code)))); if (hit) return hit }
+  const google = cuts(name).map(shown => names.get(normalize(shown))).find(hit => hit?.catalog === GOOGLE)
+  if (google) return google
+  const shown = shorter(name), keys = shown.map(normalize).filter(Boolean), own = key => names.get(HIDDEN[key] ?? key) ?? (PUBLISHED[key] && names.get(normalize(PUBLISHED[key])))
+  for (const key of keys) { const hit = own(key); if (hit) return hit }
+  for (const key of keys.filter(key => key.length > 3)) { const hit = HOUSES(key).map(housed => names.get(housed)).find(Boolean); if (hit) return hit }
+  for (const key of shown.filter(name => unhoused(name) !== name).map(name => normalize(unhoused(name))).filter(key => key.length > 3)) { const hit = own(key); if (hit && ![GOOGLE, DAFONT].includes(hit.catalog)) return hit }
   return null
+}
+/** An answer that links to DaFont means the font DaFont holds under that name, whoever else has one: its Gotham, Hobo and
+ * Bauhaus are not the typefaces known by those names. */
+export const onDafont = url => { try { return /(^|\.)dafont\.com$/.test(new URL(url).host) } catch { return false } }
+const views = new WeakMap()
+/** The catalog family a known picture shows, by its font's name and, of an answer, its link: DaFont's own where the link leads
+ * there, else another catalog's, and DaFont's only when no other holds the name. `names` is catalogNames(). */
+export function shownIn({ name, url }, names) {
+  if (!views.has(names)) {
+    const view = { dafont: new Map(), others: new Map() }
+    for (const [key, hit] of names) { const held = hit.catalogs ?? [hit.catalog], other = held.find(id => id !== DAFONT), as = id => ({ ...hit, catalog: id, familyId: hit.ids?.[id] ?? hit.familyId }); if (held.includes(DAFONT)) view.dafont.set(key, as(DAFONT)); if (other || !held.includes(DAFONT)) view.others.set(key, as(other)) }
+    views.set(names, view)
+  }
+  const { dafont, others } = views.get(names), [first, last] = onDafont(url) ? [dafont, others] : [others, dafont]
+  return familyOf(name, first) ?? familyOf(name, last)
 }
 
 /** A site's role: one in ten by the hash of its origin is `held-out`, never trained on; the rest `development`, which
@@ -59,7 +95,7 @@ export function indexed(records, names, until = Infinity) {
   for (const record of records) {
     if (Date.parse(record.capturedAt) > until) { left.later++; continue }
     if (unnamed(record.font?.family)) { left.unnamed++; continue }
-    const truth = familyOf(record.font.family, names)
+    const truth = shownIn({ name: record.font.family }, names)
     if (truth) kept.push({ record, truth, role: siteRole(record.origin) }); else left['not indexed']++
   }
   return { kept, left }

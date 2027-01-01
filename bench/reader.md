@@ -39,17 +39,17 @@ The error fell steadily to 15,000 steps and flattened after. A larger reader wou
 
 ## On the photographs
 
-400 of the final WhatFontIs-Bench photographs (bench/sametext.json): Google families the encoder never trained on, 42 of them, drawn by seed 1 from the 840 with a text label, each at the set's crop box. The same crop and embedding ranked three ways over every shipped catalog, 111,921 families, with twin credit as every read gives it:
+400 of the final WhatFontIs-Bench photographs (bench/sametext.json): Google families the encoder never trained on, 42 of them, drawn by seed 1 from the 840 with a text label, each at the set's crop box. The same crop and embedding ranked three ways over every shipped catalog, 105,371 families, with twin credit as every read gives it:
 
 | Ranking by | First | Top five | Top twenty | By family, first | By family, top five |
 |---|---:|---:|---:|---:|---:|
-| The catalog's rows and use | 37.5% | 63.0% | 80.0% | 37.5% | 62.8% |
-| The same, with the first 30 set in the label's text | 56.5% | 76.5% | 82.5% | 56.3% | 76.9% |
-| The same, with the first 30 set in the text the reader read | 56.0% | 76.5% | 82.5% | 55.7% | 76.9% |
+| The catalog's rows and use | 37.3% | 61.5% | 78.0% | 36.9% | 60.5% |
+| The same, with the first 30 set in the label's text | 57.3% | 75.8% | 80.5% | 57.9% | 75.6% |
+| The same, with the first 30 set in the text the reader read | 55.3% | 74.5% | 80.5% | 55.7% | 74.1% |
 
-The reader read these crops with a character error of 11.2%, the whole word right 68.5% of the time. What its text buys is what the true text buys, to half a point: a misread letter or two still sets the faces in nearly the right word, and the catalog score is still counted. 0.4.3 read the same 400 at 31.0% first and 56.0% top five by its rows, 45.8% and 71.8% with the reader's text; use in the ranking, and a second stage fair to the faces it cannot draw, made the difference. The crop is read as the page reads it, as it stands and cleaned ([photos.md](photos.md#reading-a-crop)), and the cleaned reading is the one set beside the faces.
+The reader read these crops with a character error of 11.2%, the whole word right 68.5% of the time. What its text buys is what the true text buys, to two points in first place and one in the top five: a misread letter or two still sets the faces in nearly the right word, and the catalog score is still counted. 0.4.3 read the same 400 at 31.0% first and 56.0% top five by its rows, 45.8% and 71.8% with the reader's text; use in the ranking, and a second stage fair to the faces it cannot draw, made the difference. The release before this one read them at 56.0% and 76.5% with the reader's text: the catalogs have grown by rows learned from use and by several weights of Adobe's families, and these fonts, each asked for as often as any other, have more neighbours now. The crop is read as the page reads it, as it stands and cleaned ([photos.md](photos.md#reading-a-crop)), and the cleaned reading is the one set beside the faces.
 
-The same-text stage (`src/sametext.mjs`) draws the first 30 rows' faces in the text at the three reference sizes where the page can load the font, prepares and embeds each as it does a crop, averages the sizes, and moves the face's score half way from its likeness to the catalog toward the cosine with the crop's embedding; what use added stays. Drawn words score higher than reference lines do, for right and wrong faces alike, so a face that cannot be drawn moves as far as the drawn ones do on average: 0.4.3 left it where it was, and every undrawable font lost its own crops to the look-alikes Google Fonts serves. Here only Google Fonts drew (the measurement loads faces from Google Fonts by name); on the page every face with a loadable file draws, and every one installed on the visitor's machine. In Chromium on Apple Metal, on a machine shared with other work, both same-text rankings together took 329 ms a photograph at the median, the read 56 ms and the catalog match with its two readings 182 ms.
+The same-text stage (`src/sametext.mjs`) draws the first 30 rows' faces in the text at the three reference sizes where the page can load the font, prepares and embeds each as it does a crop, averages the sizes, and moves the face's score half way from its likeness to the catalog toward the cosine with the crop's embedding; what use added stays. Drawn words score higher than reference lines do, for right and wrong faces alike, so a face that cannot be drawn moves as far as the drawn ones do on average: 0.4.3 left it where it was, and every undrawable font lost its own crops to the look-alikes Google Fonts serves. Here only Google Fonts drew (the measurement loads faces from Google Fonts by name); on the page every face with a loadable file draws, and every one installed on the visitor's machine. In Chromium on Apple Metal, on a machine shared with other work, both same-text rankings together took 218 ms a photograph at the median, the read 53 ms and the catalog match with its two readings 172 ms.
 
 ## Websites
 
@@ -57,10 +57,10 @@ Text on a page is not a photograph: a line of fourteen pixels, where a photograp
 
 | Ranking by | First | Top five | Top twenty |
 |---|---:|---:|---:|
-| The catalog's rows and use | 52.2% | 76.2% | 86.5% |
-| With the first 30 set in the text the reader read | 56.2% | 77.2% | 86.5% |
-| The same, the fonts macOS installs drawn too | 57.0% | 77.2% | 86.5% |
-| With the first 30 set in the true text | 55.2% | 77.5% | 86.2% |
+| The catalog's rows and use | 53.3% | 78.8% | 87.5% |
+| With the first 30 set in the text the reader read | 55.5% | 77.8% | 87.8% |
+| The same, the fonts macOS installs drawn too | 57.3% | 78.5% | 87.5% |
+| With the first 30 set in the true text | 55.5% | 79.0% | 87.8% |
 
 The stage as 0.4.3 had it, set on the new ranking, lowered the websites' first place, 42.0% without it and 37.0% with it on 400 other lines over an earlier cut of these catalogs, for two reasons. A font the page could not draw kept its catalog score while the drawn ones gained, so Times New Roman and Futura lost to look-alikes; now it gains what they gain. And the drawn words weighed half whatever the crop: a line shorter than the encoder's 48 pixels is enlarged to them and its letters are no longer the drawn ones, so now the words weigh half times the share of 48 pixels the line has. On the 400 lines where the weight was chosen, half regardless gave 52.2% first and 76.2% in the top five, by the line's height 58.2% and 78.2%; the photographs, all taller, keep half, which they need: 54.5% first on 440 of them against 50.5% at three tenths. Setting the words at the crop's own size instead of the reference sizes was tried on the same lines and gained nothing.
 

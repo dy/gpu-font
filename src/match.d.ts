@@ -68,7 +68,7 @@ export interface Encoder {
 }
 
 /** The catalogs this package ships, by id. */
-export const catalogs: Record<'google-fonts' | 'dafont' | 'adobe-fonts' | 'github' | 'debian' | 'fontlibrary' | 'latinotype' | 'whatfontis' | 'pangram-pangram' | 'in-use' | 'apple-system' | 'other', URL>
+export const catalogs: Record<'google-fonts' | 'dafont' | 'adobe-fonts' | 'github' | 'in-use' | 'debian' | 'fontlibrary' | 'latinotype' | 'whatfontis' | 'pangram-pangram' | 'apple-system' | 'other', URL>
 /** Google Fonts and the other catalogs' families in use on the web: `createMatcher(popular)`. */
 export const popular: URL[]
 

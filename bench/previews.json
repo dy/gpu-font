@@ -3,14 +3,14 @@
  "text": "the family name",
  "catalogs": {
   "adobe-fonts": {
-   "faces": 4788,
-   "pictures": 4788,
-   "bytes": 6020412
+   "faces": 5400,
+   "pictures": 5400,
+   "bytes": 7328074
   },
   "github": {
-   "faces": 11991,
-   "pictures": 11991,
-   "bytes": 15865294
+   "faces": 11999,
+   "pictures": 11999,
+   "bytes": 15877170
   },
   "debian": {
    "faces": 4451,
@@ -43,9 +43,9 @@
    "bytes": 531220
   },
   "other": {
-   "faces": 3982,
-   "pictures": 3981,
-   "bytes": 3786424
+   "faces": 6169,
+   "pictures": 6168,
+   "bytes": 7913000
   },
   "google-fonts": {
    "faces": 153,

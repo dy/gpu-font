@@ -5,10 +5,11 @@ import { createHash } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
 import { readNetwork } from '../src/network.mjs'
 import { readCatalog, preparationHash } from '../src/catalog.mjs'
-import { sourceCatalogs } from './catalog-sources.mjs'
+import { gathered, sourceCatalogs } from './catalog-sources.mjs'
 import { joinCatalogs, cutCatalog, withLearned } from '../src/references.mjs'
 import { catalogIcon } from './favicons.mjs'
-import { leveled } from './popularity.mjs'
+import { LEAST, leveled } from './popularity.mjs'
+import { normalize } from './photos.mjs'
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 const read = async path => JSON.parse(await readFile(path, 'utf8'))
@@ -21,11 +22,11 @@ const binding = { encoderSha256: hash(bytes), preparationSha256: await preparati
 for (const [name, key] of [['input', 'sha256'], ['prepare', 'normalizerSha256'], ['line', 'lineSha256']]) {
   if (hash(await readFile(`src/${name}.mjs`)) !== artifact.preparation[key]) throw new Error(`Encoder preparation changed: ${name}`)
 }
-const options = [], families = new Set(), previews = {}, inventory = await read('bench/corpus.json'), { levels } = await read('bench/popularity.json')
+const options = [], families = new Set(), previews = {}, inventory = await read('bench/corpus.json'), popularity = await read('bench/popularity.json')
 const byId = new Map(inventory.families.map(f => [f.id, f]))
 async function addCatalog(id, name, file, sources) {
   const bytes = await readFile(file), data = JSON.parse(bytes), decoded = readCatalog(data, binding)
-  if (leveled(data.faces, levels).some((face, i) => face.level !== data.faces[i].level)) throw new Error(`${file} holds other levels of use than bench/popularity.json: run scripts/popularity.mjs`)
+  if (leveled(data.faces, popularity).some((face, i) => face.level !== data.faces[i].level)) throw new Error(`${file} holds other levels of use than bench/popularity.json: run scripts/popularity.mjs`)
   options.push({ id, name, file, sha256: hash(bytes), bytes: bytes.length, families: decoded.families, faces: data.faces.length, ...(sources ? { sources } : {}) })
   for (const face of data.faces) families.add(face.family.toLowerCase())
   return data
@@ -87,6 +88,10 @@ for (const file of (await readdir(files).catch(() => [])).filter(name => name.en
   if (data.encoderSha256 !== binding.encoderSha256 || data.preparationSha256 !== binding.preparationSha256) { console.log(`Skipped ${files}/${file}: built for another encoder; run scripts/catalog-files.mjs.`); continue }
   compiled.splice(0, compiled.length, ...compiled.filter(source => source.id !== id), { id, name: data.name, data })
 }
+// Google, Apple and Pangram Pangram name their own families; DaFont's are its pages. In the others a typeface's parts are one family.
+const AS_NAMED = ['apple-system', 'pangram-pangram', 'dafont'], apple = compiled.find(source => source.id === 'apple-system')?.data
+const spelling = data => data?.faces.map(f => [normalize(f.family), f.family]) ?? [], held = new Map([...compiled.toReversed().map(source => source.data), apple, google].flatMap(spelling)), official = new Set([google, apple].flatMap(spelling).map(([key]) => key))
+for (const source of compiled) if (!AS_NAMED.includes(source.id)) source.data = gathered(source.data, held, official)
 // The ledger names every source; a capture set's own spelling (its records' source name) yields to it.
 for (const source of compiled) source.name = ledger.get(source.id)?.name.replace(/\s*\(.*\)$/, '') ?? source.name
 // The menu lists the largest catalogs first. Cleared sources under a hundred families are searched together as Other,
@@ -99,15 +104,15 @@ if (small.length) shipped.push({ id: 'other', name: 'Other', sources: small.map(
   data: small.map(s => ({ ...s.data, faces: s.data.faces.map(f => ({ ...f, sourceId: s.id })) })).reduce((all, next) => joinCatalogs(all, next)) })
 // A face's referenceIds tie it to its captures at build time; the shipped copy drops them (1.2 MB of DaFont's file) and carries
 // how much its family is used, which ranks it (src/catalog.mjs matchReadings).
-shipped = shipped.map(s => ({ ...s, data: { ...s.data, faces: leveled(s.data.faces.map(({ referenceIds, ...face }) => face), levels) } }))
+shipped = shipped.map(s => ({ ...s, data: { ...s.data, faces: leveled(s.data.faces.map(({ referenceIds, ...face }) => face), popularity) } }))
 // The rows learned from the fonts' use on the web (scripts/learned.mjs) follow each catalog's own; one kept in .data goes without its.
 const learned = await read('.data/catalogs/learned.json').catch(() => null)
 if (learned && learned.encoderSha256 !== binding.encoderSha256) throw new Error('Rows learned from another encoder: run scripts/embeddings.mjs screens and scripts/learned.mjs')
 // What the page opens with, Popular: Google Fonts and, in one small file, the families of every other catalog that are met in use,
 // each face naming its source. On web text it finds what All finds at a fifth of the download (bench/style.md, Use).
-const MET = 2, popularFile = `${derived}/popular.json`
+const popularFile = `${derived}/popular.json`
 if (compiled.length) {
-  const met = shipped.map(s => ({ ...cutCatalog(s.data, face => face.level >= MET), source: 'popular', name: 'Popular' })), ids = new Set(met.flatMap(data => data.faces.map(f => f.id)))
+  const met = shipped.map(s => ({ ...cutCatalog(s.data, face => face.level >= LEAST), source: 'popular', name: 'Popular' })), ids = new Set(met.flatMap(data => data.faces.map(f => f.id)))
   const from = new Map(shipped.flatMap(s => s.data.faces.map(f => [f.id, f.sourceId ?? s.id]))), joined = met.reduce((all, next) => joinCatalogs(all, next))
   const popular = withLearned({ ...joined, faces: joined.faces.map(f => ({ ...f, sourceId: from.get(f.id) })) }, Object.values(learned?.catalogs ?? {}).flat().filter(row => ids.has(row.face)))
   await mkdir(derived, { recursive: true }); await writeFile(popularFile, JSON.stringify(popular) + '\n')
@@ -130,7 +135,7 @@ const named = id => ({ id, name: ledger.get(id)?.name.replace(/\s*\(.*\)$/, '') 
 for (const source of shipped) await addCatalog(source.id, source.name, `${derived}/${source.id}.json`, source.sources?.map(named))
 // Popular's second file, its faces' sources named and marked as Other's are.
 const popularBytes = await readFile(popularFile), popularFaces = readCatalog(JSON.parse(popularBytes), binding).faces
-const popular = { id: 'popular', name: 'Popular', file: popularFile, sha256: hash(popularBytes), bytes: popularBytes.length, families: options[0].families + new Set(popularFaces.map(f => f.familyId)).size,
+const popular = { id: 'popular', name: 'Popular', file: popularFile, sha256: hash(popularBytes), bytes: popularBytes.length, families: new Set([...google.faces, ...popularFaces].map(f => f.family.toLowerCase())).size,
   sources: [...new Set(popularFaces.map(f => f.sourceId))].sort().map(named) }
 // The menu marks each catalog with its source's favicon, and a match found in All or Other shows its own source's, once
 // scripts/favicons.mjs has fetched them.

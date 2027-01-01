@@ -49,11 +49,13 @@ async function choose(page, id) {
   await page.locator(`[data-catalog="${id}"]`).click()
   await page.waitForFunction(() => !document.querySelector('#catalog-button').hasAttribute('aria-busy'))
 }
+// Math.exp and Math.log are approximated by each engine (ECMA-262, 21.3.2), so the sums of votes may part in the last digit.
+const sameMatches = (actual, expected) => assert.deepEqual(actual.map((m, i) => Math.abs(m.likely - expected[i]?.likely) < 1e-12 ? { ...m, likely: expected[i].likely } : m), expected)
 async function verify(page, value, option) {
   assert.deepEqual(await intro(page), expectedIntro, 'Shipped figures and measured accuracy stay fixed through catalog switches')
   assert.doesNotMatch(await page.locator('body').textContent(), /never leaves|nothing is uploaded|images stay/i)
   const catalog = readCatalog(await read(option.file), data), expected = matchReadings(value.embeddings ?? [value.embedding], catalog, value.verdict)
-  assert.deepEqual(value.matches, expected)
+  sameMatches(value.matches, expected)
   assert.equal(value.catalog.sha256, option.sha256); assert.equal(value.accepted, null); assert.equal(value.scoreType, 'cosine')
   // Only families that can draw a script the crop may be in are ranked; a catalog with none of them ranks every family by style.
   const script = value.verdict?.script?.[0]?.label, scripts = possible(value.verdict), drawable = new Set(catalog.faces.filter(f => !script || !Array.isArray(f.scripts) || scripts.some(s => f.scripts.includes(s))).map(f => f.familyId)).size
@@ -414,12 +416,12 @@ try {
   assert.ok(await page.locator('.catalog-option').evaluateAll(options => options.every(o => getComputedStyle(o).alignItems === 'center')), 'Catalog menu rows centre their name and count')
   // Each shipped catalog shows its source's favicon, stored with the site; All and Other, which mix sources, the catalog icon.
   // Latinotype's site has no icon (2026-12-31), so its catalog shows the catalog icon too.
-  assert.deepEqual(data.catalogs.filter(c => !c.icon && !c.sources).map(c => c.id), ['latinotype', 'in-use'], 'Every other single-source catalog has a favicon')
+  assert.deepEqual(data.catalogs.filter(c => !c.icon && !c.sources).map(c => c.id), ['in-use', 'latinotype'], 'Every other single-source catalog has a favicon')
   assert.deepEqual(await page.locator('#catalog-list .catalog-option').evaluateAll(options => options.map(o => { const icon = o.firstElementChild; return [o.dataset.catalog, icon.tagName, icon.tagName !== 'IMG' || (icon.complete && icon.naturalWidth > 0 && icon.getAttribute('src'))] })),
     [['popular', 'svg', true], ['all', 'svg', true], ...data.catalogs.map(c => [c.id, c.icon ? 'IMG' : 'svg', c.icon ?? true])], 'Catalog menu icons')
   await choose(page, 'all')
   const shippedFaces = (await Promise.all(data.catalogs.map(c => read(c.file)))).flatMap(c => c.faces)
-  assert.equal(await page.locator('#catalog-size').textContent(), `All: ${new Set(shippedFaces.map(f => f.familyId)).size.toLocaleString('en-US')} families, ${shippedFaces.length.toLocaleString('en-US')} faces`)
+  assert.equal(await page.locator('#catalog-size').textContent(), `All: ${new Set(shippedFaces.map(f => f.family.toLowerCase())).size.toLocaleString('en-US')} families, ${shippedFaces.length.toLocaleString('en-US')} faces`)
   await page.waitForFunction(() => document.querySelectorAll('#results .result').length >= 5)
   // Under All the first row may be a clone from another catalog; the Google family among the rows links to its specimen.
   assert.ok((await page.locator('#results .font-name a').evaluateAll(links => links.map(a => a.href))).some(href => href.startsWith('https://fonts.google.com/specimen/')), 'A Google family links to its specimen under All')
@@ -726,7 +728,7 @@ try {
   // It opens with Popular: Google Fonts and the other catalogs' families in use, two files, each match marked with its source.
   const google = readCatalog(await read(data.catalogs[0].file), data), opening = unionCatalogs([google, readCatalog(await read(data.popular.file), data)])
   const sender = await shared.newPage(), senderFiles = requested(sender); await sender.goto(base); const initial = await result(sender)
-  assert.deepEqual(initial.matches, matchReadings(initial.embeddings ?? [initial.embedding], opening, initial.verdict)); assert.deepEqual([initial.catalog.id, initial.catalog.sha256], ['popular', [data.catalogs[0].sha256, data.popular.sha256]])
+  sameMatches(initial.matches, matchReadings(initial.embeddings ?? [initial.embedding], opening, initial.verdict)); assert.deepEqual([initial.catalog.id, initial.catalog.sha256], ['popular', [data.catalogs[0].sha256, data.popular.sha256]])
   assert.equal(opening.families, data.popular.families); assert.ok([data.catalogs[0].file, data.popular.file].every(file => senderFiles.has(file)))
   assert.deepEqual([await sender.locator('#catalog-label').textContent(), await sender.locator('[data-catalog="popular"]').getAttribute('aria-pressed'), await sender.locator('#catalog-loading-name').textContent()], ['Popular', 'true', ''])
   const titles = await sender.locator('#results .match-source').evaluateAll(all => all.map(m => m.title)), sources = new Set([data.catalogs[0].name, ...data.popular.sources.map(s => s.name)])
@@ -759,7 +761,7 @@ try {
   assert.equal(style, writeStyle(sent.embedding, data.modelSha256)); assert.equal(new URL(link).searchParams.has('catalog'), false, 'The default catalog needs no name')
   await sender.locator('#copy-link').click(); assert.equal(await sender.evaluate(() => navigator.clipboard.readText()), link, 'Link copies the address')
   const receiver = await shared.newPage(); await receiver.goto(link); const got = await result(receiver)
-  assert.equal(got.shared, true); assert.deepEqual(got.embedding, Array.from(decoded)); assert.deepEqual(got.matches, matchReadings([decoded], opening, verdict(decoded, heads)))
+  assert.equal(got.shared, true); assert.deepEqual(got.embedding, Array.from(decoded)); sameMatches(got.matches, matchReadings([decoded], opening, verdict(decoded, heads)))
   const top = value => foldTwins(value.matches, opening, { script: value.verdict?.script?.[0]?.label, limit: 5 }).map(m => m.family)
   assert.deepEqual(top(got), top(sent), 'The receiver sees the sender\'s five families')
   assert.deepEqual([await receiver.locator('#message').textContent(), await receiver.locator('#empty').isVisible()], ['Matches from a shared link: it holds the crop’s style, not its image.', true])
@@ -778,12 +780,12 @@ try {
   }
   // Another catalog re-ranks the shared style, and the address names it.
   await choose(receiver, data.catalogs[1].id); const moved = await result(receiver)
-  assert.deepEqual(moved.matches, matchReadings([decoded], readCatalog(await read(data.catalogs[1].file), data), moved.verdict))
+  sameMatches(moved.matches, matchReadings([decoded], readCatalog(await read(data.catalogs[1].file), data), moved.verdict))
   await receiver.waitForFunction(id => new URLSearchParams(location.search).get('catalog') === id, data.catalogs[1].id)
   // One source of a grouped catalog searches alone, by its id: its faces only, under its name.
   const group = data.catalogs.find(c => c.sources?.some(s => s.id === 'collletttivo')), alone = await shared.newPage()
   await alone.goto(`${base}/?catalog=collletttivo&style=${style}`); const lone = await result(alone)
-  assert.deepEqual(lone.matches, matchReadings([decoded], subsetCatalog(readCatalog(await read(group.file), data), f => f.sourceId === 'collletttivo'), lone.verdict))
+  sameMatches(lone.matches, matchReadings([decoded], subsetCatalog(readCatalog(await read(group.file), data), f => f.sourceId === 'collletttivo'), lone.verdict))
   assert.ok(lone.matches.length && lone.matches.every(m => m.face.sourceId === 'collletttivo'))
   assert.deepEqual([await alone.locator('#catalog-label').textContent(), lone.catalog.id], [group.sources.find(s => s.id === 'collletttivo').name, 'collletttivo'])
   // Once the first matches show, the page keeps every shipped catalog under its checksum, beside the model; a later visit

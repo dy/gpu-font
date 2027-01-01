@@ -53,10 +53,17 @@ export function embedWindows(projections) {
   return unit(sum)
 }
 
-// A row learned from a font's use on websites (src/references.mjs withLearned, the last `learned` rows of a catalog) counts a
-// twenty-fifth less than one drawn from its letters: at par, such rows drew clean and photographed text to widely used fonts
-// (bench/style.md, Use).
-const LEARNED = .04
+// A row learned from a font's use (src/references.mjs withLearned, the last `learned` rows of a catalog) counts a fiftieth less
+// than one drawn from its letters: at par, such rows drew clean text to widely used fonts (bench/style.md, Votes).
+const LEARNED = .02
+// A family of forty cuts has hundreds of rows, and by their number alone outvoted the font a crop shows: past a few, a family's
+// drawn rows count together as the root of how many they are (bench/style.md, Votes).
+const FEW = 4
+export function weigh(faces, owners, learned = 0) {
+  const drawn = owners.length - learned, counts = new Map()
+  for (let r = 0; r < drawn; r++) { const family = faces[owners[r]].familyId; counts.set(family, (counts.get(family) ?? 0) + 1) }
+  return Float32Array.from(owners, (owner, r) => r < drawn ? Math.sqrt(FEW / Math.max(FEW, counts.get(faces[owner].familyId))) : 1)
+}
 export function readCatalog(data, binding) {
   if (!data || ![1, 2, 3].includes(data.version) || data.kind !== 'font-catalog' || !validDimensions(data.dimensions) || (data.version === 3 ? data.referencesPerFace !== undefined : ![1, 4].includes(data.referencesPerFace))) throw new Error('Invalid font catalog')
   if (!binding?.encoderSha256 || !binding?.preparationSha256 || data.encoderSha256 !== binding.encoderSha256 || data.preparationSha256 !== binding.preparationSha256) throw new Error('Catalog was built with a different model: rebuild it with this one')
@@ -91,17 +98,18 @@ export function readCatalog(data, binding) {
     norm = Math.sqrt(norm) / (r < rows - (v.learned ?? 0) ? 1 : 1 - LEARNED)
     for (let d = 0; d < dimensions; d++) vectors[o + d] /= norm
   }
-  return { faces: faces.map(f => ({ ...f })), vectors, owners: [...v.owners], families: names.size, dimensions }
+  return { faces: faces.map(f => ({ ...f })), vectors, owners: [...v.owners], weights: weigh(faces, v.owners, v.learned ?? 0), families: names.size, dimensions }
 }
 
-// Read catalogs searched as one: their faces and rows in order, each row's owner shifted past the faces before it.
+// Read catalogs searched as one: their faces and rows in order, each row's owner shifted past the faces before it; a family
+// two of them hold counts once.
 export function unionCatalogs(catalogs) {
   const dimensions = catalogs[0]?.dimensions
   if (catalogs.some(c => c.dimensions !== dimensions)) throw new Error('Catalogs of different embedding dimensions')
-  const faces = catalogs.flatMap(c => c.faces), vectors = new Float32Array(catalogs.reduce((n, c) => n + c.vectors.length, 0)), owners = []
+  const faces = catalogs.flatMap(c => c.faces), vectors = new Float32Array(catalogs.reduce((n, c) => n + c.vectors.length, 0)), weights = new Float32Array(vectors.length / dimensions), owners = []
   let row = 0, base = 0
-  for (const c of catalogs) { vectors.set(c.vectors, row); row += c.vectors.length; for (const owner of c.owners) owners.push(owner + base); base += c.faces.length }
-  return { faces, vectors, owners, families: new Set(faces.map(f => f.familyId)).size, dimensions }
+  for (const c of catalogs) { vectors.set(c.vectors, row); weights.set(c.weights, row / dimensions); row += c.vectors.length; for (const owner of c.owners) owners.push(owner + base); base += c.faces.length }
+  return { faces, vectors, owners, weights, families: new Set(faces.map(f => f.family.toLowerCase())).size, dimensions }
 }
 
 // A read catalog cut to the faces `keep` accepts, with their rows: one source of a grouped catalog, searched alone.
@@ -111,7 +119,7 @@ export function subsetCatalog(catalog, keep) {
   catalog.owners.forEach((owner, row) => { if (index.has(owner)) rows.push(row) })
   const d = catalog.dimensions, vectors = new Float32Array(rows.length * d)
   rows.forEach((row, i) => vectors.set(catalog.vectors.subarray(row * d, row * d + d), i * d))
-  return { faces, vectors, owners: rows.map(row => index.get(catalog.owners[row])), families: new Set(faces.map(f => f.familyId)).size, dimensions: d }
+  return { faces, vectors, owners: rows.map(row => index.get(catalog.owners[row])), weights: Float32Array.from(rows, row => catalog.weights[row]), families: new Set(faces.map(f => f.familyId)).size, dimensions: d }
 }
 
 // A style as URL-safe text: the first 8 hex digits of the model that read it, a dot, then its values as signed bytes in
@@ -238,37 +246,41 @@ export function foldTwins(matches, catalog, { script, limit = Infinity } = {}) {
 const POSSIBLE = .05
 /** The labels of the scripts a crop may be in, likeliest first. */
 export const possible = judged => (judged?.script ?? []).filter(({ p = 1 }, i) => !i || p >= POSSIBLE).map(s => s.label)
-export const matchCatalog = (embedding, catalog, judged = null) => byScore(drawing([embedding], catalog, judged))
+export const matchCatalog = (embedding, catalog, judged = null) => byScore(drawing([embedding], catalog, judged).matches)
 function drawing(embeddings, catalog, judged) {
-  const scripts = possible(judged), matches = scripts.length ? nearest(embeddings, catalog, scripts) : []
-  return matches.length ? matches : nearest(embeddings, catalog)
+  const scripts = possible(judged), found = scripts.length ? nearest(embeddings, catalog, scripts) : null
+  return found?.matches.length ? found : nearest(embeddings, catalog)
 }
 
+// One row near a crop may be chance; several of one font seldom are. Each row votes for its family by its likeness, e-fold less
+// for every fortieth it falls short, so the nearest rows decide and those they agree with count (bench/style.md, Votes).
+const VOTE = 40
 // What a picture shows is most likely a font people use. A face of a font met often carries its `level`, the doublings of its
-// share of use (scripts/popularity.mjs), and each adds to the font's score an eighteenth of the doubt, what the best score leaves
-// open up to .15: a crop read with certainty is decided by its letters, a doubtful one by use as well, and no use lifts a font
+// share of use (scripts/popularity.mjs), and each adds to the font's votes a twenty-second of the doubt, what the best score leaves
+// open up to .1: a crop read with certainty is decided by its letters, a doubtful one by use as well, and no use lifts a font
 // that looks otherwise. bench/style.md, Use, has the measurements behind both numbers.
-const USE = 1 / 18, DOUBT = .15
-// A crop's matches over its readings (src/clean.mjs), each family at its best, ranked by `likely`, the score with use; `score`
-// stays the cosine.
+const USE = 1 / 22, DOUBT = .1
+// A crop's matches over its readings (src/clean.mjs), ranked by `likely`: the family's votes, the most voted at the best score
+// found, and its use; `score` stays the cosine of its nearest row.
 export function matchReadings(embeddings, catalog, judged = null) {
-  const matches = drawing(embeddings, catalog, judged), doubt = Math.min(1 - matches.reduce((best, m) => Math.max(best, m.score), -1), DOUBT)
-  for (const m of matches) m.likely = m.score + doubt * USE * (m.face.level ?? 0)
+  const { matches, votes } = drawing(embeddings, catalog, judged), best = matches.reduce((best, m) => Math.max(best, m.score), -1), most = votes.reduce((most, v) => Math.max(most, v), 0), doubt = Math.min(1 - best, DOUBT)
+  matches.forEach((m, i) => { m.likely = best + Math.log(votes[i] / most) / VOTE + doubt * USE * (m.face.level ?? 0) })
   return matches.sort((a, b) => b.likely - a.likely || (a.family < b.family ? -1 : a.family > b.family ? 1 : 0))
 }
 
 // `script` skips faces that cannot draw it; faces without declared coverage stay eligible. Each family's match names the
 // row, the reference, that scored it.
-export const rankCatalog = (embedding, catalog, { script } = {}) => byScore(nearest([embedding], catalog, script && [script]))
+export const rankCatalog = (embedding, catalog, { script } = {}) => byScore(nearest([embedding], catalog, script && [script]).matches)
 const byScore = matches => matches.sort((a, b) => b.score - a.score || (a.family < b.family ? -1 : a.family > b.family ? 1 : 0))
-// Each family's best row for any of the embeddings, in the catalog's order. A catalog numbers its families once.
+// Each family's best row for any of the embeddings, in the catalog's order, and beside them the votes of all its rows. A catalog
+// numbers its families once.
 const numbered = new WeakMap()
 function nearest(embeddings, catalog, scripts) {
-  const { dimensions: d, vectors, owners, faces } = catalog
+  const { dimensions: d, vectors, owners, weights, faces } = catalog
   if (embeddings.some(e => e?.length !== d)) throw new Error('Invalid embedding dimensions')
   if (!numbered.has(catalog)) { const numbers = new Map(); numbered.set(catalog, { family: Int32Array.from(faces, f => numbers.get(f.familyId) ?? (numbers.set(f.familyId, numbers.size), numbers.size - 1)), count: new Set(faces.map(f => f.familyId)).size }) }
   const { family, count } = numbered.get(catalog), queries = embeddings.map(unit), draws = faces.map(f => !scripts || !Array.isArray(f.scripts) || scripts.some(s => f.scripts.includes(s)))
-  const best = new Float64Array(count).fill(-2), at = new Int32Array(count).fill(-1)
+  const best = new Float64Array(count).fill(-2), at = new Int32Array(count).fill(-1), sums = new Float64Array(count)
   for (let row = 0; row < owners.length; row++) {
     const owner = owners[row]
     if (!draws[owner]) continue
@@ -280,9 +292,10 @@ function nearest(embeddings, catalog, scripts) {
     }
     if (score > 1) score = 1
     const f = family[owner]
+    sums[f] += weights[row] * Math.exp(VOTE * (score - 1))
     if (score > best[f] || (score === best[f] && faces[owner].id < faces[owners[at[f]]].id)) { best[f] = score; at[f] = row }
   }
-  const matches = []
-  for (const row of at) if (row >= 0) { const face = faces[owners[row]]; matches.push({ family: face.familyId, score: best[family[owners[row]]], face, row }) }
-  return matches
+  const matches = [], votes = []
+  for (const row of at) if (row >= 0) { const face = faces[owners[row]], f = family[owners[row]]; matches.push({ family: face.familyId, score: best[f], face, row }); votes.push(sums[f]) }
+  return { matches, votes }
 }

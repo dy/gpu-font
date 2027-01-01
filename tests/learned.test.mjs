@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { centres, metIn, nearestFace } from '../scripts/learned.mjs'
+import { packVectors } from '../src/references.mjs'
+import { centres, homeOf, homesOf, learn, metIn, nearestFace, page } from '../scripts/learned.mjs'
 
 const at = (angle, tilt = 0) => { const v = new Float32Array(16); v[0] = Math.cos(angle) * Math.cos(tilt); v[1] = Math.sin(angle) * Math.cos(tilt); v[2] = Math.sin(tilt); return v }
 
@@ -25,4 +26,23 @@ test('a font is met in the scripts of a twentieth of its crops, kana and kanji t
   assert.deepEqual(metIn([...times(60, 'Hani'), ...times(38, 'Latn'), ...times(2, 'Cyrl')]), ['Hani', 'Latn'])
   assert.deepEqual(metIn([...times(10, 'Kana'), ...times(90, 'Latn')]), ['Hani', 'Hira', 'Kana', 'Latn'])
   assert.deepEqual(metIn([undefined, 'Latn']), ['Latn'])
+})
+
+test('a thread teaches the font its answer links to, and a font no catalog holds from two threads and more, by any house\'s name for it', () => {
+  const face = (id, family) => ({ id, familyId: id, family }), held = { 'google-fonts': { faces: [] }, dafont: { faces: [face('d-bauhaus', 'Bauhaus'), face('d-gotham', 'Gotham')] }, 'adobe-fonts': { faces: [face('a-gotham', 'Gotham')] } }, homes = homesOf(held)
+  const shown = (name, linked, from = 'thread 1') => homeOf({ name, linked, from }, homes)?.catalog
+  assert.deepEqual([shown('Gotham Bold', false), shown('Gotham', true), shown('Bauhaus', false), shown('Bauhaus', true), homeOf({ name: 'Bauhaus', from: 'https://a.test', weight: 400 }, homes)?.catalog], ['adobe-fonts', 'dafont', undefined, 'dafont', 'dafont'])
+  const asked = (name, from, angle, more) => ({ name, from: `thread ${from}`, linked: false, e: at(angle), script: 'Latn', url: 'https://makers.test/bauhaus', ...more })
+  const empty = { version: 3, kind: 'font-catalog', encoderSha256: 'e'.repeat(64), preparationSha256: 'f'.repeat(64), dimensions: 16 }, rows16 = (source, faces, vectors) => ({ ...empty, source, referenceMethod: 'test', faces, vectors: { ...packVectors(vectors), owners: faces.map((_, i) => i) } })
+  const drawn = { 'adobe-fonts': rows16('adobe-fonts', held['adobe-fonts'].faces, [at(.5)]), dafont: rows16('dafont', held.dafont.faces, [at(.3), at(1)]) }
+  const { learned, faces, rows, count } = learn([asked('Bauhaus', 1, 0), asked('Bauhaus Heavy', 2, .1), asked('Bauhaus', 3, .9), asked('Bauhaus', 8, 3), asked('Bauhaus', 4, .2, { linked: true }), asked('Bauhaus', 9, 2.5, { linked: true }), asked('GT Rare', 5, 1), asked('Rare', 6, 1), asked('Lone', 10, 1),
+    asked('OTS derived font', 7, 1), asked('OTS derived font', 8, 1), asked('OTS derived font', 9, 1)], drawn, { encoderSha256: empty.encoderSha256, preparationSha256: empty.preparationSha256 }, { perThread: 2 })
+  assert.deepEqual(faces, [{ id: 'in-use-bauhaus/shown', familyId: 'in-use-bauhaus', family: 'Bauhaus', scripts: ['Latn'], sourceUrl: 'https://makers.test/bauhaus', weight: null, style: null },
+    { id: 'in-use-rare/shown', familyId: 'in-use-rare', family: 'GT Rare', scripts: ['Latn'], sourceUrl: 'https://makers.test/bauhaus', weight: null, style: null }])
+  assert.equal(rows.length, 3); assert.equal(count, 6); assert.deepEqual(learned.dafont.map(r => r.face), ['d-bauhaus'])  // threads 8 and 9 look like nothing of their font
+})
+
+test('an answer\'s page is kept without what the answerer typed there', () => {
+  assert.equal(page('https://www.dafont.com/road-rage.font?text=My+name'), 'https://www.dafont.com/road-rage.font'); assert.equal(page('https://fonts.google.com/?name=Lora&preview=x'), null)
+  assert.equal(page('https:// https://www.myfonts.com/'), null); assert.equal(page(undefined), null)
 })

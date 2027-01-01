@@ -29,10 +29,10 @@ test('each page describes itself once: the link preview repeats the search descr
   }
 })
 
-// Other is a bucket of small sources, not a name to search by.
+// Other, a bucket of small sources, and Seen in use, a bucket of fonts met in pictures, are not names to search by.
 test('the search description names the five largest shipped catalogs', async () => {
   const site = JSON.parse(await readFile('site.json', 'utf8')), description = meta(await readFile('index.html', 'utf8'), 'name', 'description')
-  for (const { name } of site.catalogs.filter(c => c.id !== 'other').toSorted((a, b) => b.families - a.families).slice(0, 5)) assert.ok(description.includes(name.split(/[ .]/)[0]), name)
+  for (const { name } of site.catalogs.filter(c => !['other', 'in-use'].includes(c.id)).toSorted((a, b) => b.families - a.families).slice(0, 5)) assert.ok(description.includes(name.split(/[ .]/)[0]), name)
 })
 
 // Link previews: every page shows og.png, a 1200 × 630 PNG served from the site, as a large card with alt text.

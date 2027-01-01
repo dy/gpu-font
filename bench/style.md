@@ -394,20 +394,20 @@ The exact-family rule gives no credit to a clone: TeX Gyre and URW base 35 are t
 
 ## By requirement
 
-`train.style breakdown` splits the catalog benchmark's test queries, every family on text never trained on, by the requirements ([report](style-breakdown.json)), with the same script-aware search and twin credit; the figures are the shipped model's (`pangram-30k`), ranked as the page ranks since use counts ([below](#use)). Whole, 90.6% in the top five and 67.0% first; by likeness alone the same model read 93.1% and 73.2%, and the benchmark asks for every family equally often, where the page is asked for some far more.
+`train.style breakdown` splits the catalog benchmark's test queries, every family on text never trained on, by the requirements ([report](style-breakdown.json)), with the same script-aware search and twin credit; the figures are the shipped model's (`pangram-30k`), ranked as the page ranks since use counts ([below](#use)). Whole, 90.3% in the top five and 68.0% first; by likeness alone the same model read 93.1% and 73.2%, and the benchmark asks for every family equally often, where the page is asked for some far more.
 
-Decorative styles are the easy ones: slab geometric 99.3% (153 queries), serif didone 99.0% (206), theme medieval 98.8%, slab humanist 98.5%, theme shaded 98.1%; display 96.2% and handwriting 95.9% as categories. Plain text faces are the hard ones, because many of them look alike and the best known of them comes first: sans geometric 84.4%, sans humanist 86.7%, sans neo-grotesque 87.5%, serif transitional 89.9%, sans serif overall 86.1%. So a collected catalog of brush or script faces needs coverage, not training.
+Decorative styles are the easy ones: slab geometric and serif didone 100% (153 and 206 queries), slab humanist 98.8%, theme blackletter 98.4%, slab clarendon 98.2%; display 96.5% and handwriting 96.0% as categories. Plain text faces are the hard ones, because many of them look alike and the best known of them comes first: sans geometric and sans grotesque 82.5%, sans neo-grotesque 84.9%, sans humanist 87.1%, serif transitional 87.2%, sans serif overall 85.5%. So a collected catalog of brush or script faces needs coverage, not training.
 
-Length matters as expected: 88.4% at 5–7 characters, 93.3% at 8–10. Latin reads 91.4%, other scripts 83.3% on their own letters, Chinese 62.2% (418 queries).
+Length matters as expected: 88.2% at 5–7 characters, 92.7% at 8–10. Latin reads 90.9%, other scripts 85.2% on their own letters, Chinese 62.2% (418 queries).
 
 The shipped catalog holds every case and script of a face, which hides how little style crosses between letterforms. With one kind of reference removed for every family:
 
 | Query | References kept | Top-5 | With every reference |
 |---|---|---:|---:|
-| Capitals | lowercase only | 59.8% | 91.9% |
-| Lowercase | capitals only | 64.4% | 90.5% |
-| Other scripts | Latin only | 57.2% | 83.3% |
-| Chinese | Latin only | 41.0% | 61.6% |
+| Capitals | lowercase only | 60.7% | 91.1% |
+| Lowercase | capitals only | 67.1% | 90.0% |
+| Other scripts | Latin only | 57.3% | 85.2% |
+| Chinese | Latin only | 39.4% | 61.1% |
 
 A catalog built from one case or from Latin alone, like most collected previews, finds capitals, other scripts and Chinese far less often. Style transfer across case and script is still the next thing to train.
 
@@ -439,26 +439,42 @@ The line reader learned digits with them ([reader.md](reader.md)): before, it re
 
 ## Use
 
-Two fonts that look alike in a crop are not equally likely to be the one on the page. Ranked by likeness alone among a hundred thousand families, Helvetica lost its own crops to fonts few have met. Four changes, none touching the model, answer that.
+Two fonts that look alike in a crop are not equally likely to be the one on the page. Ranked by its nearest row alone among a hundred thousand families, Helvetica lost its own crops to fonts few have met. Five changes, none touching the model, answer that.
 
-**Use counts where a crop leaves doubt.** `scripts/popularity.mjs` gives each family a level from 0 to 13: the whole doublings of its share of use above one in 100,000, its share being the mean of two, the sites its text was drawn on (32,214 development sites of the web screens, [photos.md](photos.md#web-screens)) and the forum answers that named it (87,233 development threads). The ranking adds to a family's score an eighteenth of the doubt for each level, the doubt being what the best likeness leaves below 1, at most 0.15 (`matchReadings`, src/catalog.mjs). A near-perfect match leaves almost none, so a clear crop of a rare font still names it. The sites were drawn on a Mac; where a Mac draws San Francisco, Times or Courier, Windows draws Segoe UI, Times New Roman or Courier New, and such a site counts for both.
+**Use counts where a crop leaves doubt.** `scripts/popularity.mjs` gives each family a level from 0 to 13: the whole doublings of its share of use above one in 100,000, its share being the mean of two, the sites its text was drawn on (32,214 development sites of the web screens, [photos.md](photos.md#web-screens)) and the forum answers that named it (87,233 development threads). The ranking adds to a family's votes a twenty-second of the doubt for each level, the doubt being what the best likeness leaves below 1, at most 0.1 (`matchReadings`, src/catalog.mjs). A near-perfect match leaves almost none, so a clear crop of a rare font still names it. The sites were drawn on a Mac; where a Mac draws San Francisco, Times or Courier, Windows draws Segoe UI, Times New Roman or Courier New, and such a site counts for both. A name DaFont shares with another catalog is counted once for each when a line of the two looks otherwise (cosine under .6): DaFont's own takes the answers that linked to it, its namesake the rest.
 
-**Rows learned from use.** A reference is drawn clean, black on white; on a page the same font is fourteen pixels tall, grey on blue and hinted. `scripts/learned.mjs` takes the crops of a font on the development sites, 600 a font at most, and adds their centres, one for every two crops and 300 at most, to the font's rows: 16,108 rows. They count a twenty-fifth less than a drawn one: made of real crops they lie nearer every real crop, the wrong ones too. 172 families no catalog held, met on three sites or more, make a catalog of their own, Seen on websites (`in-use`): a name, its weights and those centres, nothing of a file.
+**Rows learned from use.** A reference is drawn clean, black on white; on a page the same font is fourteen pixels tall, grey on blue and hinted, and on a poster bent and outlined. `scripts/learned.mjs` takes a font's pictures from three places, none of them ever read in a test: the development sites, the development forum threads, each by the answer the asker accepted, and the specimens in Wikipedia's articles on typefaces. Their centres, one for every two pictures and 300 at most, join the font's rows: 41,264 rows from 74,199 pictures. A thread's line was cut by a machine, so a picture under .55 from every row of its font is left out. Learned rows count a fiftieth less than drawn ones. A font no catalog holds, met in two places or shown by one article, is learned the same way: 2,414 families make a catalog of their own, Seen in use (`in-use`): a name, its weights and those centres, nothing of a file.
+
+**Votes.** One row near a crop may be chance; several of one font seldom are. Each row votes for its family, e-fold less for every fortieth its cosine falls short of 1, and the families rank by their votes: the log-sum-exp of a family's likenesses in place of their maximum. A family of forty cuts has hundreds of rows, PP Neue Corp 980, and by number alone outvoted the font a crop showed: past four, a family's drawn rows count together as the root of how many they are. The score a match shows stays the cosine of its nearest row.
+
+**One typeface, one family.** A source that sells or stores a typeface by its cuts split it: Gilroy-Bold beside Gilroy, DM Sans 24pt beside DM Sans, Acumin Variable beside Acumin, Circular Std for LL Circular. They are one family now, every face kept.
 
 **Every script a crop may be in.** The search used to keep the fonts of the one script the model thought likeliest; digits, which every script shares, could read as Cyrillic and hide every font that draws Latin alone. It keeps now the fonts of each script given a twentieth or more, and a font is matched in the scripts it is met in, so Hiragino, indexed by its Latin letters, is found by its kana.
 
-**Popular.** The page opens with the families people meet: Google Fonts and every other family of level 2 and up, 8,719 in all, 3.05 MB with the model where All is 13. On websites it finds what All finds.
+**Popular.** The page opens with the families people meet: Google Fonts, every other family of level 2 and up, and, at that level at least, the classics of [classics.json](classics.json), 408 typefaces by hand, and those foundries and designers showed in the last months (`scripts/watch.mjs`), where a catalog holds them: 8,453 families in all, 4.5 MB with the model where All is 14. On websites it finds what All finds.
 
-The weight is a trade. Exact family, in Popular, on pictures held out from all of the above, and on two sets where every font is asked for equally often:
+What each part gives, on 2,400 website lines and 2,400 forum requests of held-out sites and threads, none of them among the ones [photos.md](photos.md#popular-fonts) reports, and on 2,400 rendered crops, where every Google family is asked for equally often; in Popular, every line of the table over the same catalogs, a font in several of them counted as one:
 
-| First / top five | Queries | Likeness alone | 1/36 | 1/27 | 1/18 (shipped) | 1/12 |
-|---|---:|---:|---:|---:|---:|---:|
-| Text on held-out websites, fonts as often as met | 1,200 | 34.1 / 53.2% | 42.8 / 62.1% | 43.8 / 63.9% | 44.1 / 66.6% | 44.6 / 67.8% |
-| Held-out forum requests | 800 | 9.6 / 15.6% | 10.8 / 16.9% | 10.6 / 17.0% | 10.8 / 17.6% | 10.6 / 17.5% |
-| WhatFontIs-Bench photographs, 20 a font | 800 | 18.0 / 32.1% | 19.5 / 31.4% | 18.6 / 31.1% | 16.6 / 30.8% | 14.4 / 29.1% |
-| Rendered crops, every Google family equally | 1,200 | 63.0 / 88.3% | 59.0 / 86.2% | 58.3 / 85.0% | 54.8 / 82.0% | 48.8 / 77.3% |
+| First / top five | Websites | Forum requests | Rendered crops |
+|---|---:|---:|---:|
+| The nearest row, no use | 42.6 / 63.2% | 17.0 / 27.7% | 71.0 / 90.2% |
+| The nearest row, use at an eighteenth, as first released | 47.7 / 69.0% | 16.4 / 27.8% | 66.9 / 87.1% |
+| Votes, every row alike, no use | 45.8 / 65.5% | 16.2 / 27.8% | 71.9 / 90.0% |
+| Votes, every row alike, use at a twenty-eighth | 49.5 / 70.1% | 17.4 / 28.4% | 69.2 / 87.9% |
+| Votes, drawn rows by their root, no use | 49.0 / 68.9% | 18.2 / 29.6% | 72.0 / 89.9% |
+| Votes, drawn rows by their root, use at a twenty-eighth | 51.6 / 71.3% | 18.3 / 30.2% | 68.6 / 87.5% |
+| The same, use at a twenty-second (shipped) | 52.6 / 71.5% | 18.5 / 30.1% | 67.1 / 86.5% |
+| The same, use at a fifteenth | 51.8 / 70.8% | 18.5 / 30.3% | 64.2 / 84.4% |
 
-**The price is real:** a rarely used family comes among the first five on its own rendered crop six points less often than by likeness alone, and first eight points less. The page is for the fonts people ask about, and there the same weight gains thirteen. The benchmark tables above this section, read by likeness alone, stand for the model, not for the ranking. The weight was first chosen on 2,929 held-out website lines, the 1,200 of [photos.md](photos.md#popular-fonts) among them; this table's are others, and it stays. The density of the learned rows and their twenty-fifth were chosen on this table's website lines, so its column for the shipped weight is a little kind; photos.md's lines had no part in that choice.
+**The price is real.** Use takes five points of first place from rendered crops, where a rare family is asked for as often as Roboto, and gives three and a half to websites. The page is for the fonts people ask about, and there the same weight gains. The constants were chosen on these same pictures, so the table is a little kind to the shipped row; photos.md's pictures had no part in choosing these. The benchmark tables above this section, read by likeness alone, stand for the model, not for the ranking.
+
+Tried and left out, on the same pictures:
+
+- A correction for every family, fitted on 100,899 development pictures so that each is named as often as it is met: forum requests +3 first and +2 in the top five, websites a point lower first and two and a half in the top five, rendered crops twelve points lower first. It learns which fonts are asked for, which use already says, at the cost of the rest.
+- Only a family's two to twenty-four nearest rows voting: no better than all of them.
+- Copies of a font in several catalogs voting together: within half a point.
+- A 64 × 64 linear map over the model's output, fitted on the development pictures: websites +2 in the top five, forum +3, rendered crops -3.
+- Drawn rows moved by training, or a map for the crop's side alone: nothing.
 
 ## Crop edges
 

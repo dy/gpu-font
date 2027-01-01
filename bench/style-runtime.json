@@ -7,9 +7,9 @@
   "embeddingError": 4.865969727707586e-7,
   "timing": {
     "adapter": "metal-3",
-    "initializationMs": 36.29999999701977,
-    "warmWindowP50Ms": 1.6999999955296516,
-    "warmWindowP95Ms": 3.100000001490116,
+    "initializationMs": 20,
+    "warmWindowP50Ms": 0.7999999970197678,
+    "warmWindowP95Ms": 1.7999999970197678,
     "samples": 20,
     "width": 128,
     "height": 48
@@ -18,8 +18,8 @@
     "text": "Quiet rivers flow",
     "font": "56px serif",
     "median": "of 9 WebGPU and 3 CPU matches after one warm-up",
-    "webgpuMs": 31.100000001490116,
-    "cpuMs": 999.5
+    "webgpuMs": 30.100000001490116,
+    "cpuMs": 1111.8000000044703
   },
   "payload": [
     {
@@ -31,10 +31,10 @@
     },
     {
       "path": "models/encoder/google-fonts.json",
-      "sha256": "09b873c2c203a4b81060473932c2f894719d17acd0b5ac628b403d33c2fa0486",
-      "bytes": 5073880,
-      "gzipBytes": 1596282,
-      "brotliBytes": 1329264
+      "sha256": "75e9ea2900b4dc5aa473e58f386d2353dc405f0e06742f98c071d5adf5f5cbd9",
+      "bytes": 5196390,
+      "gzipBytes": 1664423,
+      "brotliBytes": 1391901
     },
     {
       "path": "src/network.mjs",
@@ -52,10 +52,10 @@
     },
     {
       "path": "src/catalog.mjs",
-      "sha256": "4f8d339b476a801cd3e1b6b4c3ddb1a67bf331ddfb30e19ad8891e21e74a9efd",
-      "bytes": 21780,
-      "gzipBytes": 7847,
-      "brotliBytes": 6918
+      "sha256": "17a4e64d6c98e88a7b24f689a46ce85d11784dd0e16b707fe8ea7f664bcb1ead",
+      "bytes": 23222,
+      "gzipBytes": 8344,
+      "brotliBytes": 7355
     },
     {
       "path": "src/prepare.mjs",
@@ -79,6 +79,6 @@
       "brotliBytes": 2592
     }
   ],
-  "componentBytes": 5647546,
+  "componentBytes": 5771498,
   "scope": "Existing CPU/Metal convolution kernels with native encoder outputs. Single-window projection timing excludes image preparation and catalog search; match timing is one whole match in Chromium through createMatcher. Bytes include encoder, catalog and existing inference/preparation modules; include catalog parsing/ranking; exclude demo and optional font previews."
 }

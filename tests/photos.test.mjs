@@ -12,16 +12,19 @@ test('a photo counts at the first row that names the true family, or folds it in
   assert.equal(rankOf(rows, 'Inter'), null)
   assert.equal(rankOf([], 'Inter'), null)
 })
-test('catalog names cover every shipped family, each in the catalog that ships it', async () => {
+// A name without a Latin letter or a digit, ひな明朝, is no key: an unknown name would find it.
+test('catalog names cover every shipped family with a Latin letter or a digit, each in the catalog that ships it', async () => {
   const names = await catalogNames(), { catalogs } = await import('../src/match.mjs'), all = new Set()
   const seen = []
   for (const [id, url] of Object.entries(catalogs)) {
     for (const face of JSON.parse(await readFile(url)).faces) {
+      if (!normalize(face.family)) continue
       const entry = names.get(normalize(face.family)); assert.ok(entry.catalogs.includes(id), face.family)
       assert.equal(entry.catalog, [...seen, id].find(c => entry.catalogs.includes(c)), face.family); all.add(normalize(face.family))
     }
     seen.push(id)
   }
+  assert.ok(!names.has(''))
   for (const [key, { family }] of names) if (!all.has(key)) assert.ok(family.endsWith(' Variable') && normalize(family) === key + 'variable', `${key} names ${family}`)
   assert.ok([...names.values()].some(e => e.catalogs.length > 1), 'some family name is in more than one catalog')
 })

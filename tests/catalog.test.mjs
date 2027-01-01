@@ -199,21 +199,36 @@ test('one family held by several catalogs is one row, at its best-ranked copy, w
   assert.deepEqual(named('DM Sans 9pt', 'DM Sans', 'Bricolage Grotesque 12pt Condensed', 'Bricolage Grotesque'), [['DM Sans', ['DM Sans 9pt']], ['Bricolage Grotesque 12pt Condensed', []], ['Bricolage Grotesque', []]])
 })
 test('use ranks a doubtful crop, never a certain one, and lifts no font that looks otherwise', () => {
-  const row = angle => Array.from({ length: 64 }, (_, d) => d === 0 ? Math.cos(angle) * 127 : d === 1 ? Math.sin(angle) * 127 : 0), at = { rare: 0, common: .1, apart: 1.2 }, ids = Object.keys(at), levels = { common: 12, apart: 13 }
+  const row = angle => Array.from({ length: 64 }, (_, d) => d === 0 ? Math.cos(angle) * 127 : d === 1 ? Math.sin(angle) * 127 : 0), at = { rare: 0, common: .07, apart: 1.2 }, ids = Object.keys(at), levels = { common: 12, apart: 13 }
   const catalog = (levels) => readCatalog({ version: 3, kind: 'font-catalog', ...binding, dimensions: 64, faces: ids.map(id => ({ id, familyId: id, family: id, ...(id in levels && { level: levels[id] }) })),
     vectors: { encoding: 'int8-base64', shape: [ids.length, 64], data: Buffer.from(Int8Array.from(ids.flatMap(id => row(at[id]))).buffer).toString('base64'), scales: ids.map(() => 1 / 127), owners: ids.map((_, i) => i) } }, binding)
   const order = (angle, c = catalog(levels)) => matchReadings([row(angle)], c).map(m => m.family)
   assert.deepEqual(order(0), ['rare', 'common', 'apart'])                            // read with certainty: its letters decide
-  assert.deepEqual(order(-.5), ['common', 'rare', 'apart'])                          // both far: cosines .88 and .83, doubt .12, twelve levels .08
+  assert.deepEqual(order(-.5), ['common', 'rare', 'apart'])                          // both far: cosines .88 and .84, doubt .1, twelve levels .055
   assert.deepEqual(order(-.5, catalog({})), ['rare', 'common', 'apart'])             // no use known: by likeness alone
   const [first, ...rest] = matchReadings([row(-.5), row(-1)], catalog(levels))
-  assert.ok(Math.abs(first.score - Math.cos(.6)) < .01 && first.likely > first.score, 'the score stays the cosine, at the best reading')
-  assert.ok([first, ...rest].every(m => m.likely <= 1 && m.likely - m.score <= .15 * 13 / 18 + 1e-9))
+  assert.ok(Math.abs(first.score - Math.cos(.57)) < .01 && first.likely > first.score, 'the score stays the cosine, at the best reading')
+  assert.ok([first, ...rest].every(m => m.likely <= 1 && m.likely - m.score <= .1 * 13 / 22 + 1e-9))
   assert.deepEqual(matchReadings([row(-.5)], catalog(levels)).map(m => m.family), matchReadings([row(-.5), row(-.5)], catalog(levels)).map(m => m.family))
   // Two readings keep each family's better score, as if each were ranked alone.
   const alone = [-.5, 1].map(angle => new Map(matchCatalog(row(angle), catalog({})).map(m => [m.family, m.score])))
   for (const m of matchReadings([row(-.5), row(1)], catalog({}))) assert.equal(m.score, Math.max(...alone.map(scores => scores.get(m.family))))
   for (const level of [0, 15, 1.5, '3']) assert.throws(() => catalog({ rare: level }), /catalog faces/)
+})
+test('the rows of a font vote: several near ones outweigh a single nearer one, far ones count for nothing', () => {
+  const row = angle => Array.from({ length: 64 }, (_, d) => d === 0 ? Math.cos(angle) * 127 : d === 1 ? Math.sin(angle) * 127 : 0)
+  const order = rows => { const ids = Object.keys(rows), all = ids.flatMap((id, i) => rows[id].map(angle => [i, angle]))
+    return matchReadings([row(0)], readCatalog({ version: 3, kind: 'font-catalog', ...binding, dimensions: 64, faces: ids.map(id => ({ id, familyId: id, family: id })),
+      vectors: { encoding: 'int8-base64', shape: [all.length, 64], data: Buffer.from(Int8Array.from(all.flatMap(([, angle]) => row(angle))).buffer).toString('base64'), scales: all.map(() => 1 / 127), owners: all.map(([i]) => i) } }, binding)) }
+  const named = matches => matches.map(m => m.family), cuts = Array.from({ length: 64 }, (_, i) => .5 + i / 1e4)
+  assert.deepEqual(named(order({ one: [.3], cuts })), ['one', 'cuts'])                   // sixty-four cuts are not sixty-four votes, which would win
+  assert.ok(64 * Math.exp(40 * (Math.cos(.5) - 1)) > Math.exp(40 * (Math.cos(.3) - 1)))
+  assert.deepEqual(named(order({ one: [.3], many: [.32, .33, -.32] })), ['many', 'one'])
+  assert.deepEqual(named(order({ one: [.3], many: [.6, .61, -.6] })), ['one', 'many'])   // near one another, far from the crop
+  assert.deepEqual(named(order({ one: [.3], same: [.31, 1.5, 1.6, 1.7] })), ['one', 'same'])
+  // The order is the votes'; the score stays the nearest row's cosine and the first stands at the best of them, so none passes 1.
+  const [first, second] = order({ one: [.3], many: [.32, .33, -.32] })
+  assert.ok(first.score < second.score && Math.abs(first.likely - second.score) < 1e-9 && second.likely < first.likely)
 })
 test('source embedding averages normalized windows, retaining direction rather than projection magnitude', () => {
   const a = vector(0, 100), b = vector(1, 1), embedding = embedWindows([a, b])
@@ -252,9 +267,9 @@ test('base64 accepts exactly padded standard base64, as the grouped pattern it r
 })
 
 test('unionCatalogs searches read catalogs as one, owners shifted past earlier faces', async () => {
-  const { unionCatalogs, rankCatalog } = await import('../src/catalog.mjs')
+  const { unionCatalogs, rankCatalog, weigh } = await import('../src/catalog.mjs')
   const axis = i => { const v = new Float32Array(128); v[i] = 1; return v }
-  const read = (faces, rows, owners) => ({ faces, vectors: Float32Array.from(rows.flatMap(r => [...r])), owners, families: new Set(faces.map(f => f.familyId)).size, dimensions: 128 })
+  const read = (faces, rows, owners) => ({ faces, vectors: Float32Array.from(rows.flatMap(r => [...r])), owners, weights: weigh(faces, owners), families: new Set(faces.map(f => f.familyId)).size, dimensions: 128 })
   const a = read([{ id: 'a/400', familyId: 'a', family: 'A' }], [axis(0)], [0])
   const b = read([{ id: 'b/400', familyId: 'b', family: 'B' }, { id: 'b/700', familyId: 'b', family: 'B' }], [axis(1), axis(2)], [0, 1])
   const all = unionCatalogs([a, b])
@@ -263,21 +278,22 @@ test('unionCatalogs searches read catalogs as one, owners shifted past earlier f
   for (const [query, id] of [[axis(0), 'a/400'], [axis(1), 'b/400'], [axis(2), 'b/700']]) assert.equal(rankCatalog(query, all)[0].face.id, id)
   // A family in two catalogs counts once; nothing joins to an empty catalog.
   assert.equal(unionCatalogs([a, a]).families, 1)
-  assert.deepEqual(unionCatalogs([]), { faces: [], vectors: new Float32Array(0), owners: [], families: 0, dimensions: undefined })
+  assert.deepEqual(unionCatalogs([]), { faces: [], vectors: new Float32Array(0), owners: [], weights: new Float32Array(0), families: 0, dimensions: undefined })
 })
 
 test('subsetCatalog keeps the accepted faces with their own rows, owners renumbered, and ranks them as the whole would', async () => {
   const { subsetCatalog } = await import('../src/catalog.mjs')
   const axis = i => { const v = new Float32Array(128); v[i] = 1; return v }
   const faces = [{ id: 'a/400', familyId: 'a', family: 'A', sourceId: 'x' }, { id: 'b/400', familyId: 'b', family: 'B', sourceId: 'y' }, { id: 'a/700', familyId: 'a', family: 'A', sourceId: 'x' }]
-  const whole = { faces, vectors: Float32Array.from([axis(0), axis(1), axis(2), axis(3)].flatMap(r => [...r])), owners: [0, 1, 2, 2], families: 2, dimensions: 128 }
+  const whole = { faces, vectors: Float32Array.from([axis(0), axis(1), axis(2), axis(3)].flatMap(r => [...r])), owners: [0, 1, 2, 2], weights: Float32Array.of(.1, .2, .3, .4), families: 2, dimensions: 128 }
   const before = structuredClone(whole), x = subsetCatalog(whole, f => f.sourceId === 'x')
   assert.deepEqual(whole, before, 'The whole catalog is left as it was')
   assert.deepEqual([x.faces.map(f => f.id), x.owners, x.families], [['a/400', 'a/700'], [0, 1, 1], 1])
   assert.deepEqual(x.vectors, Float32Array.from([axis(0), axis(2), axis(3)].flatMap(r => [...r])))
+  assert.deepEqual(x.weights, Float32Array.of(.1, .3, .4), 'A row weighs in its source what it weighs in the whole')
   for (const [query, id] of [[axis(0), 'a/400'], [axis(3), 'a/700']]) assert.equal(rankCatalog(query, x)[0].face.id, id)
   assert.deepEqual(rankCatalog(axis(1), x).map(m => m.family), ['a'], 'Faces left out never rank')
-  assert.deepEqual(subsetCatalog(whole, () => false), { faces: [], vectors: new Float32Array(0), owners: [], families: 0, dimensions: 128 })
+  assert.deepEqual(subsetCatalog(whole, () => false), { faces: [], vectors: new Float32Array(0), owners: [], weights: new Float32Array(0), families: 0, dimensions: 128 })
   assert.deepEqual(subsetCatalog(whole, () => true), whole, 'Keeping every face is the same catalog')
   assert.deepEqual(subsetCatalog(x, f => f.id === 'a/700'), subsetCatalog(whole, f => f.id === 'a/700'), 'A subset of a subset is the subset of the whole')
 })

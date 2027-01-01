@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { bands, chooseLines, cssStyle, ownerOf, stated, styleIn, styleOf } from '../scripts/specimens.mjs'
+import { SITES, axesOf, bands, chooseLines, ownerOf, settingStyle, stated, styleIn, styleOf } from '../scripts/specimens.mjs'
 
 test('a style is named by the page\'s own font name, less the family\'s', () => {
   const cases = [['Brinell ExtraLight Italic', 'brinell', 'ExtraLight Italic'], ['rosco-jr-light-italic', 'rosco-jr', 'Light Italic'], ['rosco-jr-regular-normal', 'rosco-jr', 'Regular'],
@@ -10,17 +10,29 @@ test('a style is named by the page\'s own font name, less the family\'s', () => 
   for (const [font, family, style] of cases) assert.equal(styleOf(font, family), style, font)
 })
 
-test('one font name set at several weights takes its style from the page\'s weight and slope', () => {
-  assert.equal(cssStyle('Regular', { weight: '600', style: 'normal' }), 'SemiBold')
-  assert.equal(cssStyle('Regular', { weight: '400', style: 'italic' }), 'Italic')
-  assert.equal(cssStyle('Regular', { weight: '700', style: 'italic' }), 'Bold Italic')
-  assert.equal(cssStyle('Black', { weight: '400', style: 'normal' }), 'Black')  // the font's own name says it
-})
-
 test('a variable font\'s style is the one its line names, a sentence naming none', () => {
   const read = text => styleIn(text, 'Reckham')
   assert.deepEqual(['Reckham №1 Demi Italic', '№3 Bold', 'Extra Bold', 'Medium Italic', '№74 Italic', 'Italic'].map(read), ['№1 Demi Italic', '№3 Bold', 'Extra Bold', 'Medium Italic', '№74 Italic', 'Italic'])
   assert.deepEqual(['Reckham', 'Light the fire', 'Bold & Bouncy', 'Reckham №4 Series'].map(read), [null, null, null, null])
+})
+
+test('a font set at weights is a face where the weight has a name, the page\'s own before the common one', () => {
+  assert.deepEqual(axesOf('"MONO" 100, "slnt" -11, "wght" 600'), { MONO: 100, slnt: -11, wght: 600 }); assert.deepEqual(axesOf('normal'), {})
+  const at = (style, weight, slant = 'normal', variation = 'normal', called) => settingStyle(style, { weight, style: slant, variation }, called)
+  assert.equal(at('Regular', '400', 'normal', '"wght" 600'), 'SemiBold'); assert.equal(at('Regular', '400', 'italic', '"wght" 400'), 'Italic')
+  assert.equal(at('Regular', '400', 'normal', '"MONO" 100, "slnt" -11, "wght" 300'), 'Mono Light Italic')
+  assert.equal(at('Mono', '900'), 'Mono Black'); assert.equal(at('Mono', '400'), 'Mono'); assert.equal(at('Regular', '400'), 'Regular')
+  assert.equal(at('Regular', '450', 'italic', 'normal', new Map([[450, 'Book']])), 'Book Italic')
+  assert.equal(at('Regular', '994.75', 'normal', '"opsz" 18'), null); assert.equal(at('Regular', '400', 'normal', '"MONO" 60, "wght" 400'), null)
+})
+
+test('a page\'s own font is read by the foundry\'s way of naming it, its interface\'s by none', () => {
+  const read = (id, css, slug) => SITES[id].font(css, slug)
+  assert.equal(read('klim', 'k-soehne-vf'), 'soehne'); assert.equal(read('klim', 'SOEHNE'), null)
+  assert.equal(styleOf(read('grilli', 'GT-Sectra-Latin-Cyrillic-Greek-Vietnamese-VF'), 'gt-sectra'), 'Regular'); assert.equal(read('grilli', 'GT-America-Arabic-VF'), null)
+  assert.equal(read('swiss-typefaces', 'Suisse Int’l'), "Suisse Int'l"); assert.equal(read('swiss-typefaces', 'Suisse Intl'), null)
+  assert.equal(styleOf(read('production-type', 'Cardinal Classic Short Medium Italic display'), 'cardinal'), 'Classic Short Medium Italic')
+  assert.equal(read('displaay', 'font-e3049fbb', 'roobert'), 'roobert')
 })
 
 test('a style\'s name states its weight and slope', () => {
@@ -37,6 +49,7 @@ test('a font belongs to the typeface with the longest name it starts with, and t
 test('a face keeps its most lettered distinct lines and its own name last, for the picture', () => {
   assert.deepEqual(chooseLines(['Brinell', ' Quirky  spud boys ', 'Quirky spud boys', 'Aa', 'Bold', 'Sphinx of black quartz', 'noon'], 'Brinell'), ['Sphinx of black quartz', 'Quirky spud boys', 'Bold', 'Brinell'])
   const kept = chooseLines(['Brinell', 'Bold', 'Quirky spud boys', 'Aa'], 'Brinell'); assert.deepEqual(kept, ['Quirky spud boys', 'Bold', 'Brinell'])
+  assert.deepEqual(chooseLines(['Кіло', 'Kilo'], 'Brinell'), ['Kilo']); assert.deepEqual(chooseLines(['やさしい'], 'Brinell', false), ['やさしい'])
 })
 
 // A white picture with rows of black drawn as [top, bottom, left, right].

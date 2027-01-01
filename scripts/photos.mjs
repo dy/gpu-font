@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { chromium } from 'playwright'
 
-export const normalize = name => name.toLowerCase().replace(/[^a-z0-9]/g, '')
+export const normalize = name => name.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g, '')  // Aperçu is Apercu, Söhne Sohne
 
 // 1-based row whose family, or a family folded into it, has the true name, or whose family id is one of `twins`, the
 // families the teacher finds indistinguishable from the true one in any script, across catalogs; null when none of `rows` is.
@@ -34,13 +34,14 @@ export function accuracy(list) {
 
 // Family names of every shipped catalog, normalized, with the catalog each belongs to.
 // A family name may sit in several catalogs (Lato in Google Fonts and Adobe Fonts): `catalog` is the first that holds it in the
-// shipped order, Google Fonts first, so its training role applies; `catalogs` lists them all.
+// shipped order, Google Fonts first, so its training role applies; `catalogs` lists them all, `ids` the family's id in each.
 export async function catalogNames() {
   const { catalogs } = await import('../src/match.mjs'), names = new Map()
   for (const [id, url] of Object.entries(catalogs))
     for (const face of JSON.parse(await readFile(url)).faces) {
       const key = normalize(face.family), known = names.get(key)
-      if (known) { if (!known.catalogs.includes(id)) known.catalogs.push(id) } else names.set(key, { catalog: id, catalogs: [id], familyId: face.familyId, family: face.family })
+      if (!key) continue  // a name without a Latin letter or a digit is no key: ひな明朝 is not every such font
+      if (known) { if (!known.ids[id]) { known.catalogs.push(id); known.ids[id] = face.familyId } } else names.set(key, { catalog: id, catalogs: [id], ids: { [id]: face.familyId }, familyId: face.familyId, family: face.family })
     }
   for (const [key, home] of [...names]) { const fixed = normalize(home.family.replace(/ Variable$/, '')); if (fixed && !names.has(fixed)) names.set(fixed, home) }  // PP Mori, held as PP Mori Variable
   return names

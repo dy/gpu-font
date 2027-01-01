@@ -17,7 +17,7 @@ from scripts.corpus import ROOT
 from train.style_data import Preparer, text, tensors, skeleton, sketch, COMMON
 from train.style_teacher import distances, twins, enumerate_faces
 from train.style_catalog import kinds, LATIN
-from train.style import family_levels, with_use, Heads, Setup, losses, nearest, twin_rows, architecture_of, benchmark_of, run_seed, train, CATEGORIES, StoredViews, adapt_heads, possible, with_learned
+from train.style import family_levels, row_votes, with_use, Heads, Setup, losses, nearest, twin_rows, architecture_of, benchmark_of, run_seed, train, CATEGORIES, StoredViews, adapt_heads, possible, with_learned
 from train.style_data import damage, init as init_stream, sample as sample_view, STATE, Stream
 from train.encoder_data import save
 from train.ten_model import Classifier, CORPUS_ARCH, LARGE_ARCH, WIDER_ARCH
@@ -34,18 +34,16 @@ def line(width=90, height=30, seed=0):
 
 
 class FoldReadingsTests(unittest.TestCase):
-    def test_a_pictures_readings_fold_into_its_principal_row_each_family_at_its_best(self):
+    def test_a_pictures_readings_fold_into_its_principal_row_each_reference_at_its_nearest(self):
         from train.style import fold_readings
         samples = [{'picture': 'a', 'reading': 'as it is', 'line': 0}, {'picture': 'a', 'reading': 'cleaned', 'line': 0}, {'picture': 'a', 'reading': 'turned', 'line': 0},
                    {'family': 'alone'}, {'picture': 'b', 'reading': 'as it is', 'line': 0}, {'picture': 'b', 'reading': 'cleaned', 'line': 1}]
-        scores = np.array([[.1, .9, .3], [.5, .2, .4], [.6, .1, .0], [.7, .7, .7], [.2, .3, .4], [.9, .0, .1]], np.float32)
-        best = np.arange(18).reshape(6, 3)
-        folded, rows, keep = fold_readings(samples, scores, best)
+        sims = np.array([[.1, .9, .3], [.5, .2, .4], [.6, .1, .0], [.7, .7, .7], [.2, .3, .4], [.9, .0, .1]], np.float32)
+        folded, keep = fold_readings(samples, sims)
         self.assertEqual(keep, [1, 3, 4])  # a's cleaned first line, the lone sample, b's first reading (its cleaned reading is of another line)
         np.testing.assert_array_equal(folded, np.array([[.6, .9, .4], [.7, .7, .7], [.9, .3, .4]], np.float32))
-        np.testing.assert_array_equal(rows, [[6, 1, 5], [9, 10, 11], [15, 13, 14]])
         single = [{'family': 'x'}, {'family': 'y'}]
-        f, r, k = fold_readings(single, scores[:2], best[:2]); self.assertEqual(k, [0, 1]); np.testing.assert_array_equal(f, scores[:2]); np.testing.assert_array_equal(r, best[:2])
+        f, k = fold_readings(single, sims[:2]); self.assertEqual(k, [0, 1]); np.testing.assert_array_equal(f, sims[:2])
 
 
 class StyleDataTests(unittest.TestCase):
@@ -339,21 +337,22 @@ class HeadExportTests(unittest.TestCase):
 
 class Use(unittest.TestCase):
     def test_use_ranks_as_the_page_ranks(self):
-        # Against src/catalog.mjs itself: the report and the page must order the same scores alike.
+        # Against src/catalog.mjs itself: the report and the page must order the same rows alike, one a family or several.
         rng = np.random.default_rng(7); cases = []
-        for best in (.99, .9, .7, .4):
-            scores = np.clip(best - np.r_[0, rng.uniform(0, .2, 11)], -1, 1); cases.append((scores.tolist(), rng.integers(0, 14, 12).tolist()))
-        program = """import { matchReadings } from './src/catalog.mjs'
+        for best, learned in ((.99, 0), (.9, 0), (.7, 6), (.4, 6)):
+            scores = np.clip(best - np.r_[0, rng.uniform(0, .2, 29)], -1, 1); owners = np.r_[np.arange(12), rng.integers(0, 2, 12), rng.integers(0, 12, 6)]; cases.append((scores.tolist(), owners.tolist(), rng.integers(0, 14, 12).tolist(), learned))
+        program = """import { matchReadings, weigh } from './src/catalog.mjs'
 const cases = JSON.parse(process.argv[1])
-console.log(JSON.stringify(cases.map(([scores, levels]) => {
-  const faces = scores.map((_, i) => ({ id: `${i}/400`, familyId: `${i}`, family: `F${i}`, level: levels[i] || undefined }))
-  const rows = new Float32Array(scores.flatMap(s => [s, Math.sqrt(1 - s * s)]))
-  return matchReadings([new Float32Array([1, 0])], { dimensions: 2, faces, vectors: rows, owners: faces.map((_, i) => i) }).map(m => [Number(m.family), m.likely])
+console.log(JSON.stringify(cases.map(([scores, owners, levels, learned]) => {
+  const faces = levels.map((level, i) => ({ id: `${i}/400`, familyId: `${i}`, family: `F${i}`, level: level || undefined }))
+  const vectors = new Float32Array(scores.flatMap(s => [s, Math.sqrt(1 - s * s)]))
+  return matchReadings([new Float32Array([1, 0])], { dimensions: 2, faces, vectors, owners, weights: weigh(faces, owners, learned) }).map(m => [Number(m.family), m.likely])
 })))"""
         out = subprocess.run(['node', '--input-type=module', '-e', program, json.dumps(cases)], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(out.returncode, 0, out.stderr[-800:])
-        for (scores, levels), ranked in zip(cases, json.loads(out.stdout)):
-            likely = with_use(np.array(scores), np.array(levels, float))
+        for (scores, owners, levels, learned), ranked in zip(cases, json.loads(out.stdout)):
+            of = [np.array(owners) == f for f in range(12)]; rows = [np.array(scores)[own] for own in of]; taught = np.arange(30) >= 30 - learned
+            likely = with_use(np.array([r.max() for r in rows]), np.array(levels, float), np.array([row_votes(r, taught[own]) for r, own in zip(rows, of)]))
             self.assertEqual([i for i, _ in ranked], np.argsort(-likely, kind='stable').tolist())
             np.testing.assert_allclose([v for _, v in ranked], np.sort(likely)[::-1], atol=1e-6)
 
@@ -366,12 +365,12 @@ console.log(JSON.stringify(JSON.parse(process.argv[1]).map(c => possible(verdict
         self.assertEqual(out.returncode, 0, out.stderr[-800:])
         self.assertEqual(json.loads(out.stdout), [np.flatnonzero(possible(np.array(c))).tolist() for c in cases])
 
-    def test_learned_rows_count_a_twenty_fifth_less_than_a_font_s_own(self):
+    def test_learned_rows_count_a_fiftieth_less_than_a_font_s_own(self):
         faces = json.loads((ROOT/'.data/style/faces.json').read_text())['faces']; own = np.eye(2, 64, dtype=np.float32)
         vectors, keys = with_learned(faces, own, [(0, 'Latn-lower'), (1, 'Latn-lower')])
         rows = json.loads((ROOT/'.data/catalogs/learned.json').read_text())['catalogs']['google-fonts']
         self.assertEqual(len(vectors), 2 + len(rows)); np.testing.assert_array_equal(vectors[:2], own)
-        np.testing.assert_allclose(np.linalg.norm(vectors[2:], axis=1), .96, atol=1e-5)
+        np.testing.assert_allclose(np.linalg.norm(vectors[2:], axis=1), .98, atol=1e-5)
         self.assertEqual([faces[f]['id'] for f, _ in keys[2:]], [r['face'] for r in rows]); self.assertEqual({kind for _, kind in keys[2:]}, {'learned'})
 
     def test_levels_are_read_by_plain_name(self):

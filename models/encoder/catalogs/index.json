@@ -12,6 +12,10 @@
     "name": "GitHub font repositories"
   },
   {
+    "id": "in-use",
+    "name": "Seen in use"
+  },
+  {
     "id": "debian",
     "name": "Debian font packages"
   },
@@ -32,10 +36,6 @@
     "name": "Pangram Pangram"
   },
   {
-    "id": "in-use",
-    "name": "Seen on websites"
-  },
-  {
     "id": "apple-system",
     "name": "Apple system fonts"
   },
@@ -50,15 +50,20 @@
       "design-signal",
       "fontshare",
       "typemates",
+      "klim",
       "muirmcneil",
+      "production-type",
       "fontsource",
       "bye-bye-binary",
       "luuse",
       "the-foundry-types",
+      "swiss-typefaces",
+      "displaay",
+      "grilli",
       "signal",
       "collletttivo",
-      "latin-modern",
       "tunera",
+      "latin-modern",
       "tex-gyre",
       "league-of-moveable-type",
       "studio-type",

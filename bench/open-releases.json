@@ -303035,6 +303035,23 @@
    "format": "file",
    "folder": "geist-mono-highlight",
    "include": "\\.ttf$"
+  },
+  {
+   "source": "github",
+   "licence": "OFL-1.1",
+   "family": "Community Sans",
+   "page": "https://communitysans.com",
+   "licenceEvidence": "npm/OFL.txt beside the font, release v1.0 of 2026-12-31",
+   "repo": "https://github.com/clementrog/community-sans/tree/HEAD/npm",
+   "raw": true,
+   "commit": "c71bcf67e3e0bf29cc87b51b3a33fad4a84c2c02",
+   "repoLicence": "MIT",
+   "files": [
+    "https://raw.githubusercontent.com/clementrog/community-sans/c71bcf67e3e0bf29cc87b51b3a33fad4a84c2c02/npm/CommunitySans.ttf"
+   ],
+   "format": "file",
+   "folder": "clementrog--community-sans",
+   "include": "\\.ttf$"
   }
  ],
  "excluded": [

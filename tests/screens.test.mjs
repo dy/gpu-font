@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { familyOf, indexed, plain, published, shorter, sound, summary, siteRole } from '../scripts/screens.mjs'
+import { familyOf, indexed, onDafont, plain, published, unhoused, shorter, shownIn, sound, summary, siteRole } from '../scripts/screens.mjs'
 import { normalize } from '../scripts/photos.mjs'
 
 const names = new Map(['Roboto', 'Montserrat', 'Google Sans', 'Roboto Condensed', 'Inter'].map(family => [normalize(family), { family, catalog: 'google-fonts' }]))
@@ -17,12 +17,37 @@ test('a drawn font belongs to its own family before the family its style words l
   // Codes of foundries and web font services come off one at a time, so the longest indexed name wins.
   const more = new Map(['Proxima Nova', 'Helvetica Neue', 'Helvetica', 'Barlow', 'Barlow Semi Condensed', 'Source Sans 3', 'Futura PT', 'Gilroy', 'Roboto', 'SF Pro', 'Myriad Pro', 'Google Sans'].map(family => [normalize(family), { family }]))
   for (const [drawn, family] of [['Proxima Nova Rg', 'Proxima Nova'], ['Helvetica Neue LT Std', 'Helvetica Neue'], ['Helvetica Neue LT W01', 'Helvetica Neue'], ['Barlow Semi Condensed SemiBold', 'Barlow Semi Condensed'], ['Source Sans 3 VF', 'Source Sans 3'],
-    ['Futura PT Web', 'Futura PT'], ['Gilroy-SemiBold', 'Gilroy'], ['RobotoMedium', 'Roboto'], ['.SF NS', 'SF Pro'], ['Myriad Pro', 'Myriad Pro'], ['Google Sans Text Medium', 'Google Sans']])
+    ['Futura PT Web', 'Futura PT'], ['Gilroy-SemiBold', 'Gilroy'], ['RobotoMedium', 'Roboto'], ['.SF NS', 'SF Pro'], ['Myriad Pro', 'Myriad Pro'], ['Google Sans Text Medium', 'Google Sans'], ['Helvetica Neue LT W1G', 'Helvetica Neue'], ['Gilroy SmBld', 'Gilroy'], ['Gilroy Extd Medi', 'Gilroy'], ['Gilroy Regular Trial', 'Gilroy']])
     assert.equal(familyOf(drawn, more)?.family, family, drawn)
   assert.deepEqual(shorter('Neue Haas Grotesk Display Pro'), ['Neue Haas Grotesk Display Pro', 'Neue Haas Grotesk Display', 'Neue Haas Grotesk'])
   assert.equal(plain('Inter'), 'Inter')
   // A file's code is read as the published name: for a catalog that holds it, and to name a font none does.
-  assert.equal(familyOf('HelveticaNeueCyr-Bold', more).family, 'Helvetica Neue'); assert.equal(published('Söhne Kräftig'), 'Söhne'); assert.equal(published('CircularXX Book'), 'Circular'); assert.equal(published('Graphik Web'), 'Graphik')
+  assert.equal(familyOf('HelveticaNeueCyr-Bold', more).family, 'Helvetica Neue'); assert.equal(published('Söhne Kräftig'), 'Söhne'); for (const file of ['CircularXX Book', 'Circular Std Bold', 'LLCircular Book', 'CircularXX TT Medium']) assert.equal(unhoused(published(file)), 'Circular', file); assert.equal(published('Test Söhne Buch'), 'Söhne'); assert.equal(published('Graphik Web'), 'Graphik')
+})
+
+test('a static file of a Google family is that family, whoever holds a copy; a classic is found under its house\'s name', () => {
+  const held = new Map([['Open Sans', 'google-fonts'], ['DM Sans', 'google-fonts'], ['Roboto', 'google-fonts'], ['Roboto Condensed', 'google-fonts'], ['Open Sans SemiBold', 'github'], ['DM Sans 9pt', 'github'], ['RobotoBold', 'debian'],
+    ['ITC Benguiat', 'adobe-fonts'], ['Comic Sans MS', 'adobe-fonts'], ['Helvetica Neue', 'adobe-fonts'], ['Helvetica', 'adobe-fonts'], ['FF DIN', 'in-use'], ['Diams', 'dafont'], ['ITC Dia', 'github']].map(([family, catalog]) => [normalize(family), { family, catalog }]))
+  for (const [drawn, family] of [['Open Sans SemiBold', 'Open Sans'], ['DM Sans 9pt', 'DM Sans'], ['RobotoBold', 'Roboto'], ['Roboto Condensed Light', 'Roboto Condensed'], ['open_sansbold', 'Open Sans'],
+    ['Benguiat Bold', 'ITC Benguiat'], ['Comic Sans', 'Comic Sans MS'], ['Neue Helvetica 75 Bold', 'Helvetica Neue'], ['DIN Bold', 'FF DIN'], ['Dia', undefined]])  // three letters are too few to guess a house
+    assert.equal(familyOf(drawn, held)?.family, family, drawn)
+})
+
+test('a typeface is found with or without the house that sells it, though never another of its bare name on DaFont', () => {
+  const held = new Map([['GT Sectra', 'in-use'], ['Favorit', 'in-use'], ['TWK Lausanne', 'in-use'], ['Apercu', 'in-use'], ['Söhne', 'in-use'], ['Norms', 'github'], ['Brown', 'dafont'], ['Ultra', 'google-fonts'], ['Garamond', 'github'], ['LL Akkurat', 'in-use'], ['Dia', 'github']].map(([family, catalog]) => [normalize(family), { family, catalog }]))
+  for (const [drawn, family] of [['GTSectraDisplay-Bold', 'GT Sectra'], ['Sectra', 'GT Sectra'], ['ABC Favorit Medium', 'Favorit'], ['Lausanne 500', 'TWK Lausanne'], ['TWK Lausanne Pan 550', 'TWK Lausanne'], ['Aperçu', 'Apercu'], ['Test Sohne Halbfett', 'Söhne'],
+    ['TTNorms-Bold', 'Norms'], ['LL Brown', undefined], ['Brown', 'Brown'], ['GT Ultra', undefined], ['ITC Garamond', undefined], ['Akkurat Pro', 'LL Akkurat'], ['LL Dia', undefined]])  // a name of three letters is too short to tell
+    assert.equal(familyOf(drawn, held)?.family, family, drawn)
+})
+
+test('an answer on DaFont is told from one that links elsewhere', () => {
+  for (const url of ['https://www.dafont.com/gotham.font', 'http://dafont.com/hobo.font?text=Hi']) assert.ok(onDafont(url), url)
+  for (const url of ['https://www.typography.com/fonts/gotham', 'https://notdafont.com/x', 'https:// https://www.myfonts.com/', '', undefined]) assert.ok(!onDafont(url), String(url))
+  // DaFont's Vivaldi is its own; the one sold elsewhere is Vivaldi MN, and a name only DaFont holds is DaFont's whoever links it.
+  const held = new Map([['Vivaldi', ['dafont']], ['Vivaldi MN', ['adobe-fonts']], ['Gotham', ['dafont', 'adobe-fonts']], ['Coolvetica', ['dafont']]].map(([family, catalogs]) => [normalize(family), { family, catalog: catalogs[0], catalogs, familyId: `${catalogs[0]}/${family}`, ids: Object.fromEntries(catalogs.map(id => [id, `${id}/${family}`])) }]))
+  const on = name => `https://www.dafont.com/${name}.font`, found = (name, url) => shownIn({ name, url }, held)?.familyId
+  assert.deepEqual([found('Vivaldi'), found('Vivaldi', on('vivaldi')), found('Gotham Bold', 'https://www.typography.com/fonts/gotham'), found('Gotham', on('gotham')), found('Coolvetica'), found('Nobody')],
+    ['adobe-fonts/Vivaldi MN', 'dafont/Vivaldi', 'adobe-fonts/Gotham', 'dafont/Gotham', 'dafont/Coolvetica', undefined])
 })
 
 test('empty and garbled names are left, never matched', () => {
