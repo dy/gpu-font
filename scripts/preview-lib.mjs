@@ -439,3 +439,25 @@ export async function readJsonl(file) {
 }
 
 export const writeJsonl = (file, rows) => writeFile(file, rows.map(row => JSON.stringify(row)).join('\n') + (rows.length ? '\n' : ''))
+
+const WEIGHT_WORDS = [ // Semi Light as DirectWrite's DWRITE_FONT_WEIGHT_SEMI_LIGHT, 350
+  [/\bhair(line)?\b|\b(extra|ultra) ?thin\b/i, 50], [/\bthin\b/i, 100], [/\b((extra|ultra) ?|x)light\b/i, 200],
+  [/\b(semi|demi) ?light\b/i, 350], [/\blight\b/i, 300], [/\bbook\b/i, 350], [/\b(regular|roman|normal|text|plain)\b/i, 400], [/\bmedium\b/i, 500],
+  [/\b(semi|demi) ?bold\b/i, 600], [/\b((extra|ultra) ?|xx?)bold\b/i, 800], [/\bbold\b/i, 700],
+  [/\bdemi\b/i, 600], [/\b(heavy|extra ?black)\b/i, 850], [/\b((ultra ?)?black|ultra|super|fat)\b/i, 900],
+]
+
+/** The weight a published face name implies: words, 100–1000 numbers, or Univers-style codes. */
+export function weightFromName(name) {
+  return namedWeight(name) ?? 400
+}
+
+/** The same, or null when the name says nothing of weight. */
+export function namedWeight(name) {
+  for (const [pattern, weight] of WEIGHT_WORDS) if (pattern.test(name)) return weight
+  const hundreds = name.match(/\b([1-9]00|1000)\b/) // Museo runs 100 to 1000
+  if (hundreds) return Number(hundreds[1])
+  const code = name.match(/\b([2-9])\d\b/) // 45 Light, 55 Roman, 75 Bold
+  if (code) return { 2: 100, 3: 200, 4: 300, 5: 400, 6: 500, 7: 700, 8: 800, 9: 900 }[code[1]]
+  return null
+}

@@ -9,8 +9,7 @@ import { chromium } from 'playwright'
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { decodePng, inkBounds, padRegion, readJsonl, sha256 } from './preview-lib.mjs'
-import { weightFromName } from './preview-testers.mjs'
+import { decodePng, inkBounds, padRegion, readJsonl, sha256, weightFromName } from './preview-lib.mjs'
 
 const ROOT = '.data/previews/specimens', AGENT = 'gpu-font font-recognition research', PAUSE = 1500, LINES = 3
 const slug = text => text.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
