@@ -141,7 +141,7 @@ Every picture here shows a font whose name is known, on sites, threads, photogra
 - **Requests** are scored where a catalog holds the answer: 74% of the first set, 87% of the second. On the same ones of the first Gemini 2.5 Flash finds 6% and GPT-4o-mini 19% in the top five, gpu-font 66% and 68%.
 - **Rendered crops** ask for a rare font as often as for Roboto, and putting the fonts people use first costs there: by likeness alone the same model finds 73% first and 93% in the top five. Latin reads 91%, other scripts 84%, Chinese 60%; 16 px 84%, 24 px and up 92%. The matched face's weight is off by 9 of 900 on average, its slant right 99.6% of the time.
 
-Not yet: hand-drawn letters, icons, symbols and emoji, a font told by its punctuation alone (28% top five; by its digits alone, 82%), and matching capitals when a catalog holds only lowercase (60% top five).
+Not yet: hand-drawn letters, icons, symbols and emoji, a font told by its punctuation alone (29% top five; by its digits alone, 84%), and matching capitals when a catalog holds only lowercase (60% top five).
 
 ## Speed and size
 

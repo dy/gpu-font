@@ -371,22 +371,22 @@ The seventh step (`open2-30k`):
 | Firefox 153 | 92.4% | 73.3% | 94.2% | 88.1% | 82.0% | 94.4% | 95.5% |
 | Chromium 151, every query at 12 px | 54.6% | 32.6% | 68.2% | 21.8% |  |  |  |
 
-The model before the shipped one (`pangram-30k`, [reads](style-reads.json)); `use-3k` is being read:
+The shipped model (`use-3k`, [reads](style-reads.json)):
 
 | Validation queries rendered by | Top-5 | First | Clean | Degraded | 16 px | 24 px | 48 px |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Chromium 151 | 93.3% | 75.1% | 94.8% | 89.7% | 85.3% | 94.8% | 95.5% |
-| WebKit 26.5 | 92.3% | 75.1% | 94.2% | 87.8% | 82.8% | 93.8% | 95.5% |
-| Firefox 153 | 93.3% | 75.4% | 94.8% | 89.7% | 85.2% | 95.4% | 95.7% |
-| Chromium 151, every query at 12 px | 58.7% | 36.5% | 73.1% | 23.9% |  |  |  |
+| Chromium 151 | 93.0% | 74.7% | 94.8% | 88.4% | 83.7% | 94.7% | 96.4% |
+| WebKit 26.5 | 92.5% | 75.0% | 94.5% | 87.8% | 83.0% | 94.7% | 96.4% |
+| Firefox 153 | 93.1% | 75.0% | 94.8% | 89.0% | 83.9% | 95.1% | 96.6% |
+| Chromium 151, every query at 12 px | 58.5% | 36.0% | 73.2% | 22.9% |  |  |  |
 
-The eighth step read 92.1% and 73.9% on Chromium, 91.8% and 73.6% on WebKit, 91.9% and 74.0% on Firefox, 55.4% and 33.0% at 12 px: the ninth gains a point or more everywhere, two and a half at 16 px, and three at 12 px.
+The ninth step's model (`pangram-30k`) read 93.3% and 75.1% on Chromium, 92.3% and 75.1% on WebKit, 93.3% and 75.4% on Firefox, 58.7% and 36.5% at 12 px: training on use, which asks for the fonts people meet, cost this read of every font alike a third of a point, and a point and a half at 16 px. The eighth read 92.1% and 73.9% on Chromium, 91.8% and 73.6% on WebKit, 91.9% and 74.0% on Firefox, 55.4% and 33.0% at 12 px: the ninth gains a point or more everywhere, two and a half at 16 px, and three at 12 px.
 
 Another rasterizer costs under a point. Twelve-pixel text is the floor: six-pixel x-heights keep 73% of clean crops in the top five, and next to nothing once such a crop is also shrunk and JPEG-compressed. A pixel ratio of 2 changes nothing here: the canvas is drawn at device pixels, so 16 CSS px at ratio 2 is the 32 px row. Windows ClearType and phones remain unmeasured.
 
 ## Other catalogs
 
-The catalogs besides Google Fonts hold families the model never trained on, so they are the held-out read. `train.style_open` renders the default face of every such family the file-built catalogs index, in lower and title case at the catalog benchmark's sizes with one degraded copy of the first, through the frozen Chromium renderer; each query searches every shipped catalog at once, the page's All, and counts only the exact family, since twins are not known across catalogs ([report](style-open.json)). Since the sixth step trains on nine open families in ten, the read takes the held-out tenth (`--held-out`): 110,752 families in the search, 2,160 queries of 720 families never trained on. Google Fonts validation queries take the same search for comparison:
+Read with the model before the shipped one (`pangram-30k`): the read is bound to the inventory of open fonts as it stood then, which has grown since. The catalogs besides Google Fonts hold families the model never trained on, so they are the held-out read. `train.style_open` renders the default face of every such family the file-built catalogs index, in lower and title case at the catalog benchmark's sizes with one degraded copy of the first, through the frozen Chromium renderer; each query searches every shipped catalog at once, the page's All, and counts only the exact family, since twins are not known across catalogs ([report](style-open.json)). Since the sixth step trains on nine open families in ten, the read takes the held-out tenth (`--held-out`): 110,752 families in the search, 2,160 queries of 720 families never trained on. Google Fonts validation queries take the same search for comparison:
 
 | Latin queries | Queries | Top-5 | First |
 |---|---:|---:|---:|
@@ -453,9 +453,9 @@ Lines of eight digits, and of punctuation, in the validation families (`train.st
 
 | Top five / first | Queries | Without the digit line | With it |
 |---|---:|---:|---:|
-| Digits alone | 1,991 | 43.7% / 25.8% | 81.6% / 56.3% |
-| Punctuation alone | 1,982 | 25.4% / 15.0% | 27.9% / 15.0% |
-| The catalog benchmark's validation lines, letters | 6,852 | 93.4% / 75.4% | 92.9% / 75.0% |
+| Digits alone | 1,991 | 43.9% / 24.9% | 83.5% / 59.3% |
+| Punctuation alone | 1,982 | 26.9% / 15.6% | 28.8% / 15.4% |
+| The catalog benchmark's validation lines, letters | 6,852 | 93.4% / 75.2% | 93.0% / 74.7% |
 
 Half a point on letters is the price: a row more for every face is a row more that can be wrongly nearest.
 
@@ -535,7 +535,7 @@ Every stored benchmark render prepares byte-for-byte as before (bench, catalog a
 
 Weights hold at 6 bits and break at 5. Catalog vectors lose nothing measurable at 4 bits, and they are 3.3 MB of the Google catalog's 3.5 MB gzipped download.
 
-The shipped model's rows, read the same way on catalog validation ([reads](style-reads.json)): float rows 93.3 / 75.1, the shipped 4-bit rows 92.9 / 74.5. The seventh step lost two points of first place to 4 bits (92.0 / 73.4 against 91.5 / 71.1), so both readers now take 6-bit rows (`int6-base64`, `train.style catalog --bits 6`) for a model that needs them; the eighth lost four tenths, the ninth six, and both ship at 4. Product quantization, the rows cut into subvectors each replaced by the nearest of 256 k-means centroids, is not a way down from there: 16 subvectors of 4 numbers (16 bytes a row, half the 4-bit row) read 91.6 / 70.4, and 8 subvectors of 8 numbers (8 bytes) 84.1 / 54.0.
+The shipped model's rows, read the same way on catalog validation ([reads](style-reads.json)): float rows 93.0 / 74.7, the shipped 4-bit rows 92.6 / 72.9. The seventh step lost two points of first place to 4 bits (92.0 / 73.4 against 91.5 / 71.1), so both readers now take 6-bit rows (`int6-base64`, `train.style catalog --bits 6`) for a model that needs them; the eighth lost four tenths, the ninth six, and both shipped at 4; the fourteenth loses 1.8 points of first place and ships at 4 as well, six bits not yet tried on the pictures people bring. Product quantization, the rows cut into subvectors each replaced by the nearest of 256 k-means centroids, is not a way down from there: 16 subvectors of 4 numbers (16 bytes a row, half the 4-bit row) read 91.2 / 69.0, and 8 subvectors of 8 numbers (8 bytes) 82.8 / 53.5.
 
 Below 6 bits, rounding per row breaks but clustering does not: with 16 shared values per layer and the codebooks retrained (`train.ten_model.cluster_values`, `Clustered`; the fifth step), the separable student keeps all but 1.1 points at 4 bits.
 
