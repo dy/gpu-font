@@ -20,7 +20,7 @@ from train.robustness import read, sha
 from train.style_bench import OUT, PINS as BENCH_PINS
 
 # What the pack depends on: the frozen benchmark's pins, with the readings preparer and the cleaner in the grayscale preparer's place.
-PINS = [p for p in BENCH_PINS if p != 'scripts/corpus-prepare.mjs'] + ['scripts/photo-prepare.mjs', 'src/clean.mjs']
+PINS = [p for p in BENCH_PINS if p != 'scripts/corpus-prepare.mjs'] + ['scripts/photo-prepare.mjs', 'src/clean.mjs', 'src/surface.mjs']
 
 SET = ROOT/'.data/whatfontis/WhatFontIs-Bench/v1'
 WEIGHTS = {'Thin': 100, 'ExtraLight': 200, 'Light': 300, 'Regular': 400, 'Medium': 500, 'SemiBold': 600, 'Bold': 700, 'ExtraBold': 800, 'Black': 900}

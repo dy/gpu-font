@@ -2492,7 +2492,7 @@
    "work": {
     "status": "indexed",
     "permission": {
-     "grantedBy": "Adriane, Adobe",
+     "grantedBy": "Ariadne, Adobe",
      "date": "2026-11-02",
      "via": "email",
      "scope": "no issues with the approach as shipped: previews taken from the specimen pages and used for everything the catalog holds (names, links, style vectors, a 64-pixel picture of each face), never for training; no font files"
@@ -2510,7 +2510,7 @@
     },
     {
      "date": "2026-11-02",
-     "event": "Adriane at Adobe, by email: no issues with the approach as shipped, the previews taken from the specimen pages and used for the catalog, never for training"
+     "event": "Ariadne at Adobe, by email: no issues with the approach as shipped, the previews taken from the specimen pages and used for the catalog, never for training"
     }
    ],
    "familiesAvailable": 5616,

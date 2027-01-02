@@ -761,536 +761,536 @@
    "how": "By hand: Fontspring terms forbid scripted queries."
   },
   "gpu-font": {
-   "date": "2026-10-12",
+   "date": "2027-01-02",
    "how": "From scripts/finders.mjs. Catalog All, Chromium on apple metal-3.",
    "answers": {
     "control-1": {
      "top5": [
-      "Zen Sen Gothic",
-      "Hydorus Neue Light",
-      "Zx Gamut",
-      "NanumPotato",
-      "SUSE"
+      "Nunito",
+      "Quicksand",
+      "Lato",
+      "Comfortaa",
+      "Zen Maru Gothic"
      ],
-     "rank": 1,
-     "face": "400 normal",
-     "ms": 1614
+     "rank": 5,
+     "face": "300 normal",
+     "ms": 833
     },
     "control-2": {
      "top5": [
       "Khand",
-      "Open Sans IPA",
-      "Open Sans",
-      "Noto Sans Display ExtraCondensed",
-      "Economica"
+      "Oswald",
+      "Homenaje",
+      "M Plus 1m",
+      "M+ 1mn"
      ],
      "rank": 1,
      "face": "400 normal",
-     "ms": 1264
+     "ms": 313
     },
     "control-3": {
      "top5": [
-      "Alte Haas Grotesk",
-      "DOIT Sans Variable",
-      "Zalando Sans",
-      "Micro Grotesk",
-      "Alte Haas Grotesk"
+      "SF Pro",
+      "Arial",
+      "Helvetica",
+      "Public Sans",
+      "Helvetica Neue"
      ],
      "rank": null,
-     "face": "null null",
-     "ms": 2355
+     "face": "600 normal",
+     "ms": 369
     },
     "control-4": {
      "top5": [
       "Droid Serif",
       "Noto Serif",
-      "Khmer SBBIC Serif",
-      "Droid Serif",
-      "Avrile Serif"
-     ],
-     "rank": 2,
-     "face": "null normal",
-     "ms": 2447
-    },
-    "control-5": {
-     "top5": [
-      "Caudex",
-      "Jenriv",
-      "Grand Central",
-      "Bellefair",
-      "Packard New Style"
+      "Gimlet",
+      "Domine",
+      "Chata"
      ],
      "rank": 1,
      "face": "400 normal",
-     "ms": 2272
+     "ms": 328
+    },
+    "control-5": {
+     "top5": [
+      "Grand Central",
+      "Jenriv",
+      "Trajan",
+      "Times New Roman",
+      "Caudex"
+     ],
+     "rank": 5,
+     "face": "300 normal",
+     "ms": 352
     },
     "control-6": {
      "top5": [
-      "Manuale",
-      "Sole Serif Variable",
-      "Faustina",
-      "Viroqua",
-      "XCharter"
+      "Merriweather",
+      "Bitstream Charter",
+      "Martel",
+      "Foundry Form Serif",
+      "Atiza Text"
      ],
-     "rank": 3,
-     "face": "400 normal",
-     "ms": 2603
+     "rank": null,
+     "face": "300 normal",
+     "ms": 340
     },
     "control-7": {
      "top5": [
       "Graduate",
-      "Hoover",
-      "Kelly Slab",
       "Platde Mono",
-      "Iosevka Etoile"
+      "Octin Sports Free",
+      "Nuport",
+      "Hoover"
      ],
      "rank": 1,
      "face": "400 normal",
-     "ms": 2613
+     "ms": 437
     },
     "control-8": {
      "top5": [
-      "Hepta Slab",
+      "Mortise",
       "Panel",
+      "Hepta Slab",
       "BioRhyme",
-      "Sanchez",
-      "Latin Modern Mono Prop Light"
+      "Queulat Soft"
      ],
-     "rank": 1,
-     "face": "400 normal",
-     "ms": 2431
+     "rank": 3,
+     "face": "300 normal",
+     "ms": 282
     },
     "control-9": {
      "top5": [
-      "UM Typewriter",
-      "CMU Typewriter Text",
-      "NewComputerModern Mono",
+      "Courier",
+      "Prestige Elite",
+      "Computer Modern Graded G0 Typewriter",
       "Latin Modern Mono",
-      "ALM Fixed"
+      "Cutive Mono"
      ],
      "rank": null,
      "face": "400 normal",
-     "ms": 1845
+     "ms": 393
     },
     "control-10": {
      "top5": [
+      "Haiterbach",
       "Xanh Mono",
-      "Ume Mincho",
-      "寒蝉锦书宋TCCompact",
-      "Snack",
-      "Roboto Serif 120pt ExtraCondensed"
+      "Bridge Head",
+      "MS Mincho",
+      "Fresh Tea"
      ],
-     "rank": 1,
-     "face": "400 normal",
-     "ms": 1374
+     "rank": 2,
+     "face": "null null",
+     "ms": 246
     },
     "classic-1": {
      "top5": [
-      "Vinron",
-      "Abacaxi Latin Variable",
-      "Adapter Tamil Text",
-      "St. Martin",
-      "Snaga Unicase Display"
+      "Helvetica",
+      "Arial",
+      "Liberation Sans",
+      "Balto",
+      "Helvetica Neue"
      ],
      "rank": null,
      "face": "400 normal",
-     "ms": 1759
+     "ms": 521
     },
     "classic-2": {
      "top5": [
+      "Sofia Pro",
       "Now Alt",
-      "Now",
-      "Teachers",
-      "Hanken",
-      "Glacial Indifference"
+      "Glacial Indifference",
+      "Futura PT",
+      "Futura"
      ],
-     "rank": null,
+     "rank": 4,
      "face": "400 normal",
-     "ms": 1862
+     "ms": 327
     },
     "classic-3": {
      "top5": [
-      "Adde 1",
-      "aCinAdde 1",
-      "GioBarby 1",
-      "aTur 1",
+      "Minion",
+      "VTC Switchblade Romance",
+      "Garamond",
+      "Arab 1",
       "aSpa 1"
      ],
      "rank": null,
      "face": "400 normal",
-     "ms": 1467
+     "ms": 274
     },
     "classic-4": {
      "top5": [
-      "Bertioga Sans",
-      "Liberation Sans Narrow",
-      "PP Formula Normal Variable",
-      "PP Formula",
-      "SMT Sans"
+      "Franklin Gothic FS",
+      "FF DIN",
+      "Roboto",
+      "SF Pro",
+      "Helvetica"
      ],
      "rank": null,
      "face": "400 normal",
-     "ms": 2008
+     "ms": 368
     },
     "classic-5": {
      "top5": [
-      "Plain",
-      "Saigon Sans",
-      "DM Sans 9pt",
-      "Neue Haas Unica",
-      "DM Sans"
-     ],
-     "rank": null,
-     "face": "300 normal",
-     "ms": 2083
-    },
-    "classic-6": {
-     "top5": [
-      "Crusoe Text",
-      "Mobile Sans",
-      "Tommy Hilfiger AF",
-      "Carrol",
-      "Outline Cutout Detail"
+      "SF Pro",
+      "Helvetica",
+      "Arial",
+      "Protipo",
+      "Aptos"
      ],
      "rank": null,
      "face": "400 normal",
-     "ms": 3834
+     "ms": 341
+    },
+    "classic-6": {
+     "top5": [
+      "Century Gothic",
+      "Lato",
+      "Faston",
+      "Carrol",
+      "Tommy Hilfiger AF"
+     ],
+     "rank": 1,
+     "face": "400 normal",
+     "ms": 472
     },
     "classic-7": {
      "top5": [
+      "Rockwell",
       "Gycentium Popwell",
-      "Hepta Slab",
-      "Sanchez",
-      "GeoSlab703 Md BT",
-      "Doughty"
+      "Doughty",
+      "Rockwell Nova",
+      "Geometric Slabserif"
      ],
-     "rank": null,
-     "face": "null null",
-     "ms": 2625
+     "rank": 1,
+     "face": "400 normal",
+     "ms": 367
     },
     "classic-8": {
      "top5": [
-      "Trajanus Bricks",
-      "Capitalis",
       "Trajan",
-      "Assassin",
-      "Fipty Serif"
+      "Cinzel",
+      "Trajanus Bricks",
+      "Archeologicaps",
+      "ErikGCaps"
      ],
      "rank": null,
-     "face": "null null",
-     "ms": 2475
+     "face": "300 normal",
+     "ms": 319
     },
     "classic-9": {
      "top5": [
-      "Vanio",
-      "Day Roman",
-      "PP Writer",
-      "Adobe Caslon Pro",
-      "Carita"
+      "Caslon",
+      "Cardinal",
+      "Times New Roman",
+      "Bembo MT Pro",
+      "Garamond"
      ],
-     "rank": 4,
-     "face": "null null",
-     "ms": 1838
+     "rank": null,
+     "face": "700 normal",
+     "ms": 319
     },
     "classic-10": {
      "top5": [
       "Brandon Grotesque",
-      "New Atten",
       "New Atten Round",
-      "HiLo-Deco",
-      "Beiruti"
+      "Brandon",
+      "New Atten",
+      "Dosis"
      ],
      "rank": 1,
-     "face": "null normal",
-     "ms": 1667
+     "face": "400 normal",
+     "ms": 283
     },
     "hard-shadow": {
      "top5": [
       "Charter BT",
-      "Alike",
-      "Richmond Text",
       "Merriweather",
-      "Viroqua"
+      "Charter",
+      "Katha Devanagari",
+      "Richmond Text"
      ],
      "rank": null,
-     "face": "null normal",
-     "ms": 2645
+     "face": "400 normal",
+     "ms": 373
     },
     "hard-glare": {
      "top5": [
-      "Bodoni Moda 28pt",
-      "BodoniFLF",
-      "oat serif",
       "Yeseva One",
-      "Literata 72pt"
+      "Bodoni Moda",
+      "Abril Fatface",
+      "Playfair Display",
+      "Otama E.P."
      ],
-     "rank": 4,
-     "face": "800 normal",
-     "ms": 3088
+     "rank": 1,
+     "face": "400 normal",
+     "ms": 340
     },
     "hard-wear": {
      "top5": [
       "Imbue",
-      "Imbue Variable",
-      "AmstelvarA2 Roman",
-      "Aujournuit",
-      "PP Neue World"
+      "One In A Melon",
+      "Band Of Reality",
+      "Abraham Lincoln",
+      "Vincente"
      ],
      "rank": 1,
-     "face": "300 normal",
-     "ms": 2171
+     "face": "400 normal",
+     "ms": 246
     },
     "hard-contrast": {
      "top5": [
-      "Jabore",
-      "Imelda",
-      "Mesmerize",
-      "Dosis VF Beta",
-      "Groundhog"
+      "Calibri",
+      "Dosis",
+      "Change",
+      "Open Sans",
+      "Template Gothic"
      ],
-     "rank": null,
-     "face": "null null",
-     "ms": 2607
+     "rank": 2,
+     "face": "400 normal",
+     "ms": 365
     },
     "hard-caps": {
      "top5": [
+      "Good Mono",
       "TT Interphases Pro Mono",
-      "Namche Shadow Mono",
-      "Geist Mono",
-      "Zen Mono",
-      "Yeomil Mono"
+      "DM Mono",
+      "Saans",
+      "Söhne Mono"
      ],
      "rank": null,
-     "face": "null null",
-     "ms": 2035
+     "face": "100 normal",
+     "ms": 249
     },
     "short-1": {
      "top5": [
-      "Cormorant SC",
-      "Cormorant Upright",
-      "Cormorant Infant",
+      "Garamond",
+      "Goudy Old Style",
       "Comprehension",
-      "Cormorant"
+      "Adobe Jenson",
+      "Quincy CF"
      ],
      "rank": null,
      "face": "700 normal",
-     "ms": 1606
+     "ms": 188
     },
     "short-2": {
      "top5": [
       "Florencesans SC",
-      "Gexo Sans",
+      "AL LePorsche",
+      "Gembira",
       "Opificio Neue",
-      "Barcelona",
-      "Galvote"
+      "Barcelona"
      ],
      "rank": null,
      "face": "null null",
-     "ms": 2399
+     "ms": 171
     },
     "short-3": {
      "top5": [
       "Azeret Mono",
-      "Martian Mono",
+      "Matter",
       "LT Superior Mono",
-      "Space Mono",
-      "Namche Shadow Mono"
+      "Cassette",
+      "Pangea Mono"
      ],
      "rank": 1,
      "face": "400 normal",
-     "ms": 2908
+     "ms": 273
     },
     "short-4": {
      "top5": [
-      "Scary Things",
-      "Vegetal",
-      "Michaela",
-      "Kannesa",
-      "PP Editorial Old"
+      "Nouvelle Vague",
+      "Goodman",
+      "Stencil",
+      "Elephant",
+      "Vegetal"
      ],
      "rank": null,
      "face": "null null",
-     "ms": 3101
+     "ms": 270
     },
     "hard-perspective": {
      "top5": [
-      "A Pompadour",
+      "Sofia Narrow",
+      "Plus Jakarta Sans",
+      "Google Sans",
       "Fundamental Brigade",
-      "XF_J24",
-      "Urbanist",
-      "Mondapick"
+      "Niveau Grotesk"
      ],
      "rank": null,
-     "face": "null null",
-     "ms": 1422
+     "face": "400 normal",
+     "ms": 149
     },
     "hard-outline": {
      "top5": [
-      "Londrina Outline",
-      "Tourney Condensed",
+      "Bebas Neue",
+      "Big Shoulders",
       "Mondial",
-      "Vanchrome",
-      "Rudasteria St"
+      "Oswald",
+      "Londrina Outline"
      ],
      "rank": null,
      "face": "400 normal",
-     "ms": 929
+     "ms": 147
     },
     "hard-small": {
      "top5": [
-      "Vercetti",
-      "Tabuna Sans",
-      "DejaVu Sans",
-      "Acari Sans",
-      "Stain"
+      "SF Pro",
+      "Avenir",
+      "Geist",
+      "Helvetica",
+      "Inter"
      ],
      "rank": null,
-     "face": "400 normal",
-     "ms": 2058
+     "face": "500 normal",
+     "ms": 128
     },
     "hard-condensed": {
      "top5": [
+      "Barlow",
+      "Archivo Narrow",
+      "Roboto Condensed",
       "Liberation Sans Narrow",
-      "Sign Text Narrow",
-      "Bertioga Sans",
-      "PP Formula",
-      "Tanohe Sans"
+      "Sign Text Narrow"
      ],
-     "rank": null,
+     "rank": 2,
      "face": "700 normal",
-     "ms": 1302
+     "ms": 148
     },
     "hard-script": {
      "top5": [
       "Euphoria Script",
-      "Stephanie",
-      "Billy Stranger",
+      "Euphoria",
       "Patronia Script",
-      "Gallilea"
+      "Billy Stranger",
+      "Stephanie"
      ],
      "rank": 1,
      "face": "400 normal",
-     "ms": 1680
+     "ms": 147
     },
     "script-cyrillic": {
      "top5": [
       "Comfortaa",
-      "SN Pro",
       "Geologica",
+      "Montserrat",
       "Nunito",
-      "Jost"
+      "Huninn"
      ],
      "rank": 1,
      "face": "400 normal",
-     "ms": 695
+     "ms": 96
     },
     "script-greek": {
      "top5": [
       "Caudex",
-      "Charis SIL",
-      "Brygada 1918",
-      "Cardo",
-      "Tinos"
+      "Neocyr",
+      "Agni",
+      "Lora",
+      "Prospero"
      ],
      "rank": 1,
      "face": "400 normal",
-     "ms": 669
+     "ms": 158
     },
     "script-arabic": {
      "top5": [
       "Cairo",
-      "Almarai",
       "Changa",
+      "Almarai",
       "Noto Kufi Arabic",
-      "Mada"
+      "Droid Arabic Kufi"
      ],
      "rank": 1,
-     "face": "400 normal",
-     "ms": 496
+     "face": "500 normal",
+     "ms": 193
     },
     "script-hebrew": {
      "top5": [
       "Frank Ruhl Libre",
-      "Noto Serif Hebrew",
       "Cardo",
-      "Tinos",
-      "Noto Rashi Hebrew"
+      "Noto Serif Hebrew",
+      "Noto Rashi Hebrew",
+      "Libertinus Serif Display"
      ],
      "rank": 1,
-     "face": "500 normal",
-     "ms": 886
+     "face": "400 normal",
+     "ms": 76
     },
     "script-devanagari": {
      "top5": [
-      "Noto Sans",
-      "Martel Sans",
-      "Cambay",
+      "Kohinoor Devanagari",
       "Google Sans",
-      "Baloo 2"
+      "Noto Sans",
+      "Mukta",
+      "Kohinoor Bangla"
      ],
      "rank": null,
      "face": "400 normal",
-     "ms": 381
+     "ms": 66
     },
     "script-chinese": {
      "top5": [
-      "M PLUS 1",
-      "Kosugi",
-      "BIZ UDGothic",
-      "Noto Sans CJK TC",
-      "Murecho"
+      "PingFang SC",
+      "Hiragino Kaku Gothic ProN",
+      "Hiragino Kaku Gothic Pro",
+      "Hiragino Sans",
+      "Noto Sans CJK TC"
      ],
-     "rank": 4,
+     "rank": 5,
      "face": "400 normal",
-     "ms": 392
+     "ms": 86
     },
     "probe-weight-300": {
      "top5": [
       "Playground Sans",
-      "Figtree",
-      "Vigil",
-      "Open Sauce Two",
-      "Koreene Sans"
+      "Plus Jakarta Sans",
+      "Inter",
+      "Roobert",
+      "Figtree"
      ],
-     "rank": 2,
+     "rank": 5,
      "face": "400 normal",
-     "ms": 1269
+     "ms": 143
     },
     "probe-weight-700": {
      "top5": [
-      "Wanted Sans",
-      "Google Sans",
-      "Playground Sans",
       "Century Gothic",
-      "Modern Era"
+      "Figtree",
+      "Product Sans",
+      "Google Sans",
+      "Gilroy"
      ],
-     "rank": null,
-     "face": "700 normal",
-     "ms": 1926
+     "rank": 2,
+     "face": "600 normal",
+     "ms": 172
     },
     "probe-upright": {
      "top5": [
       "Faustina",
       "Faustina VF Beta",
-      "Brawler",
-      "Inika",
-      "Tasman"
+      "Tasman",
+      "Rival",
+      "Merriweather"
      ],
      "rank": 1,
      "face": "400 normal",
-     "ms": 2341
+     "ms": 145
     },
     "probe-italic": {
      "top5": [
-      "Faustina VF Beta",
       "Faustina",
-      "DejaVu Serif",
+      "Faustina VF Beta",
+      "Enra Slab Variable",
       "Noticia Text",
-      "Enra Slab Variable"
+      "DejaVu Serif"
      ],
-     "rank": 2,
-     "face": "71 italic",
-     "ms": 1235
+     "rank": 1,
+     "face": "400 italic",
+     "ms": 146
     }
    }
   }

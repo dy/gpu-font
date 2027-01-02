@@ -16,13 +16,23 @@ export async function savedReads(set) {
   return new Map(lines.map(line => JSON.parse(line)).map(r => [r.id, r]))
 }
 
+/** A union's numbers in memory every thread reads: All is 100 MB of vectors, and a copy a thread, with the text it was parsed from,
+ * filled a gigabyte each. */
+async function shared(urls) {
+  const bytes = await readFile(MODEL), binding = { encoderSha256: await sha256(bytes), preparationSha256: await preparationHash(JSON.parse(bytes).preparation) }, read = []
+  for (const url of urls) read.push(readCatalog(JSON.parse(await readFile(url)), binding))  // one at a time: each one's text goes before the next is read
+  const { faces, vectors, owners, weights, dimensions } = unionCatalogs(read), share = (Type, list) => { const held = new Type(new SharedArrayBuffer(list.length * Type.BYTES_PER_ELEMENT)); held.set(list); return held }
+  return { faces: faces.map(({ id, familyId, family, scripts, level, twins }) => ({ id, familyId, family, scripts, level, twins })), vectors: share(Float32Array, vectors), owners: share(Int32Array, owners), weights: share(Float32Array, weights), dimensions }
+}
+
 /** Each read's rows, { family, name, siblings, score }, best first, in each of the searched catalogs: `popular`, `all`, and
  * `alone`, All by likeness with use left out. A picture with nothing to read has no rows. */
-export async function rankReads(reads, searched = ['all'], { limit = 20, threads = 4 } = {}) {
-  const out = reads.map(() => Object.fromEntries(searched.map(name => [name, []]))), jobs = reads.flatMap((r, at) => r.e ? [{ e: r.e, principal: r.at, lines: r.lines, at }] : [])
-  await Promise.all(Array.from({ length: threads }, (_, t) => new Promise((ok, no) => {
-    const worker = new Worker(new URL(import.meta.url), { workerData: { jobs: jobs.filter((_, i) => i % threads === t), searched, limit } })
-    worker.on('message', ({ at, rows }) => { out[at] = rows }); worker.on('error', no); worker.on('exit', code => code ? no(new Error(`Ranking stopped with ${code}`)) : ok())
+export async function rankReads(reads, searched = ['all'], { limit = 20, threads = 8 } = {}) {
+  const out = reads.map(() => Object.fromEntries(searched.map(name => [name, []]))), jobs = reads.flatMap((r, at) => r.e ? [{ e: r.e, principal: r.at, lines: r.lines, at }] : []), unions = {}; let done = 0
+  for (const name of new Set(searched.map(name => name === 'popular' ? name : 'all'))) unions[name] = await shared(FILES[name])
+  await Promise.all(Array.from({ length: Math.min(threads, jobs.length) }, (_, t) => new Promise((ok, no) => {
+    const worker = new Worker(new URL(import.meta.url), { workerData: { jobs: jobs.filter((_, i) => i % threads === t), searched, limit, unions } })
+    worker.on('message', ({ at, rows }) => { out[at] = rows; if (++done % 1000 === 0) console.error(`ranked ${done} of ${jobs.length}`) }); worker.on('error', no); worker.on('exit', code => code ? no(new Error(`Ranking stopped with ${code}`)) : ok())
   })))
   return out
 }
@@ -38,10 +48,8 @@ export async function readItems(set, items, sample = 300) {
   return { results, ...from, checked: { pictures: picked.length, same, rule: 'the same first five in the browser, in the same order' }, timeMs: { median: at(.5), p95: at(.95), from: 'image bytes to ranked rows, warm, the checked pictures' } }
 }
 
-async function work({ jobs, searched, limit }) {
-  const bytes = await readFile(MODEL), encoder = JSON.parse(bytes), heads = readHeads(encoder), binding = { encoderSha256: await sha256(bytes), preparationSha256: await preparationHash(encoder.preparation) }
-  const held = new Map(), open = async url => held.get(`${url}`) ?? held.set(`${url}`, readCatalog(JSON.parse(await readFile(url)), binding)).get(`${url}`)
-  const unions = Object.fromEntries(await Promise.all([...new Set(searched.map(name => name === 'popular' ? name : 'all'))].map(async name => [name, unionCatalogs(await Promise.all(FILES[name].map(open)))])))
+async function work({ jobs, searched, limit, unions }) {
+  const heads = readHeads(JSON.parse(await readFile(MODEL)))
   for (const { e, principal, lines, at } of jobs) {
     const embeddings = e.map(text => new Float32Array(Uint8Array.from(Buffer.from(text, 'base64')).buffer)), judged = verdict(embeddings[principal], heads), script = judged.script[0].label, rows = {}, matches = {}
     for (const name in unions) matches[name] = matchReadings(embeddings, unions[name], judged, lines)

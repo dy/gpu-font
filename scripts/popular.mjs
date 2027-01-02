@@ -33,7 +33,7 @@ export function asMet(records, reads) {
 async function main() {
   const at = process.argv.indexOf('--sample'), sample = at < 0 ? REPORTED : Number(process.argv[at + 1]), next = process.argv.includes('--next'), names = await catalogNames(), encoderSha256 = await encoderHash(), twins = await twinSets(), { levels } = JSON.parse(await readFile('bench/popularity.json', 'utf8'))
   const screens = await savedReads('screens'), retina = await savedReads('retina'), forum = await savedReads('forum')
-  const sets = { web: asMet(await webRecords(), screens), retina: asMet(await webRecords(2), retina), forum: [...forum.values()].filter(r => r.role === 'held-out') }, items = []
+  const sets = { web: asMet(await webRecords(), screens), retina: asMet(await webRecords('retina'), retina), forum: [...forum.values()].filter(r => r.role === 'held-out') }, items = []
   for (const [set, list] of Object.entries(sets)) {
     const reported = Math.min(REPORTED, list.length >> 1)  // of a small set, half
     for (const r of next ? drawn(list, sample, reported) : drawn(list, Math.min(sample, reported))) items.push({ set, name: r.name, truth: shownIn(r, names), e: r.e, at: r.at, lines: r.lines })

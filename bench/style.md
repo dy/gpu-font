@@ -309,6 +309,30 @@ Catalog validation fell from 93.4% to 92.5% and the development photographs from
 
 A batch is taken in shares, and `--cut` now sets how many: 192 views in two shares held 13 GB on the device, in four 4.7 GB, at 1.9 to 2.2 seconds a step against 1.6 on the same shared machine.
 
+## Fourteenth step: training on use
+
+Every step before this one showed the model drawn letters, a small share of them damaged or photographed, and pulled two views of a face together. What the page is asked is another thing: which font, of a hundred thousand, a button on a website is set in. `use-3k` continues `pangram-30k` on that question itself (`train/style_use.py`). A batch is 160 real pictures whose font is known, drawn by the root of how often their font was met: website lines at one pixel to the point (35%) and two (15%), the forum's answered requests (32%), photographs (18%); 126,466 pictures in all, every one from a development site, thread or photograph. Each is ranked as the page ranks it, by the votes of the catalogs' rows and use ([Use](#use)), and the loss is the share of the vote its font did not get.
+
+Two things keep the model where the catalogs need it. The drawn rows do not move, so a picture is pulled to its font's letters and not the letters to the picture; and 96 clean reference lines a step are held where `pangram-30k` puts them (`--hold 15`). The development pictures are split in two by where they came from, and a picture is ranked among the drawn rows and the other half's pictures, which stand for the rows learned from use, so none finds itself or its neighbour from the same site.
+
+Adobe's previews and the foundries' specimens take no part: a catalog's rows train only where its fonts' licence or the ledger's decision lets them ([foundries.json](foundries.json), `trains` in `scripts/use-set.mjs`). They are ranked against when a step is chosen, as on the page, and nothing is learned from them.
+
+Learning rate 2e-4 falling to nothing over 3,000 steps, a check every 500 on held-out pictures the reports below do not read: 2,266 website lines, 276 Retina lines, 2,097 forum requests, 1,280 photographs, and 2,000 renders of the catalog benchmark's validation. First and top five, in Popular, photographs in All:
+
+| Step | Websites | Retina | Forum requests | Photographs | Renders |
+|---|---:|---:|---:|---:|---:|
+| 0 (the ninth step) | 64.6 / 84.9% | 68.5 / 87.3% | 20.5 / 34.6% | 27.6 / 50.0% | 67.0 / 85.2% |
+| 500 | 64.5 / 85.9% | 73.6 / 88.4% | 22.2 / 36.2% | 27.3 / 51.7% | 66.7 / 85.3% |
+| 1,000 | 65.3 / 86.1% | 73.9 / 88.8% | 23.1 / 37.2% | 28.3 / 52.2% | 66.0 / 85.2% |
+| 1,500 | 66.5 / 86.4% | 72.5 / 89.5% | 23.7 / 37.4% | 27.0 / 52.0% | 66.6 / 85.9% |
+| 2,000 | 66.1 / 86.5% | 73.2 / 90.6% | 24.0 / 37.2% | 27.1 / 52.1% | 66.8 / 85.8% |
+| 2,500 | 66.0 / 86.4% | 72.1 / 90.2% | 23.7 / 37.3% | 28.2 / 51.9% | 67.0 / 85.8% |
+| 3,000 | 66.1 / 86.1% | 72.5 / 90.2% | 23.7 / 37.5% | 27.2 / 52.0% | 67.0 / 85.9% |
+
+From step 1,500 on the checks differ by less than the sets can tell apart, so the last step ships, not the best-looking one. Against the ninth step it gives websites 1.5 points of first place and 1.2 in the top five, Retina lines 4.0 and 2.9, forum requests 3.2 and 2.9, photographs 2.0 in the top five, a little under in first place, and the clean renders keep theirs: the first change to the model since the ninth step that passes, and it came from the question, not from more of the old one.
+
+Two things the run taught. The first attempts at it learned from Adobe's rows and the foundries' by an oversight; they were stopped and never shipped, and leaving those rows out cost nothing at step 500 (websites 85.9% in the top five without them, 85.6% with). And the learned rows' weight, tried again on the model it made, stays what it was trained with ([Use](#use)).
+
 ## Other rasterizers, and 12 px
 
 Queries and references both come from Chromium on macOS. `scripts/style-bench-engines.mjs` renders the catalog validation queries through Playwright's WebKit (Safari's engine) and Firefox, and through Chromium at 12 px, packed as benchmarks of their own; the 64-number model against the same Chromium references:
@@ -347,7 +371,7 @@ The seventh step (`open2-30k`):
 | Firefox 153 | 92.4% | 73.3% | 94.2% | 88.1% | 82.0% | 94.4% | 95.5% |
 | Chromium 151, every query at 12 px | 54.6% | 32.6% | 68.2% | 21.8% |  |  |  |
 
-The shipped model (`pangram-30k`, [reads](style-reads.json)):
+The model before the shipped one (`pangram-30k`, [reads](style-reads.json)); `use-3k` is being read:
 
 | Validation queries rendered by | Top-5 | First | Clean | Degraded | 16 px | 24 px | 48 px |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -394,20 +418,20 @@ The exact-family rule gives no credit to a clone: TeX Gyre and URW base 35 are t
 
 ## By requirement
 
-`train.style breakdown` splits the catalog benchmark's test queries, every family on text never trained on, by the requirements ([report](style-breakdown.json)), with the same script-aware search and twin credit; the figures are the shipped model's (`pangram-30k`), ranked as the page ranks since use counts ([below](#use)). Whole, 89.4% in the top five and 65.9% first; by likeness alone the same model read 93.1% and 73.2%, and the benchmark asks for every family equally often, where the page is asked for some far more.
+`train.style breakdown` splits the catalog benchmark's test queries, every family on text never trained on, by the requirements ([report](style-breakdown.json)), with the same script-aware search and twin credit; the figures are the shipped model's (`use-3k`), ranked as the page ranks since use counts ([below](#use)). Whole, 90.2% in the top five and 65.3% first; by likeness alone the same model read 92.9% and 73.2%, and the benchmark asks for every family equally often, where the page is asked for some far more.
 
-Decorative styles are the easy ones: slab geometric 99.3% (153 queries), serif didone 100% (206), slab humanist 97.8%, theme blackletter 98.4%, slab clarendon 98.2%; display 96.1% and handwriting 95.8% as categories. Plain text faces are the hard ones, because many of them look alike and the best known of them comes first: sans geometric 81.3%, sans grotesque 79.5%, sans neo-grotesque 83.1%, sans humanist 85.2%, serif transitional 88.2%, sans serif overall 83.7%. So a collected catalog of brush or script faces needs coverage, not training.
+Decorative styles are the easy ones: slab geometric 100% (153 queries), serif didone 100% (206), slab humanist 96.9%, theme blackletter 100%, slab clarendon 97%; display 96.3% and handwriting 95.5% as categories. Plain text faces are the hard ones, because many of them look alike and the best known of them comes first: sans geometric 83.6%, sans grotesque 83.1%, sans neo-grotesque 85.8%, sans humanist 86.4%, serif transitional 89.4%, sans serif overall 85.5%. So a collected catalog of brush or script faces needs coverage, not training.
 
-Length matters as expected: 87.2% at 5–7 characters, 91.8% at 8–10. Latin reads 90%, other scripts 83.3% on their own letters, Chinese 55.7% (388 queries).
+Length matters as expected: 88% at 5–7 characters, 92.7% at 8–10. Latin reads 90.8%, other scripts 84.2% on their own letters, Chinese 59.8% (388 queries).
 
 The shipped catalog holds every case and script of a face, which hides how little style crosses between letterforms. With one kind of reference removed for every family:
 
 | Query | References kept | Top-5 | With every reference |
 |---|---|---:|---:|
-| Capitals | lowercase only | 60.7% | 90.4% |
-| Lowercase | capitals only | 67.1% | 89.2% |
-| Other scripts | Latin only | 57.3% | 83.3% |
-| Chinese | Latin only | 39.4% | 55.7% |
+| Capitals | lowercase only | 60.3% | 91.0% |
+| Lowercase | capitals only | 67.2% | 90.0% |
+| Other scripts | Latin only | 55.8% | 84.2% |
+| Chinese | Latin only | 37.4% | 59.8% |
 
 A catalog built from one case or from Latin alone, like most collected previews, finds capitals, other scripts and Chinese far less often. Style transfer across case and script is still the next thing to train.
 
@@ -443,7 +467,7 @@ Two fonts that look alike in a crop are not equally likely to be the one on the 
 
 **Use counts where a crop leaves doubt.** `scripts/popularity.mjs` gives each family a level from 0 to 13: the whole doublings of its share of use above one in 100,000, its share being the mean of two, the sites its text was drawn on (32,214 development sites of the web screens, [photos.md](photos.md#web-screens)) and the forum answers that named it (87,233 development threads). The ranking adds to a family's votes a twenty-second of the doubt for each level, the doubt being what the best likeness leaves below 1, at most 0.1 (`matchReadings`, src/catalog.mjs). A near-perfect match leaves almost none, so a clear crop of a rare font still names it. The sites were drawn on a Mac; where a Mac draws San Francisco, Times or Courier, Windows draws Segoe UI, Times New Roman or Courier New, and such a site counts for both. A name DaFont shares with another catalog is counted once for each when a line of the two looks otherwise (cosine under .6): DaFont's own takes the answers that linked to it, its namesake the rest.
 
-**Rows learned from use.** A reference is drawn clean, black on white; on a page the same font is fourteen pixels tall, grey on blue and hinted, and on a poster bent and outlined. `scripts/learned.mjs` takes a font's pictures from three places, none of them ever read in a test: the development sites, as a plain screen shows them and as a Retina one does, six lines of a font from one site at most, and only pictures that show their line ([photos.md](photos.md#popular-fonts)); the development forum threads, each by the answer the asker accepted, and the specimens in Wikipedia's articles on typefaces. Their centres, one for every two pictures and 300 at most, join the font's rows: 50,065 rows from 101,129 pictures. A thread's line was cut by a machine, so a picture under .55 from every row of its font is left out. Learned rows count a fiftieth less than drawn ones. Where only DaFont holds the name of a font websites draw, and DaFont's looks nothing like it, the two are told apart: TikTok Text is not DaFont's Tiktok, nor 38 more (`namesakes`, [drawn-names.json](drawn-names.json)). A font no catalog holds, met in two places or shown by one article, is learned the same way: 2,411 families make a catalog of their own, Seen in use (`in-use`): a name, its weights and those centres, nothing of a file.
+**Rows learned from use.** A reference is drawn clean, black on white; on a page the same font is fourteen pixels tall, grey on blue and hinted, and on a poster bent and outlined. `scripts/learned.mjs` takes a font's pictures from three places, none of them ever read in a test: the development sites, as a plain screen shows them and as a Retina one does, six lines of a font from one site at most, and only pictures that show their line ([photos.md](photos.md#popular-fonts)); the development forum threads, each by the answer the asker accepted, and the specimens in Wikipedia's articles on typefaces. Their centres, one for every two pictures and 300 at most, join the font's rows: 52,646 rows from 103,009 pictures. A thread's line was cut by a machine, so a picture under .55 from every row of its font is left out. A font once in Seen in use stays there, whatever the next model makes of its pictures: its threads count from .45, its two most alike where none does. Learned rows count a fiftieth less than drawn ones. Where only DaFont holds the name of a font websites draw, and DaFont's looks nothing like it, the two are told apart: TikTok Text is not DaFont's Tiktok, nor 38 more (`namesakes`, [drawn-names.json](drawn-names.json)). A font no catalog holds, met in two places or shown by one article, is learned the same way: 2,527 families make a catalog of their own, Seen in use (`in-use`): a name, its weights and those centres, nothing of a file.
 
 **Votes.** One row near a crop may be chance; several of one font seldom are. Each row votes for its family, e-fold less for every fortieth its cosine falls short of 1, and the families rank by their votes: the log-sum-exp of a family's likenesses in place of their maximum. A family of forty cuts has hundreds of rows, PP Neue Corp 980, and by number alone outvoted the font a crop showed: past four, a family's drawn rows count together as the root of how many they are. The score a match shows stays the cosine of its nearest row.
 
@@ -462,7 +486,7 @@ Two fonts that look alike in a crop are not equally likely to be the one on the 
 
 Two fonts in one crop is the price: crop one of them.
 
-**Popular.** The page opens with the families people meet: Google Fonts, every other family of level 2 and up, and, at that level at least, the classics of [classics.json](classics.json), 408 typefaces by hand, and those foundries and designers showed in the last months (`scripts/watch.mjs`), where a catalog holds them: 8,440 families in all, 4.5 MB with the model where All is 14. On websites it finds what All finds.
+**Popular.** The page opens with the families people meet: Google Fonts, every other family of level 2 and up, and, at that level at least, the classics of [classics.json](classics.json), 408 typefaces by hand, and those foundries and designers showed in the last months (`scripts/watch.mjs`), where a catalog holds them: 8,482 families in all, 5.0 MB with the model where All is 14. On websites it finds what All finds.
 
 What each part gives, on 2,400 website lines and 2,400 forum requests of held-out sites and threads, none of them among the ones [photos.md](photos.md#popular-fonts) reports, and on 2,400 rendered crops, where every Google family is asked for equally often; in Popular, every line of the table over the same catalogs, a font in several of them counted as one; read before pictures that do not show their line were left out, and before the lines of a crop were taken together:
 
@@ -483,6 +507,7 @@ Tried and left out, on the same pictures:
 
 - A correction for every family, fitted on 100,899 development pictures so that each is named as often as it is met: forum requests +3 first and +2 in the top five, websites a point lower first and two and a half in the top five, rendered crops twelve points lower first. It learns which fonts are asked for, which use already says, at the cost of the rest.
 - Only a family's two to twenty-four nearest rows voting: no better than all of them.
+- A family's learned rows, like its drawn ones, counting less the more there are (by the power 0.15 to 0.5 past four), and use from a fifteenth to a twenty-eighth, on the fourteenth step's model: photographs gain up to two points in the top five and rendered crops up to four in first place, websites lose up to three in the top five and forum requests up to one. At the mildest the sets are level, and the rule stays as it is.
 - Copies of a font in several catalogs voting together: within half a point.
 - A 64 × 64 linear map over the model's output, fitted on the development pictures: websites +2 in the top five, forum +3, rendered crops -3.
 - Drawn rows moved by training, or a map for the crop's side alone: nothing.
@@ -581,6 +606,11 @@ node scripts/python.mjs -m train.style train --run open-30k --architecture font-
 node scripts/python.mjs -m train.style export --run open-30k && node scripts/python.mjs -m train.style catalog --run open-30k --source browser
 node scripts/python.mjs -m train.style final --run open-30k --source browser && node scripts/python.mjs -m train.style breakdown --run open-30k && node scripts/python.mjs -m train.style deploy --run open-30k
 node scripts/python.mjs -m train.style_open plan --held-out                  # the open read on the tenth never trained on
+node scripts/embeddings.mjs screens retina forum photos                     # every real picture (photos.md) read as the page reads it
+node scripts/use-set.mjs                                                    # those pictures and the catalogs' rows, each marked whether it may train
+node scripts/python.mjs -m train.style_use pack
+node scripts/python.mjs -m train.style_use train --run use-3k --start pangram-30k --steps 3000 --hold 15
+cp .data/style/use-3k/3000.pt .data/style/use-3k/best.pt                    # the step chosen; then export, catalog, final, breakdown, deploy as above
 ```
 
 Preview catalogs are recompiled with `scripts.preview_catalog` after any encoder change; the compiler indexes faces whose captures are complete and reports the rest, so a live collection no longer stops the build.

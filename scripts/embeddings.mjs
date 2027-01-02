@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto'
 import { extname } from 'node:path'
 import { chromium } from 'playwright'
 import { catalogNames } from './photos.mjs'
-import { familyOf, plain, siteRole, unnamed, webRecords } from './screens.mjs'
+import { familyOf, plain, siteRole, unnamed, WEB, webRecords } from './screens.mjs'
 import { threadRole, lineOf, padded, previewText } from './forum.mjs'
 import { whatfontisSet } from './whatfontis.mjs'
 
@@ -24,9 +24,9 @@ export function capped(items, group, cap) {
 }
 
 /** Every held-out line, and of each font six hundred that may be learned from, six a site at most. */
-async function websites(scale) {
-  const names = await catalogNames(), root = `.data/screens${scale === 1 ? '' : `-${scale}x`}`
-  const lines = (await webRecords(scale)).filter(r => !unnamed(r.font?.family)).map(r => ({ id: r.image, role: siteRole(r.origin), name: r.font.family, family: familyOf(r.font.family, names)?.family ?? plain(r.font.family), text: r.text, px: r.css.fontSize, weight: r.css.fontWeight, origin: r.origin, path: `${root}/${r.image}`, box: WHOLE }))
+async function websites(set) {
+  const names = await catalogNames()
+  const lines = (await webRecords(set)).filter(r => !unnamed(r.font?.family)).map(r => ({ id: r.image, role: siteRole(r.origin), name: r.font.family, family: familyOf(r.font.family, names)?.family ?? plain(r.font.family), text: r.text, px: r.css.fontSize, weight: r.css.fontWeight, origin: r.origin, path: `${WEB[set]}/${r.image}`, box: WHOLE }))
   const development = lines.filter(i => i.role === 'development')
   return [...lines.filter(i => i.role === 'held-out'), ...capped(capped(development, i => `${i.family}|${i.origin}`, 6), i => i.family, 600)]
 }
@@ -41,9 +41,8 @@ const SETS = {
     })
     return [...items.filter(i => i.role === 'fresh'), ...items.filter(i => i.role === 'held-out'), ...items.filter(i => i.role === 'development')]
   },
-  /** Website lines at one pixel a point, and at two as a Retina screen has. */
-  screens: () => websites(1),
-  retina: () => websites(2),
+  /** Website lines at one pixel a point, at two as a Retina screen has, and those of sites visited for a font seldom seen. */
+  ...Object.fromEntries(Object.keys(WEB).map(set => [set, () => websites(set)])),
   async photos() {
     const items = (await whatfontisSet()).indexed.map(({ label, truth, final, path, box }) => ({ id: String(label.id), role: final ? 'held-out' : 'development', name: truth.family, family: truth.family, text: label.text, path, box }))
     return items.sort((a, b) => (a.role === 'development') - (b.role === 'development'))

@@ -1,6 +1,6 @@
 # Photos and real requests
 
-The [frozen benchmark](style.md#frozen-benchmark) reads Chromium renders. The results below are the shipped model (`pangram-30k`, SHA-256 `6e35d208…`), which trained on the development photographs, the development sites' screens and the forum's development threads, so only the final part is a read; the failure analyses under them were made with the earlier encoder (`wider-20k`) and describe what goes wrong, with that model's numbers where they give any. People bring photos, screenshots and logos. Three sets measure that, each read as the page reads it (`scripts/photos.mjs`): every shipped catalog searched as one (the page's All), the crop at full resolution and read as the page reads a crop ([Reading a crop](#reading-a-crop): its lines, each as it stands and cleaned, a steep one turned level as well), rows folded as the page shows them. A result is right when the true family, or a family folded into its row, is among the first five rows; any weight counts. [Popular fonts](#popular-fonts) is read with the shipped catalogs; the other sets were read one release earlier, before ten more foundries, the newest learned rows and the rule that a crop's lines count together.
+The [frozen benchmark](style.md#frozen-benchmark) reads Chromium renders. The results below are the shipped model (`use-3k`, SHA-256 `c2ee11f8…`), which trained on the development photographs, the development sites' screens and the forum's development threads, since the [fourteenth step](style.md#fourteenth-step-training-on-use) on which font each of them shows, so only the final part is a read; the failure analyses under them were made with the earlier encoder (`wider-20k`) and describe what goes wrong, with that model's numbers where they give any. People bring photos, screenshots and logos. Three sets measure that, each read as the page reads it (`scripts/photos.mjs`): every shipped catalog searched as one (the page's All), the crop at full resolution and read as the page reads a crop ([Reading a crop](#reading-a-crop): its lines, each as it stands and cleaned, a steep one turned level as well), rows folded as the page shows them. A result is right when the true family, or a family folded into its row, is among the first five rows; any weight counts. [Web screens](#web-screens) alone was read with an earlier model, and says so.
 
 | Set | What it holds | gpu-font can answer | Licence | Crop |
 |---|---|---|---|---|
@@ -16,25 +16,25 @@ WhatFontIs-Bench ([report](whatfontis.json)). Final: fonts that never entered tr
 
 | | Images | Top-1 | Top-5 | Top-20 |
 |---|---:|---:|---:|---:|
-| gpu-font, final | 8,935 | 27.7% | 51.0% | 68.8% |
-| gpu-font, development (trained on since the sixth step) | 3,000 | 33.8% | 59.9% | 79.2% |
-| gpu-font, all | 11,935 | 29.3% | 53.2% | 71.5% |
+| gpu-font, final | 8,935 | 26.8% | 51.5% | 70.4% |
+| gpu-font, development (trained on since the sixth step) | 3,000 | 31.7% | 57.3% | 78.9% |
+| gpu-font, all | 11,935 | 28.0% | 53.0% | 72.5% |
 | WhatFontIs API, all images, among 1.2 million fonts (published by the set's authors) | 11,995 | 83.7% | 93.3% | 96.5% |
 
-The rows are not the same images: WhatFontIs publishes only totals, and it indexes all 600 fonts, since the set was built from its catalogue. gpu-font searches 105,371 families, 597 of the set's 600 fonts among them, 405 of those outside Google Fonts, most as one to three preview lines each with weight and style unknown. A row of a family the teacher cannot tell from the true one counts as right, as on the rendered benchmark.
+The rows are not the same images: WhatFontIs publishes only totals, and it indexes all 600 fonts, since the set was built from its catalogue. gpu-font searches 105,604 families, 597 of the set's 600 fonts among them, 405 of those outside Google Fonts, most as one to three preview lines each with weight and style unknown. A row of a family the teacher cannot tell from the true one counts as right, as on the rendered benchmark.
 
-By the catalog that holds the font: Google Fonts 60.3% top five (3,840 images of 192 fonts), Adobe Fonts 59.4% (2,475 of 124), the WhatFontIs slice 48.2% (4,320 of 216, each font known by three lines of WhatFontIs's own render), DaFont 37.1% (1,240 of 62, each font one preview), GitHub 38.3% (60 of 3). What a catalog knows of a font decides the read as much as the model does.
+By the catalog that holds the font: Adobe Fonts 60.6% top five (2,475 images of 124 fonts), Google Fonts 57.3% (3,840 of 192), the WhatFontIs slice 49.5% (4,320 of 216, each font known by three lines of WhatFontIs's own render), DaFont 38.0% (1,240 of 62, each font one preview), GitHub 20.0% (60 of 3). What a catalog knows of a font decides the read as much as the model does.
 
 The set asks for every font equally often, twenty pictures each, so putting the fonts people use first could only cost it. By likeness alone, as 0.4.3 ranked, the same model read 8,955 final images at 26.1% first, 49.2% top five and 68.0% top twenty; the first ranking with use at 24.7%, 47.7% and 66.0%; with a family's rows voting ([style.md](style.md#use)) the final images gained what use had cost and more, while the development images, Google's families, fell from 64.6% to 59.9% in the top five: other catalogs' families, several weights of Adobe's among them, now come nearer. Like for like on those 8,955 images and the same model, 0.4.0 read them at 21.3%, 43.1% and 61.3%; reading each crop as it stands and cleaned ([Reading a crop](#reading-a-crop)) made that difference, every catalog gaining. Twin credit itself is worth eight points of top five on the development photographs. These are the first stage's reads; the second, in the picture's own words, is in [reader.md](reader.md).
 
-By kind (gpu-font top-5, all 11,935): printed objects 60.2%, textures 54.7%, scenes 46.1%; easy 57.6%, medium 55.9%, hard 49.8%. Google families the model trained on read 59.0%, the style split's test families 62.0%, the 405 fonts of the other catalogs 49.9%. The pictures are ranked from their saved vectors by the page's own code (`scripts/ranked.mjs`); 300 of 300 read in the browser as well gave the same first five in the same order, at a median of 171 ms a photo, p95 242 ms, on an M4 Max shared with other work.
+By kind (gpu-font top-5, all 11,935): printed objects 57.9%, textures 54.1%, scenes 47.7%; easy 56.3%, medium 55.9%, hard 49.8%. Google families the model trained on read 54.7%, the style split's test families 57.4%, the 405 fonts of the other catalogs 50.9%. Training on use (the [fourteenth step](style.md#fourteenth-step-training-on-use)) moved this set little: the final images went from 27.7%, 51.0% and 68.8% to these, the other catalogs' fonts up a point, Google's test families down from 62.0% in the top five. The pictures are ranked from their saved vectors by the page's own code (`scripts/ranked.mjs`); 300 of 300 read in the browser as well gave the same first five in the same order, at a median of 335 ms a photo, p95 495 ms, on an M4 Max so busy with other work that the time says little (171 and 242 ms on a calmer evening).
 
-DaFont requests ([report](dafont.json)): 45.0% top-1, 68.2% top-5 on the 151 cropped requests, searched across every catalog with twin credit, ranked with use and with rows learned from other threads, neither of which saw these requests (by likeness alone, 0.4.3, the same model: 26.5% and 48.3%; 0.4.0: 24.5% and 41.1%; the eighth step 22.5% and 46.4%; the seventh 21.2% and 44.4%). The sixth step read 24.5% and 53.6% with 41,113 DaFont faces, when the answers indexed were 687 of the 1,573 confirmed; they are 1,171 now, and the crops were all made for answers the smaller scope held, so they overstate what the larger catalog cost. Each chatbot answered a different share, so gpu-font is scored beside it on exactly the requests it answered:
+DaFont requests ([report](dafont.json)): 50.3% top-1, 68.2% top-5 on the 151 cropped requests, searched across every catalog with twin credit, ranked with use and with rows learned from other threads, neither of which saw these requests (by likeness alone, 0.4.3, the same model: 26.5% and 48.3%; 0.4.0: 24.5% and 41.1%; the eighth step 22.5% and 46.4%; the seventh 21.2% and 44.4%). The sixth step read 24.5% and 53.6% with 41,113 DaFont faces, when the answers indexed were 687 of the 1,573 confirmed; they are 1,171 now, and the crops were all made for answers the smaller scope held, so they overstate what the larger catalog cost. Each chatbot answered a different share, so gpu-font is scored beside it on exactly the requests it answered:
 
 | On the same requests | Requests | Chatbot top-5 | gpu-font top-5 |
 |---|---:|---:|---:|
-| Gemini 2.5 Flash (preview, 2025) | 65 | 6.2% | 64.6% |
-| GPT-4o-mini | 37 | 18.9% | 62.2% |
+| Gemini 2.5 Flash (preview, 2025) | 65 | 6.2% | 66.1% |
+| GPT-4o-mini | 37 | 18.9% | 67.6% |
 
 On every answered request, including answers gpu-font does not index, the chatbots reach 1.5% (753) and 2.2% (360); gpu-font's ceiling there is the 74.4% it indexes. The chatbots saw whole pictures; gpu-font saw a hand crop.
 
@@ -84,7 +84,7 @@ The cover line as a row of every face ([style.md](style.md#catalog), The cover l
 
 ## Web screens
 
-Read with 0.4.3, before use counted in the ranking, before the catalogs held the fonts systems install, and before pictures that do not show their line were left out; [Popular fonts](#popular-fonts) is today's read of the same held-out sites.
+Read with 0.4.3 (`pangram-30k`), before use counted in the ranking, before the catalogs held the fonts systems install, and before pictures that do not show their line were left out; [Popular fonts](#popular-fonts) is today's read of the same held-out sites.
 
 Lines from the top sites' homepages, as the browser drew them ([report](screens.json)): 185,903 crops from 35,738 sites at the read, 126,732 of them naming a family a catalog holds. Sites are split by the hash of their origin: nine in ten are development, whose crops train the model since the eighth step; the held-out tenth is the read. The label is the font file, so a page set in Arial or Helvetica is labelled with a font no catalog holds, and the exact-family rule counts the answer wrong even when it names a clone (a twin by the teacher's distance counts, as in every read): so the installed fonts are a floor, and the web fonts the pages load are the read.
 
@@ -107,15 +107,15 @@ The commonest question: text on a live website, in the fonts websites use ([repo
 
 | | Pictures | Held | First | Top five | Top twenty |
 |---|---:|---:|---:|---:|---:|
-| Websites, in Popular, which the page opens with | 1,200 | 1,121 | 57.6% | 79.2% | 87.2% |
-| Websites, in All | 1,200 | 1,121 | 57.4% | 79.1% | 86.9% |
-| Websites, in All, by likeness alone | 1,200 | 1,121 | 40.1% | 62.6% | 79.0% |
-| Websites, as a Retina screen shows them, in Popular | 316 | 297 | 60.4% | 82.6% | 87.7% |
-| Websites, as a Retina screen shows them, in All | 316 | 297 | 60.4% | 82.0% | 87.7% |
-| Websites, as a Retina screen shows them, in All, by likeness alone | 316 | 297 | 44.0% | 69.0% | 80.1% |
-| Forum requests, in Popular | 1,200 | 1,019 | 20.2% | 31.3% | 39.3% |
-| Forum requests, in All | 1,200 | 1,019 | 19.7% | 31.8% | 41.2% |
-| Forum requests, in All, by likeness alone | 1,200 | 1,019 | 15.1% | 26.2% | 36.5% |
+| Websites, in Popular, which the page opens with | 1,200 | 1,128 | 61.7% | 82.5% | 88.5% |
+| Websites, in All | 1,200 | 1,128 | 61.4% | 82.2% | 88.0% |
+| Websites, in All, by likeness alone | 1,200 | 1,128 | 43.9% | 66.7% | 80.5% |
+| Websites, as a Retina screen shows them, in Popular | 324 | 305 | 64.8% | 84.3% | 89.2% |
+| Websites, as a Retina screen shows them, in All | 324 | 305 | 65.1% | 84.0% | 89.2% |
+| Websites, as a Retina screen shows them, in All, by likeness alone | 324 | 305 | 48.1% | 70.1% | 81.2% |
+| Forum requests, in Popular | 1,200 | 1,025 | 23.8% | 35.4% | 43.3% |
+| Forum requests, in All | 1,200 | 1,025 | 23.2% | 36.1% | 45.3% |
+| Forum requests, in All, by likeness alone | 1,200 | 1,025 | 17.1% | 29.7% | 41.0% |
 
 The last row of each set ranks by the nearest row, without votes and use. How rows vote, how use counts, and the rows learned from the development sites and threads: [style.md](style.md#use).
 
@@ -123,26 +123,38 @@ How much a font is used, by the development sites and threads ([popularity.json]
 
 | | Websites | | Retina | | Forum requests | |
 |---|---:|---:|---:|---:|---:|---:|
-| The 84 used most | 919 | 67.9% / 91.6% | 248 | 73.0% / 94.0% | 140 | 38.6% / 57.9% |
-| The next 865 | 133 | 39.1% / 65.4% | 34 | 26.5% / 73.5% | 322 | 33.2% / 48.4% |
-| Every other font, or in no catalog | 148 | 10.1% / 14.2% | 34 | 2.9% / 8.8% | 738 | 11.0% / 18.7% |
+| The 84 used most | 923 | 72.2% / 93.6% | 250 | 77.2% / 96.8% | 140 | 46.4% / 65.7% |
+| The next 864 | 135 | 43.0% / 72.6% | 36 | 36.1% / 69.4% | 322 | 39.4% / 57.5% |
+| Every other font, or in no catalog | 142 | 11.3% / 19.7% | 38 | 10.5% / 15.8% | 738 | 12.6% / 20.1% |
 
 The sixteen fonts met most, in Popular:
 
 | | Lines | First | Top five | | Lines | First | Top five |
 |---|---:|---:|---:|---|---:|---:|---:|
-| SF Pro | 160 | 83.1% | 95.6% | Poppins | 32 | 71.9% | 90.6% |
-| Arial | 99 | 50.5% | 88.9% | Lato | 21 | 47.6% | 85.7% |
-| Times | 77 | 93.5% | 97.4% | Source Sans Pro | 21 | 61.9% | 85.7% |
-| Helvetica | 69 | 53.6% | 91.3% | Montserrat | 20 | 70.0% | 85.0% |
-| Roboto | 68 | 79.4% | 97.1% | Hiragino Kaku Gothic ProN | 16 | 62.5% | 100.0% |
-| Open Sans | 41 | 78.0% | 95.1% | Google Sans | 13 | 100.0% | 100.0% |
-| Inter | 36 | 25.0% | 97.2% | Tahoma | 13 | 76.9% | 76.9% |
-| Helvetica Neue | 34 | 55.9% | 94.1% | Verdana | 13 | 76.9% | 92.3% |
+| SF Pro | 161 | 87.6% | 96.3% | Poppins | 32 | 75.0% | 84.4% |
+| Arial | 99 | 51.5% | 90.9% | Source Sans Pro | 22 | 77.3% | 86.4% |
+| Times | 78 | 94.9% | 96.2% | Lato | 21 | 61.9% | 85.7% |
+| Helvetica | 69 | 60.9% | 97.1% | Montserrat | 20 | 80.0% | 90.0% |
+| Roboto | 68 | 73.5% | 98.5% | Hiragino Kaku Gothic ProN | 16 | 50.0% | 87.5% |
+| Open Sans | 41 | 78.0% | 100.0% | Google Sans | 13 | 100.0% | 100.0% |
+| Inter | 37 | 40.5% | 94.6% | Tahoma | 13 | 69.2% | 76.9% |
+| Helvetica Neue | 34 | 61.8% | 97.1% | Verdana | 13 | 76.9% | 100.0% |
 
 Arial, Helvetica and Helvetica Neue are taken for one another, and for San Francisco and Inter: at 14 pixels their letters differ little, so the right one is among the five far more often than first.
 
-**The test changed with the detector.** A page draws text that a menu, a cookie notice or a fade then covers, and a crop of it shows something else. macOS Vision now reads every picture (`scripts/web_seen.py`), and one that does not show the line the page set there is left out, of this test and of what is learned: 23,596 of 178,234, 13.2%; a random 72 of them, looked at one by one, were all rightly left out, and 3,432 in scripts Vision does not read stay in. The figures published before counted such pictures as misses: 50.5% first and 73.8% in the top five. On the pictures of this page the release before reads 55.3 / 78.1% on websites, 56.0 / 80.4% at Retina's pixels and 20.1 / 31.3% on the forum; what is new in the detector is the rest of the way to the table.
+**The test changed with the detector.** A page draws text that a menu, a cookie notice or a fade then covers, and a crop of it shows something else. macOS Vision now reads every picture (`scripts/web_seen.py`), and one that does not show the line the page set there is left out, of this test and of what is learned: 23,596 of 178,234, 13.2%; a random 72 of them, looked at one by one, were all rightly left out, and 3,432 in scripts Vision does not read stay in. The figures published before counted such pictures as misses: 50.5% first and 73.8% in the top five. The release before this table's read 57.6 / 79.2% on websites, 60.4 / 82.6% at Retina's pixels and 20.2 / 31.3% on the forum; since then a button is read by its own surface and the model trained on use. A dozen pictures with no letter in them, five stars or a flag, left the test between the two.
+
+**What a font still needs is to have been seen.** Website lines of the choosing pictures, by how many development sites their font was met on, in Popular:
+
+| Sites | Lines | First | Top five | Top thirty |
+|---|---:|---:|---:|---:|
+| 1–2 | 65 | 17% | 31% | 51% |
+| 3–9 | 97 | 25% | 56% | 78% |
+| 10–29 | 129 | 34% | 67% | 88% |
+| 30–99 | 169 | 60% | 85% | 93% |
+| 100 and more | 1,793 | 73% | 94% | 99% |
+
+Of the 7,253 families in wide use (levels 2 to 6) 153 were met on ten sites or more. Where to meet them is known now: HTTP Archive keeps the name inside every font file its monthly crawl meets, and the crawl of December 2026 has 4,863 of the 6,343 fonts in wide use met on fewer than thirty sites, on 121,636 sites, 116,523 of them never visited (`scripts/font_sites.mjs`, which asks for sixty sites a font at most). `scripts/web_screens.mjs --wanted` visits them, each font's sites in turn; no model has learned from them yet.
 
 What this does not show. One Mac drew every page, in Chromium at 1280×800: Windows smooths its letters another way, and it is not read here. The constants of the ranking were chosen on the next 2,400 lines and requests of the same held-out sites and threads, not on these.
 
@@ -152,37 +164,35 @@ Posters, covers, packaging and sites whose typefaces a person named: the 38 uses
 
 | In Popular | Count | First | Top five |
 |---|---:|---:|---:|
-| Uses with a typeface a catalog holds | 24 | 20.8% | 33.3% |
-| Their typefaces a catalog holds | 47 | 10.6% | 17.0% |
-| Their lines | 119 | 7.6% | 14.3% |
+| Uses with a typeface a catalog holds | 24 | 25.0% | 50.0% |
+| Their typefaces a catalog holds | 47 | 14.9% | 27.7% |
+| Their lines | 119 | 9.2% | 17.7% |
 
-This is far from reliable, on few pictures. 60 of the 100 typefaces are in no catalog, and a line may be set in one of those. The typefaces the feed names count among the ones Popular holds (`scripts/popularity.mjs`), so the row is a little kind to Popular; All, which needs no such list, finds as many uses.
+The model before read the same uses at 20.8% and 33.3%. This is far from reliable, on few pictures. 60 of the 100 typefaces are in no catalog, and a line may be set in one of those. The typefaces the feed names count among the ones Popular holds (`scripts/popularity.mjs`), so the row is a little kind to Popular; All, which needs no such list, finds three uses fewer.
 
 ## Commons photographs
 
-Read with 0.4.3, before use counted in the ranking and before the catalogs held the fonts systems install.
+Photographs of typefaces in use from Wikimedia Commons ([report](commons.json)), the 1,621 of 72 typefaces whose name a shipped catalog holds and in which a line of text was found; none trained on, and one alone among the pictures of Wikipedia's articles the catalogs learn from. Every catalog searched, gpu-font puts the typeface in the top five for 20.7% of them, first for 9.5%, by typeface 12.4%: Helvetica 110 of 313, Futura 83 of 327, Clearview 24 of 244, Arial 16 of 65, ITC Benguiat 17 of 54. On the 1,138 photographs of 48 typefaces 0.4.3 could answer it finds 24.9% in the top five and 11.5% first, where 0.4.3 found 4.5% and 1.3%, Helvetica and Arial in none: since then the catalogs hold the fonts systems install, the classics' names and rows learned from use, and use counts in the ranking. 0.4.0 read those 5.0%, the eighth step 3.8%, the seventh 2.4%.
 
-Photographs of typefaces in use from Wikimedia Commons ([report](commons.json)), the 1,138 of 48 typefaces whose name a shipped catalog holds and in which a line of text was found; none trained on. gpu-font puts the typeface in the top five for 4.5% of them (51 photos), first for 1.3%, by typeface 1.8%: Futura 36 of 327, Helvetica 0 of 313, Arial 0 of 65, ITC Benguiat 1 of 54; 0.4.0 read 5.0%, the eighth step 3.8%, the seventh 2.4%.
-
-The read measures its label and its catalogs as much as the model. The category names the photo, not the line: a Futura plate's tallest line reads "Berthold AG Berlin", a street sign's the town's name in another face, and the line read is whatever lettering is largest. The catalog's namesake is often not the typeface: Futura is a font of that name in a GitHub repository, Helvetica and Arial are Adobe Fonts entries indexed from one specimen line each, Gill Sans a DaFont look-alike. And the photographs are signage in perspective, carved, cast and weathered, at every angle. What the set does give is a floor for photographs nobody framed for a benchmark, and a list of what such a photograph needs: a line chosen for its typeface, not its size, references of the real typeface with more than one line of evidence, and perspective corrected before the crop. Until then it is kept as a floor, not a gate.
+The read measures its label and its catalogs as much as the model. The category names the photo, not the line: a Futura plate's tallest line reads "Berthold AG Berlin", a street sign's the town's name in another face, and the line read is whatever lettering is largest. And the photographs are signage in perspective, carved, cast and weathered, at every angle. What the set does give is a floor for photographs nobody framed for a benchmark, and a list of what such a photograph needs: a line chosen for its typeface, not its size, and perspective corrected before the crop. Until then it is kept as a floor, not a gate.
 
 ## Forum threads
 
-The DaFont forum's identification requests, scraped whole (`scripts/dafont_forum.py`): 102,949 threads, 100,192 settled on a font the first post links to its page. Threads split by the hash of their id: nine in ten are development, which `train.style_forum` packs as training views; the tenth, never trained on, is this read (`scripts/forum.mjs`, [forum.json](forum.json)). The picture is the asker's; the line is the one the answerer previewed the font with (the link's `text=`), else the tallest confident one macOS Vision found (`scripts/forum_boxes.py`), with a quarter of its height around it; the answer counts when a shipped catalog holds it, a folded family or a twin included. Of the 9,934 held-out answers, 1,030 are in no shipped catalog, 451 pictures gave no readable line and 1,465 arrived after the boxing. The development threads' pictures teach the catalogs too, their centres joining the rows of the font that answered them ([style.md](style.md#use)). Max Halford's older threads above are a separate read, cropped by hand.
+The DaFont forum's identification requests, scraped whole (`scripts/dafont_forum.py`): 102,949 threads, 100,192 settled on a font the first post links to its page. Threads split by the hash of their id: nine in ten are development, which `train.style_forum` packs as training views; the tenth, never trained on, is this read (`scripts/forum.mjs`, [forum.json](forum.json)). The picture is the asker's; the line is the one the answerer previewed the font with (the link's `text=`), else the tallest confident one macOS Vision found (`scripts/forum_boxes.py`), with a quarter of its height around it; the answer counts when a shipped catalog holds it, a folded family or a twin included. Of the 9,934 held-out answers, 1,003 are in no shipped catalog, 451 pictures gave no readable line and 1,465 arrived after the boxing. The development threads' pictures teach the catalogs too, their centres joining the rows of the font that answered them ([style.md](style.md#use)). Max Halford's older threads above are a separate read, cropped by hand.
 
 | In All, ranked with use | Threads | Families | First | Top five | Top twenty |
 |---|---:|---:|---:|---:|---:|
-| Every held-out thread indexed | 6,988 | 3,819 | 22.2% | 34.7% | 45.5% |
-| Answers on Google Fonts | 588 | 260 | 36.4% | 52.2% | 62.9% |
-| Answers on DaFont | 3,441 | 2,393 | 21.1% | 31.5% | 42.0% |
-| Answers on Adobe Fonts | 1,093 | 340 | 24.4% | 39.9% | 50.4% |
-| Answers known from use alone | 1,503 | 734 | 17.4% | 29.6% | 41.4% |
-| Answers among macOS's typefaces | 68 | 16 | 30.9% | 50.0% | 58.8% |
-| Line by the previewed text | 3,276 | 2,252 | 21.9% | 33.0% | 43.9% |
-| Line by height alone | 3,712 | 1,631 | 22.6% | 36.1% | 46.8% |
-| Line under 24 px tall | 148 | 133 | 20.9% | 33.8% | 46.6% |
+| Every held-out thread indexed | 7,015 | 3,844 | 25.0% | 40.0% | 50.6% |
+| Answers on Google Fonts | 588 | 260 | 41.5% | 57.8% | 67.2% |
+| Answers on DaFont | 3,432 | 2,386 | 23.8% | 36.9% | 47.0% |
+| Answers on Adobe Fonts | 1,093 | 340 | 26.5% | 45.0% | 56.5% |
+| Answers known from use alone | 1,532 | 760 | 19.4% | 34.9% | 46.4% |
+| Answers among macOS's typefaces | 140 | 18 | 37.1% | 61.4% | 68.6% |
+| Line by the previewed text | 3,276 | 2,252 | 24.8% | 38.5% | 49.1% |
+| Line by height alone | 3,739 | 1,655 | 25.2% | 41.3% | 52.0% |
+| Line under 24 px tall | 148 | 133 | 24.3% | 35.8% | 43.9% |
 
-By family, each counted once: 17.5% first, 27.7% top five. Before the threads taught the catalogs and rows voted, 5,703 of these threads were indexed and read 15.3% first and 25.1% top five. By likeness alone the same model read 10.5% first and 18.7% top five on the 5,546 threads 0.4.3 held the answers of; 0.4.0 9.9% and 17.5%, the crop as it was; the eighth step 9.2% and 17.2%. 300 of 300 threads read in the browser as well gave the same first five. This is the question people actually ask, and the hardest read here: half the answers are DaFont fonts, most of which the catalog knows by one preview line, the pictures carry effects, several fonts and small text, and the line is a machine's guess at what was asked about.
+By family, each counted once: 19.5% first, 32.6% top five. Before the threads taught the catalogs and rows voted, 5,703 of these threads were indexed and read 15.3% first and 25.1% top five. By likeness alone the same model read 10.5% first and 18.7% top five on the 5,546 threads 0.4.3 held the answers of; 0.4.0 9.9% and 17.5%, the crop as it was; the eighth step 9.2% and 17.2%. 300 of 300 threads read in the browser as well gave the same first five. This is the question people actually ask, and the hardest read here: half the answers are DaFont fonts, most of which the catalog knows by one preview line, the pictures carry effects, several fonts and small text, and the line is a machine's guess at what was asked about.
 
 ## Where it fails
 

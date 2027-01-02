@@ -94,7 +94,9 @@ const previewState = row => {
   // A font is the family the field renders in: a name CSS cannot read leaves the page's own font there.
   return image ? (image.complete && image.naturalWidth ? `image ${image.src}` : null) : input ? (input.style.visibility === '' ? `font ${getComputedStyle(input).fontFamily.replaceAll('"', '')}` : null) : note?.textContent ?? null
 }
-try {
+let original  // the page's own sample as the first part reads it
+// Three parts on pages and contexts of their own, run side by side: the page itself, the links to it, one's own fonts. `node checks/catalog-demo.mjs fonts` runs one alone.
+async function thePage() {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
   page.on('pageerror', e => issues.push(e.message))
   await page.addInitScript(`globalThis.previewState = ${previewState}`)  // the page's own copy, for the checks below
@@ -102,7 +104,7 @@ try {
   const dafontPicture = await readFile('.data/previews/dafont/images/-aula-402.png')
   await page.route('https://www.dafont.com/img/preview/**', route => route.fulfill({ contentType: 'image/png', body: dafontPicture }))
   await page.goto(GOOGLE); await page.waitForFunction(() => document.body.dataset.ready === 'true')
-  const original = await result(page)
+  original = await result(page)
   assert.equal(original.backend, 'WebGPU'); await verify(page, original, data.catalogs[0])
   // Parastoo draws Lora's Latin letters identically (below the renderer noise); either is the correct first match.
   const googleFaces = (await read(data.catalogs[0].file)).faces, lora = googleFaces.find(f => f.familyId === 'lora' && f.default)
@@ -720,6 +722,13 @@ try {
   assert.equal(earlyResult.source.name, 'early.png'); assert.deepEqual(earlyResult.inputs, original.inputs)
   await early.close()
   await page.close()
+  const cpu = await browser.newPage()
+  await cpu.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
+  await cpu.goto(GOOGLE); const fallback = await result(cpu)
+  assert.equal(fallback.backend, 'CPU'); assert.ok(error(fallback.embedding, original.embedding) < 1e-4)
+  await cpu.close()
+}
+async function links() {
   // A shared address shows the same matches without the image: ?style= carries the crop's style at int8 and re-encodes to
   // itself, so the opened page keeps the address it came from. Link copies the address; the default catalog is not named.
   const heads = readHeads(artifact), shared = await browser.newContext({ viewport: { width: 1440, height: 1000 } })
@@ -845,11 +854,8 @@ try {
   const unknown = await shared.newPage(); await unknown.goto(`${base}/?catalog=nope`); await result(unknown)
   assert.equal(await unknown.locator('#catalog-error').textContent(), `No catalog “nope”; searching ${data.catalogs[0].name}.`)
   await shared.close(); await separate.close()
-  const cpu = await browser.newPage()
-  await cpu.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
-  await cpu.goto(GOOGLE); const fallback = await result(cpu)
-  assert.equal(fallback.backend, 'CPU'); assert.ok(error(fallback.embedding, original.embedding) < 1e-4)
-  await cpu.close(); assert.deepEqual(issues, [])
+}
+async function myFonts() {
   // My fonts, indexed in the page as the repository indexes Google Fonts: Lora Regular's static catalog instance, drawn and
   // embedded here, must equal the shipped encoder run on the repository's stored reference windows of lora/400 (the same
   // lines, rasterizer and preparation, pixel for pixel). The shipped rows sit about a hundredth away: they and the page's
@@ -900,7 +906,7 @@ try {
       await context.grantPermissions(['local-fonts'], { origin: base })
       await mine.evaluate(() => { const all = window.queryLocalFonts; window.queryLocalFonts = () => all.call(window, { postscriptNames: ['Georgia', 'Georgia-Bold'] }) })
       await mine.locator('#index-installed').click()
-      await mine.waitForFunction(() => document.querySelectorAll('.my-fonts-table tbody tr').length === 5, null, { timeout: 60000 })
+      await mine.waitForFunction(() => document.querySelectorAll('.my-fonts-table tbody tr').length === 5, null, { timeout: 180000 })  // Chromium lists the fonts as background work: a minute and more on a busy machine
       assert.deepEqual((await table()).find(r => r[0] === 'Georgia').slice(1), ['Regular, Bold', '2'])
       assert.deepEqual((await stored()).catalog.faces.filter(f => f.local).map(f => f.local).sort(), ['Georgia', 'Georgia-Bold'])
     }
@@ -923,8 +929,13 @@ try {
     assert.deepEqual([await after.locator('#catalog-error').textContent(), await after.locator('#catalog-label').textContent()], [`My fonts aren’t indexed in this browser; searching ${data.catalogs[0].name}.`, data.catalogs[0].name])
     await context.close()
   } else console.log('My fonts differential skipped: no local catalog instances in .data/style')
+}
+try {
+  const parts = { page: thePage, links, fonts: myFonts }, asked = process.argv.slice(2), names = asked.length ? asked : Object.keys(parts), ended = await Promise.allSettled(names.map(name => parts[name]()))
+  ended.forEach(({ reason }, i) => reason && console.error(`${names[i]}: ${reason.stack}`)); assert.ok(ended.every(e => e.status === 'fulfilled'), 'A part failed'); assert.deepEqual(issues, [])
   const report = { encoderSha256: data.encoderSha256, catalogs: data.catalogs.map(o => ({ id: o.id, sha256: o.sha256, families: o.families, faces: o.faces })), cpuError, gpuError,
-    detectionMilliseconds: original.milliseconds, checks: ['native CPU/PyTorch/WebGPU projections', 'exact displayed tensors and input stats', 'catalog A → A → B → A', 'cached embedding reuse', 'one-face JSON import', 'invalid imports preserve result', 'stale catalog response', 'resolution and crop round trip', 'image button/switch/replacement', 'crop, pencil and eraser tools on any source, exact undo, brush size and cursor', 'twin tooltip and the list grown to 50 with subset previews', 'stored previews and their fallback', 'token contrast, links, popovers, code, section and question layout, accuracy tabs, two-line comparison with favicons, catalog favicons and loader, dropdowns follow scroll', 'no captured specimens shipped', 'only cleared sources shipped', 'no fonts served, images only stored previews; fonts from Google', 'catalogs page', 'my fonts: browser-indexed Lora equals the encoder on stored references, join, installed faces, previews, removal', 'Aa returns to the last sample', 'narrow crop keeps layout', 'share links: sample and style addresses, copy, reopen, re-rank; one source alone; embed; unreadable, other-model and unknown-sample links over the page\'s own sample', 'my fonts download', 'removal requests', 'empty image/sample entry', 'corrupt image recovery', 'keyboard and responsive selectors', 'image before initial catalog', 'CPU fallback'],
+    detectionMilliseconds: original?.milliseconds, checks: ['native CPU/PyTorch/WebGPU projections', 'exact displayed tensors and input stats', 'catalog A → A → B → A', 'cached embedding reuse', 'one-face JSON import', 'invalid imports preserve result', 'stale catalog response', 'resolution and crop round trip', 'image button/switch/replacement', 'crop, pencil and eraser tools on any source, exact undo, brush size and cursor', 'twin tooltip and the list grown to 50 with subset previews', 'stored previews and their fallback', 'token contrast, links, popovers, code, section and question layout, accuracy tabs, two-line comparison with favicons, catalog favicons and loader, dropdowns follow scroll', 'no captured specimens shipped', 'only cleared sources shipped', 'no fonts served, images only stored previews; fonts from Google', 'catalogs page', 'my fonts: browser-indexed Lora equals the encoder on stored references, join, installed faces, previews, removal', 'Aa returns to the last sample', 'narrow crop keeps layout', 'share links: sample and style addresses, copy, reopen, re-rank; one source alone; embed; unreadable, other-model and unknown-sample links over the page\'s own sample', 'my fonts download', 'removal requests', 'empty image/sample entry', 'corrupt image recovery', 'keyboard and responsive selectors', 'image before initial catalog', 'CPU fallback'],
     scope: 'Runtime correctness and UI lifecycle only; not recognition accuracy.' }
-  await writeFile('bench/catalog-demo.json', JSON.stringify(report, null, 2) + '\n'); console.log(report)
+  if (names.length === 3) await writeFile('bench/catalog-demo.json', JSON.stringify(report, null, 2) + '\n')
+  console.log(names.length === 3 ? report : `${names}: passed`)
 } finally { await browser.close() }

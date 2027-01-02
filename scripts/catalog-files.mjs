@@ -100,7 +100,7 @@ const normalWidth = { ...instances, faces: Object.fromEntries(Object.entries(ins
 // The catalog new faces join: the source's own, when it was built for this model.
 async function catalogToJoin(source) {
   if (!addFlag && !digitsFlag && source !== GOOGLE) return null
-  const catalog = await read(fileOf(source)).catch(() => null), { encoderSha256, preparationSha256 } = site
+  const catalog = await read(fileOf(source)).catch(() => null), { encoderSha256, preparationSha256 } = await page.evaluate(() => window.encoder.binding)
   if (catalog && (catalog.encoderSha256 !== encoderSha256 || catalog.preparationSha256 !== preparationSha256)) throw new Error(`${fileOf(source)} was built for another encoder; index the source whole`)
   return catalog
 }

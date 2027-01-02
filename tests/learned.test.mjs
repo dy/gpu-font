@@ -47,6 +47,10 @@ test('a thread teaches the font its answer links to, and a font no catalog holds
     asked('OTS derived font', 7, 1), asked('OTS derived font', 8, 1), asked('OTS derived font', 9, 1)], drawn, { encoderSha256: empty.encoderSha256, preparationSha256: empty.preparationSha256 }, { perThread: 2 })
   assert.deepEqual(faces, [{ id: 'in-use-bauhaus/shown', familyId: 'in-use-bauhaus', family: 'Bauhaus', scripts: ['Latn'], sourceUrl: 'https://makers.test/bauhaus', weight: null, style: null },
     { id: 'in-use-rare/shown', familyId: 'in-use-rare', family: 'GT Rare', scripts: ['Latn'], sourceUrl: 'https://makers.test/bauhaus', weight: null, style: null }])
+  // A font once in the catalog stays there: threads a new model finds less alike still teach it, one source is enough, and what looks like nothing of it is still left out.
+  const apart = [asked('Mabry', 11, 0), asked('Mabry', 12, Math.acos(.5)), asked('Mabry', 13, 3), asked('Whyte', 0, 1, { from: 'https://a.test', weight: 400 })], named = kept => learn(apart, drawn, { encoderSha256: empty.encoderSha256, preparationSha256: empty.preparationSha256 }, { kept: new Set(kept), perThread: 1 })
+  assert.deepEqual(named([]).faces, []); assert.deepEqual([named(['mabry', 'whyte']).faces.map(f => f.family), named(['mabry', 'whyte']).rows.length], [['Mabry', 'Whyte'], 3])
+  assert.equal(learn([asked('Lone', 14, 0), asked('Lone', 15, 3), asked('Lone', 16, 1.5)], drawn, { encoderSha256: empty.encoderSha256, preparationSha256: empty.preparationSha256 }, { kept: new Set(['lone']), perThread: 1 }).rows.length, 2)  // none alike: its two nearest
   assert.equal(rows.length, 3); assert.equal(count, 6); assert.deepEqual(learned.dafont.map(r => r.face), ['d-bauhaus'])  // threads 8 and 9 look like nothing of their font
 })
 

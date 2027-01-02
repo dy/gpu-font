@@ -21,9 +21,12 @@ import { catalogs } from '../src/match.mjs'
 import { normalize } from './photos.mjs'
 import { threadRole } from './forum.mjs'
 import { encoderHash, savedReads } from './ranked.mjs'
-import { familyOf, onDafont, published, siteRole, unhoused, unlinked, unnamed, webRecords } from './screens.mjs'
+import { familyOf, onDafont, published, siteRole, unhoused, unlinked, unnamed, WEB, webRecords } from './screens.mjs'
 
 const MODEL = 'models/encoder/encoder.json', GOOGLE = 'google-fonts', DAFONT = 'dafont', IN_USE = 'in-use', LEAST = 3, SOURCES = 2, PER = 2, PER_THREAD = 2, NEAR = .55, MOST = 300
+// A font once in the catalog stays there, whatever the next model makes of its pictures: one of its threads counts from this
+// likeness, its two most alike where none does, and one source is enough. The cut is the model's own, and by it alone Mabry left when the model changed (.63, then .52).
+const STAYS = .45
 const read = async path => JSON.parse(await readFile(path, 'utf8'))
 // Names a browser gives that name no font: a file stripped of its own, icons, a system's fallback.
 const NAMELESS = /^\.|derived font|subset|copyright|web use|icons?\b|symbols?\b|emoji|untitled|^fonts?$|awesome|glyph|placeholder|fallback|^[a-z]{20,}$/i
@@ -61,8 +64,8 @@ const common = list => [...Map.groupBy(list, x => x)].sort((a, b) => b[1].length
 /** The pictures to learn from, those of websites, threads and articles: { name, from, e, script }, and a website's weight and slant. */
 export async function pictures() {
   const vector = r => new Float32Array(Uint8Array.from(Buffer.from(r.e[r.at], 'base64')).buffer), asked = new Set((await read('.data/dafont/tasks.json')).map(task => String(task.task_id))), web = []
-  for (const [set, scale] of [['screens', 1], ['retina', 2]]) {
-    const sites = new Map((await webRecords(scale)).filter(r => siteRole(r.origin) === 'development').map(r => [r.image, r]))
+  for (const set of Object.keys(WEB)) {
+    const sites = new Map((await webRecords(set)).filter(r => siteRole(r.origin) === 'development').map(r => [r.image, r]))
     web.push(...[...(await savedReads(set)).values()].filter(r => r.e && sites.has(r.id)).map(r => { const { font, origin, css } = sites.get(r.id); return { name: font.family, from: origin, e: vector(r), script: r.script, weight: Number(css.fontWeight) || 400, italic: css.fontStyle !== 'normal' } }))
   }
   const forum = [...(await savedReads('forum')).values()].filter(r => r.e && threadRole(Number(r.id)) === 'development' && !asked.has(r.id)).map(r => ({ name: r.name, from: `thread ${r.id}`, url: page(r.url), linked: onDafont(r.url), e: vector(r), script: r.script }))
@@ -99,7 +102,7 @@ export function namesakes(pictures, { dafont }, rowsOf, like = .42) {
 
 /** What the pictures teach: the rows of each held catalog's faces, { catalog: [{ face, scripts, vector }] }, and the faces and
  * rows of the fonts none holds. */
-export function learn(pictures, held, binding, { pages = {}, per = PER, perThread = PER_THREAD, near = NEAR } = {}) {
+export function learn(pictures, held, binding, { pages = {}, kept = new Set(), per = PER, perThread = PER_THREAD, near = NEAR } = {}) {
   const at = homesOf(held), homes = new Map(), fonts = Map.groupBy(pictures, r => {
     const home = homeOf(r, at), key = home ? `${home.catalog} ${normalize(home.family)}` : unnamed(r.name) || NAMELESS.test(r.name) ? null : normalize(unhoused(published(r.name)))
     if (home) homes.set(key, home); return key || null
@@ -110,11 +113,12 @@ export function learn(pictures, held, binding, { pages = {}, per = PER, perThrea
   const weights = (list, members) => ({ weight: median(members.map(i => list[i].weight)), italic: members.filter(i => list[i].italic).length * 2 > members.length })
   const learned = {}, faces = [], rows = [], owners = []; let count = 0
   for (const [key, list] of [...fonts].filter(([key]) => key).sort(([a], [b]) => a < b ? -1 : 1)) {
-    const home = homes.get(key), web = list.filter(r => r.weight), asked = list.filter(r => !r.weight), ofArticle = r => r.from.startsWith('article ')
+    const home = homes.get(key), stays = !home && kept.has(key), web = list.filter(r => r.weight), asked = list.filter(r => !r.weight), ofArticle = r => r.from.startsWith('article ')
     if (home?.catalog === GOOGLE) asked.splice(0, Infinity, ...asked.filter(r => !ofArticle(r)))  // drawn from its own files, a font needs no specimen
     const drawnOf = asked.length && home ? home.faces.flatMap(face => drawnRows(home.catalog).get(face.id) ?? []) : null
-    const threads = asked.filter(r => (drawnOf ?? list.filter(other => other !== r).map(other => other.e)).some(v => dot(r.e, v) >= near))
-    if (!home && !threads.some(ofArticle) && new Set([...web, ...threads].map(r => r.from)).size < SOURCES) continue
+    const alike = new Map(asked.map(r => [r, Math.max(-1, ...(drawnOf ?? list.filter(other => other !== r).map(other => other.e)).map(v => dot(r.e, v)))])), close = asked.filter(r => alike.get(r) >= (stays ? STAYS : near))
+    const threads = close.length || web.length || !stays ? close : asked.toSorted((a, b) => alike.get(b) - alike.get(a)).slice(0, 2)
+    if (!home && !stays && !threads.some(ofArticle) && new Set([...web, ...threads].map(r => r.from)).size < SOURCES) continue
     const drawn = web.length >= (home ? LEAST : 1) ? centres(web.map(r => r.e), per).map(({ vector, members }) => ({ vector, ...weights(web, members) })) : [], shown = [...(threads.some(r => !ofArticle(r)) ? centres(threads.filter(r => !ofArticle(r)).map(r => r.e), perThread) : []), ...threads.filter(ofArticle).map(r => ({ vector: r.e }))]
     if (!drawn.length && !shown.length) continue
     count += (drawn.length && web.length) + threads.length
@@ -147,7 +151,8 @@ async function main() {
     const found = namesakes(shared, at, id => rows.get(id).map(r => vectors.subarray(r * d, (r + 1) * d)))
     await writeFile(path, JSON.stringify({ ...await read(path), namesakes: found }, null, 1) + '\n'); return console.log(`${found.length} of DaFont's fonts are not the ones websites draw by their names: ${found.join(', ')}`)
   }
-  const { learned, faces, rows, owners, count } = learn(await pictures(), held, binding, { pages })
+  const kept = new Set((await read(catalogs[IN_USE])).faces.map(f => f.familyId.slice(IN_USE.length + 1)))  // as last shipped, by whichever model
+  const { learned, faces, rows, owners, count } = learn(await pictures(), held, binding, { pages, kept })
   learned[IN_USE] = rows.map((vector, i) => ({ face: faces[owners[i]].id, vector }))
   const short = list => list.map(row => ({ ...row, vector: [...row.vector].map(v => Number(v.toFixed(5))) })), { preparationSha256, dimensions } = held[GOOGLE]
   for (const id in learned) learned[id] = short(learned[id])

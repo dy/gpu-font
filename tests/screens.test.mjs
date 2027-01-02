@@ -11,13 +11,13 @@ test('a drawn font belongs to its own family before the family its style words l
   assert.equal(familyOf('Roboto Condensed', names).family, 'Roboto Condensed')  // indexed by that name: nothing is cut
   for (const [drawn, family] of [['Roboto Medium', 'Roboto'], ['Montserrat Thin', 'Montserrat'], ['Montserrat ExtraLight Italic', 'Montserrat'], ['Google Sans 18pt', 'Google Sans'], ['Inter Semi Bold', 'Inter'], ['Roboto 500', 'Roboto']])
     assert.equal(familyOf(drawn, names).family, family, drawn)
-  assert.deepEqual(shorter('蘋方-簡'), ['PingFang SC']); assert.equal(published('蘋方-繁'), 'PingFang TC')  // named in Chinese by macOS
+  assert.deepEqual(shorter('蘋方-簡'), ['PingFang SC']); assert.deepEqual(['蘋方-繁', '.蘋方 UI-繁', '.ThonburiUI'].map(published), ['PingFang TC', 'PingFang TC', 'Thonburi'])  // named in Chinese by macOS
   assert.equal(familyOf('Medium', names), null)       // style words alone name no family
   assert.equal(familyOf('Helvetica Neue', names), null)
   // Codes of foundries and web font services come off one at a time, so the longest indexed name wins.
   const more = new Map(['Proxima Nova', 'Helvetica Neue', 'Helvetica', 'Barlow', 'Barlow Semi Condensed', 'Source Sans 3', 'Futura PT', 'Gilroy', 'Roboto', 'SF Pro', 'Myriad Pro', 'Google Sans'].map(family => [normalize(family), { family }]))
   for (const [drawn, family] of [['Proxima Nova Rg', 'Proxima Nova'], ['Helvetica Neue LT Std', 'Helvetica Neue'], ['Helvetica Neue LT W01', 'Helvetica Neue'], ['Barlow Semi Condensed SemiBold', 'Barlow Semi Condensed'], ['Source Sans 3 VF', 'Source Sans 3'],
-    ['Futura PT Web', 'Futura PT'], ['Gilroy-SemiBold', 'Gilroy'], ['RobotoMedium', 'Roboto'], ['.SF NS', 'SF Pro'], ['Myriad Pro', 'Myriad Pro'], ['Google Sans Text Medium', 'Google Sans'], ['Helvetica Neue LT W1G', 'Helvetica Neue'], ['Gilroy SmBld', 'Gilroy'], ['Gilroy Extd Medi', 'Gilroy'], ['Gilroy Regular Trial', 'Gilroy']])
+    ['Futura PT Web', 'Futura PT'], ['Gilroy-SemiBold', 'Gilroy'], ['RobotoMedium', 'Roboto'], ['.SF NS', 'SF Pro'], ['Myriad Pro', 'Myriad Pro'], ['Google Sans Text Medium', 'Google Sans'], ['Helvetica Neue LT W1G', 'Helvetica Neue'], ['Gilroy SmBld', 'Gilroy'], ['Gilroy Extd Medi', 'Gilroy'], ['Gilroy Medm', 'Gilroy'], ['Gilroy FD ExtraBold', 'Gilroy'], ['Gilroy Medium FD-WOL', 'Gilroy'], ['Gilroy-FaNum', 'Gilroy'], ['HelveticaNeueW23forSKY-Reg', 'Helvetica Neue'], ['Gilroy Regular Trial', 'Gilroy']])
     assert.equal(familyOf(drawn, more)?.family, family, drawn)
   assert.deepEqual(shorter('Neue Haas Grotesk Display Pro'), ['Neue Haas Grotesk Display Pro', 'Neue Haas Grotesk Display', 'Neue Haas Grotesk'])
   assert.equal(plain('Inter'), 'Inter')
@@ -85,12 +85,13 @@ test('a site is held out by the hash of its origin, one in ten, the same rule as
   assert.equal(indexed([record('Roboto')], names).kept[0].role, 'development')
 })
 
-test('a picture that does not show its line is left out; one nobody looked at, or in a script nothing could read, stays', () => {
+test('a picture that does not show its line is left out, and stars or a flag for a line; one nobody looked at, or in a script nothing could read, stays', () => {
   const records = ['read.png', 'covered.png', 'unread.png', 'new.png'].map(image => ({ image }))
   assert.deepEqual(shown(records, [{ image: 'read.png', seen: .9 }, { image: 'covered.png', seen: SEEN - .01 }, { image: 'unread.png', seen: null }]).map(r => r.image), ['read.png', 'unread.png', 'new.png'])
+  assert.deepEqual(shown(['★★★★★', '🇺🇸', '--:--', '12', 'ك', 'Home'].map((text, i) => ({ image: `${i}.png`, text })), []).map(r => r.text), ['12', 'ك', 'Home'])
 })
 
 test('a font whose file carries no name of its own is no label; a system font is', () => {
-  for (const name of [null, '', ' ', '.', 'false', 'My Font', '\u0001\u0002', 'OTS derived font', 'Copyright Klim Type Foundry', 'TN web use only', 'Web use ONLY | Copyright C Emtype Foundry | emtype.net']) assert.equal(unnamed(name), true, `${name}`)
+  for (const name of [null, '', ' ', '.', 'false', 'My Font', 'Unlicensed Font', 'Apple Color Emoji', '\u0001\u0002', 'OTS derived font', 'Copyright Klim Type Foundry', 'TN web use only', 'Web use ONLY | Copyright C Emtype Foundry | emtype.net']) assert.equal(unnamed(name), true, `${name}`)
   for (const name of ['.SF NS', 'Arial', '蘋方-繁', 'Copyrighter']) assert.equal(unnamed(name), false, name)
 })

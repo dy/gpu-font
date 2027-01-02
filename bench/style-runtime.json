@@ -1,15 +1,15 @@
 {
-  "encoderSha256": "6e35d208a2549812be98f0a0dac6e6eaabca5528d4295086c62d4db5c8476076",
+  "encoderSha256": "c2ee11f8b54f213933a7462c3851c3b8648eb1e10c91094e39b8d9f9888eacbe",
   "dimensions": 64,
   "hardware": "Apple M4 Max",
-  "cpuError": 1.0058283805847168e-7,
-  "gpuError": 4.172325134277344e-7,
-  "embeddingError": 4.865969727707586e-7,
+  "cpuError": 1.043081283569336e-7,
+  "gpuError": 3.2782554626464844e-7,
+  "embeddingError": 6.690068673348426e-7,
   "timing": {
     "adapter": "metal-3",
-    "initializationMs": 81.59999999403954,
-    "warmWindowP50Ms": 1.7000000029802322,
-    "warmWindowP95Ms": 2.4000000059604645,
+    "initializationMs": 44.1000000089407,
+    "warmWindowP50Ms": 2.5999999940395355,
+    "warmWindowP95Ms": 6.0999999940395355,
     "samples": 20,
     "width": 128,
     "height": 48
@@ -18,23 +18,23 @@
     "text": "Quiet rivers flow",
     "font": "56px serif",
     "median": "of 9 WebGPU and 3 CPU matches after one warm-up",
-    "webgpuMs": 69.5,
-    "cpuMs": 2852.2999999970198
+    "webgpuMs": 42.80000001192093,
+    "cpuMs": 1072.1000000089407
   },
   "payload": [
     {
       "path": "models/encoder/encoder.json",
-      "sha256": "6e35d208a2549812be98f0a0dac6e6eaabca5528d4295086c62d4db5c8476076",
-      "bytes": 511939,
-      "gzipBytes": 335687,
-      "brotliBytes": 315497
+      "sha256": "c2ee11f8b54f213933a7462c3851c3b8648eb1e10c91094e39b8d9f9888eacbe",
+      "bytes": 511882,
+      "gzipBytes": 335710,
+      "brotliBytes": 315536
     },
     {
       "path": "models/encoder/google-fonts.json",
-      "sha256": "1962b58f43cc2744b28ea0745273bd3e5421dfd2fe41096c77669adaf64652a0",
-      "bytes": 5475496,
-      "gzipBytes": 1811296,
-      "brotliBytes": 1524700
+      "sha256": "b85a78ed40782928ff58ded8ce45ffdaac1a991912ec13555a5b6c01283a7e56",
+      "bytes": 5488579,
+      "gzipBytes": 1825389,
+      "brotliBytes": 1557918
     },
     {
       "path": "src/network.mjs",
@@ -52,10 +52,10 @@
     },
     {
       "path": "src/catalog.mjs",
-      "sha256": "78bae00f610a092e6aad4050e2ceef09be723306d1498e6323cd09fae1574b64",
-      "bytes": 24342,
-      "gzipBytes": 8741,
-      "brotliBytes": 7704
+      "sha256": "d872563f2b058b8e368ded1ceb575439ddabd73e86f116c100a271dfbe3ce701",
+      "bytes": 24530,
+      "gzipBytes": 8819,
+      "brotliBytes": 7770
     },
     {
       "path": "src/prepare.mjs",
@@ -79,6 +79,6 @@
       "brotliBytes": 2592
     }
   ],
-  "componentBytes": 6051724,
+  "componentBytes": 6064938,
   "scope": "Existing CPU/Metal convolution kernels with native encoder outputs. Single-window projection timing excludes image preparation and catalog search; match timing is one whole match in Chromium through createMatcher. Bytes include encoder, catalog and existing inference/preparation modules; include catalog parsing/ranking; exclude demo and optional font previews."
 }

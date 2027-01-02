@@ -1,62 +1,62 @@
 {
  "set": "400 lines of text on held-out websites, fonts as often as the web draws them (scripts/popular.mjs), of fonts a catalog holds",
  "rule": "Right when the family, a family folded into its row, or a twin the teacher cannot tell from it, is among the first rows; ranked in Popular.",
- "date": "2027-01-01",
- "encoderSha256": "6e35d208a2549812be98f0a0dac6e6eaabca5528d4295086c62d4db5c8476076",
+ "date": "2027-01-02",
+ "encoderSha256": "c2ee11f8b54f213933a7462c3851c3b8648eb1e10c91094e39b8d9f9888eacbe",
  "results": {
   "catalog": {
    "lines": 400,
-   "families": 111,
-   "top1": 0.5325,
-   "top5": 0.7875,
-   "top20": 0.875,
+   "families": 112,
+   "top1": 0.655,
+   "top5": 0.8875,
+   "top20": 0.9375,
    "byFamily": {
-    "top1": 0.4106,
-    "top5": 0.6323
+    "top1": 0.524,
+    "top5": 0.7558
    }
   },
   "byRead": {
    "lines": 400,
-   "families": 111,
-   "top1": 0.555,
-   "top5": 0.7775,
-   "top20": 0.8775,
+   "families": 112,
+   "top1": 0.685,
+   "top5": 0.8725,
+   "top20": 0.935,
    "byFamily": {
-    "top1": 0.4436,
-    "top5": 0.6348
+    "top1": 0.528,
+    "top5": 0.7496
    }
   },
   "byText": {
    "lines": 400,
-   "families": 111,
-   "top1": 0.555,
-   "top5": 0.79,
-   "top20": 0.8775,
+   "families": 112,
+   "top1": 0.68,
+   "top5": 0.865,
+   "top20": 0.9375,
    "byFamily": {
-    "top1": 0.4337,
-    "top5": 0.6451
+    "top1": 0.5279,
+    "top5": 0.7272
    }
   },
   "byReadInstalled": {
    "lines": 400,
-   "families": 111,
-   "top1": 0.5725,
-   "top5": 0.785,
-   "top20": 0.875,
+   "families": 112,
+   "top1": 0.6725,
+   "top5": 0.8725,
+   "top20": 0.935,
    "byFamily": {
-    "top1": 0.4477,
-    "top5": 0.633
+    "top1": 0.5287,
+    "top5": 0.7258
    }
   },
   "byTextInstalled": {
    "lines": 400,
-   "families": 111,
-   "top1": 0.5625,
-   "top5": 0.8025,
-   "top20": 0.8725,
+   "families": 112,
+   "top1": 0.665,
+   "top5": 0.87,
+   "top20": 0.935,
    "byFamily": {
-    "top1": 0.4308,
-    "top5": 0.6469
+    "top1": 0.5195,
+    "top5": 0.7216
    }
   }
  }

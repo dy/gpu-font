@@ -217,17 +217,18 @@ export function foldTwins(matches, catalog, { script, limit = Infinity } = {}) {
     if (list) for (let k = place(list, match.score + NEAR); k < list.length && groups[list[k]][0].score >= match.score - NEAR; k++) if (list[k] < found && same(groups[list[k]][0], match)) found = list[k]
     return found
   }
-  let least = Infinity  // the lowest score heading a group
+  const kin = new Set()  // the twins of the families heading a group
+  let least = Infinity  // the lowest score heading one
   for (const match of matches) {
-    // Past the limit, a family no twin and scoring over NEAR below every group joins none.
-    if (groups.length >= limit && !twins.has(match.family) && !(least - match.score <= NEAR)) continue
+    // Past the limit, a family scoring over NEAR below every group joins none but one a twin of its heads.
+    if (groups.length >= limit && !(least - match.score <= NEAR) && !kin.has(match.family)) continue
     const words = match.face.family.split(' '), name = plain(match.face.family)
     let found = near(holds.get(words[0]), match, called.get(name) ?? groups.length)
     for (const w of words) found = near(firsts.get(w), match, found)
     for (const twin of twins.get(match.family) ?? []) { const i = heads.get(twin); if (i < found && named(names[i], words)) found = i }
     if (found < groups.length) groups[found].push(match)
     else if (groups.length < limit) {
-      if (!heads.has(match.family)) heads.set(match.family, found)
+      if (!heads.has(match.family)) { heads.set(match.family, found); for (const twin of twins.get(match.family) ?? []) kin.add(twin) }
       called.set(name, found)
       names.push(words); groups.push([match]); least = Math.min(least, match.score); add(firsts, words[0], found); for (const w of new Set(words)) add(holds, w, found)
     }
@@ -270,8 +271,19 @@ const STRAY = .008
 export function matchReadings(embeddings, catalog, judged = null, lines = embeddings.map(() => 0)) {
   const { matches, votes, nearest } = drawing(embeddings, catalog, judged, lines), best = Math.max(...nearest), n = votes.length, stray = n > 1 ? STRAY : 0
   const most = votes.map(line => line.reduce((most, v) => Math.max(most, v), 0)), doubt = nearest.reduce((sum, score) => sum + Math.min(1 - score, DOUBT), 0) / n
-  matches.forEach((m, i) => { m.likely = Math.round((best + (votes.reduce((sum, line, l) => sum + Math.log(line[i] / most[l] + stray), 0) / VOTE + doubt * USE * (m.face.level ?? 0)) / n) * 1e9) / 1e9 })
-  return matches.sort((a, b) => b.likely - a.likely || b.score - a.score || (a.family < b.family ? -1 : a.family > b.family ? 1 : 0))
+  const keys = Float64Array.from(matches, (m, i) => Math.round((best + (votes.reduce((sum, line, l) => sum + Math.log(line[i] / most[l] + stray), 0) / VOTE + doubt * USE * (m.face.level ?? 0)) / n) * 1e9))
+  matches.forEach((m, i) => { m.likely = keys[i] / 1e9 })
+  return falling(matches, keys)
+}
+// Matches by their whole-numbered keys, the highest first, equal ones by score. A key and its match's place fit one number, and
+// numbers sort ten times as fast as a hundred thousand matches do.
+function falling(matches, keys) {
+  const n = matches.length, high = keys.reduce((high, k) => Math.max(high, k), -Infinity), out = Array.from(keys.map((k, i) => (high - k) * n + i).sort(), k => matches[k % n])
+  for (let i = 0, j; i < n; i = j) {
+    for (j = i + 1; j < n && out[j].likely === out[i].likely;) j++
+    if (j - i > 1) byScore(out.slice(i, j)).forEach((m, k) => { out[i + k] = m })
+  }
+  return out
 }
 
 // `script` skips faces that cannot draw it; faces without declared coverage stay eligible. Each family's match names the
@@ -279,13 +291,14 @@ export function matchReadings(embeddings, catalog, judged = null, lines = embedd
 export const rankCatalog = (embedding, catalog, { script } = {}) => byScore(nearest([embedding], catalog, script && [script]).matches)
 const byScore = matches => matches.sort((a, b) => b.score - a.score || (a.family < b.family ? -1 : a.family > b.family ? 1 : 0))
 // Each family's best row for any of the embeddings, in the catalog's order; beside them, for each line, the votes of all its rows
-// and the line's own best score. A catalog numbers its families once.
+// and the line's own best score. A catalog numbers its families once, and finds the faces that draw the asked scripts once.
 const numbered = new WeakMap()
 function nearest(embeddings, catalog, scripts, lines = embeddings.map(() => 0)) {
   const { dimensions: d, vectors, owners, weights, faces } = catalog
   if (embeddings.some(e => e?.length !== d)) throw new Error('Invalid embedding dimensions')
-  if (!numbered.has(catalog)) { const numbers = new Map(); numbered.set(catalog, { family: Int32Array.from(faces, f => numbers.get(f.familyId) ?? (numbers.set(f.familyId, numbers.size), numbers.size - 1)), count: new Set(faces.map(f => f.familyId)).size }) }
-  const { family, count } = numbered.get(catalog), queries = [...new Set(lines)].map(line => embeddings.filter((_, i) => lines[i] === line).map(unit)), draws = faces.map(f => !scripts || !Array.isArray(f.scripts) || scripts.some(s => f.scripts.includes(s)))
+  if (!numbered.has(catalog)) { const numbers = new Map(); numbered.set(catalog, { family: Int32Array.from(faces, f => numbers.get(f.familyId) ?? (numbers.set(f.familyId, numbers.size), numbers.size - 1)), count: new Set(faces.map(f => f.familyId)).size, drawable: new Map() }) }
+  const { family, count, drawable } = numbered.get(catalog), queries = [...new Set(lines)].map(line => embeddings.filter((_, i) => lines[i] === line).map(unit))
+  const asked = scripts?.join() ?? '', draws = drawable.get(asked) ?? drawable.set(asked, Uint8Array.from(faces, f => !scripts || !Array.isArray(f.scripts) || scripts.some(s => f.scripts.includes(s)))).get(asked)
   const best = new Float64Array(count).fill(-2), at = new Int32Array(count).fill(-1), sums = queries.map(() => new Float64Array(count)), tops = queries.map(() => -1)
   for (let row = 0; row < owners.length; row++) {
     const owner = owners[row]
@@ -295,8 +308,9 @@ function nearest(embeddings, catalog, scripts, lines = embeddings.map(() => 0)) 
     for (let line = 0; line < queries.length; line++) {
       let near = -1
       for (const query of queries[line]) {
-        let sum = 0
-        for (let i = 0, o = row * d; i < d; i++) sum += query[i] * vectors[o + i]
+        let a = 0, b = 0, c = 0, e = 0  // four sums side by side: none waits for the one before it
+        for (let i = 0, o = row * d; i < d; i += 4, o += 4) { a += query[i] * vectors[o]; b += query[i + 1] * vectors[o + 1]; c += query[i + 2] * vectors[o + 2]; e += query[i + 3] * vectors[o + 3] }
+        const sum = a + b + c + e
         if (sum > near) near = sum
       }
       if (near > 1) near = 1

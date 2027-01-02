@@ -8,14 +8,14 @@
    "bytes": 7328074
   },
   "github": {
-   "faces": 11999,
-   "pictures": 11999,
-   "bytes": 15877170
+   "faces": 11955,
+   "pictures": 11955,
+   "bytes": 15832304
   },
   "debian": {
-   "faces": 4451,
-   "pictures": 4451,
-   "bytes": 6419718
+   "faces": 4449,
+   "pictures": 4449,
+   "bytes": 6418854
   },
   "fontlibrary": {
    "faces": 3996,
@@ -43,9 +43,9 @@
    "bytes": 531220
   },
   "other": {
-   "faces": 8202,
-   "pictures": 8201,
-   "bytes": 11821000
+   "faces": 8209,
+   "pictures": 8208,
+   "bytes": 11826062
   },
   "google-fonts": {
    "faces": 153,

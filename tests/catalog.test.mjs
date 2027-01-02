@@ -183,6 +183,7 @@ test('folding in one pass keeps the pairwise definition: each family joins the f
     }
     // Ranked by use as well, scores no longer fall down the list: the fold is the same definition in that order.
     const used = matchReadings([catalog.vectors.subarray(query * 64, query * 64 + 64)], { ...catalog, faces: catalog.faces.map((f, i) => i % 3 ? f : { ...f, level: 1 + i % 13 }) })
+    assert.deepEqual(used.map(m => m.family), used.toSorted((a, b) => b.likely - a.likely || b.score - a.score || (a.family < b.family ? -1 : 1)).map(m => m.family)); assert.ok(used.some((m, i) => m.likely === used[i + 1]?.likely), 'some stand equal')
     for (const limit of [5, 100, Infinity]) assert.deepEqual(foldTwins(used, catalog, { script: 'Latn', limit }).map(m => [m.face.family, ...m.siblings].sort()), reference(used, catalog, { script: 'Latn', limit }), `by use, query ${query}, limit ${limit}`)
   }
 })

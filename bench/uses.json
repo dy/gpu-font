@@ -1,6 +1,6 @@
 {
- "date": "2027-01-01",
- "encoderSha256": "6e35d208a2549812be98f0a0dac6e6eaabca5528d4295086c62d4db5c8476076",
+ "date": "2027-01-02",
+ "encoderSha256": "c2ee11f8b54f213933a7462c3851c3b8648eb1e10c91094e39b8d9f9888eacbe",
  "method": "The pictures of Fonts In Use's feed, their lines of letters boxed by macOS Vision and ranked as the page ranks a crop. A line is right when it finds any typeface named for its use, a use when one of its lines, a dozen at most, does. Only uses with a typeface a catalog holds count.",
  "popular": {
   "pictures": 38,
@@ -8,18 +8,18 @@
   "held": 40,
   "uses": {
    "count": 24,
-   "top1": 0.2083,
-   "top5": 0.3333
+   "top1": 0.25,
+   "top5": 0.5
   },
   "lines": {
    "count": 119,
-   "top1": 0.0756,
-   "top5": 0.1429
+   "top1": 0.0924,
+   "top5": 0.1765
   },
   "named": {
    "count": 47,
-   "top1": 0.1064,
-   "top5": 0.1702
+   "top1": 0.1489,
+   "top5": 0.2766
   }
  },
  "all": {
@@ -29,17 +29,17 @@
   "uses": {
    "count": 24,
    "top1": 0.2083,
-   "top5": 0.3333
+   "top5": 0.375
   },
   "lines": {
    "count": 119,
-   "top1": 0.042,
-   "top5": 0.1261
+   "top1": 0.0504,
+   "top5": 0.1513
   },
   "named": {
    "count": 47,
    "top1": 0.1064,
-   "top5": 0.1702
+   "top5": 0.2128
   }
  },
  "list": [
@@ -62,16 +62,16 @@
    "use": "https://fontsinuse.com/uses/82599/the-clash-london-calling-single-cover",
    "date": "2026-12-31",
    "typefaces": {
-    "Franklin Gothic": 13
+    "Franklin Gothic": 12
    }
   },
   {
    "use": "https://fontsinuse.com/uses/82408/frankie-paul-live-and-love-album-art",
    "date": "2026-12-30",
    "typefaces": {
-    "Franklin Gothic": 16,
+    "Franklin Gothic": 1,
     "Itc Benguiat Gothic": null,
-    "Helvetica": 10,
+    "Helvetica": 3,
     "Theme": 99,
     "Univers Selectric": null,
     "Optima": 99
@@ -114,7 +114,7 @@
    "date": "2026-12-29",
    "typefaces": {
     "Arny": null,
-    "Amador": 11,
+    "Amador": 2,
     "Itc Avant Garde Gothic": 99,
     "Goudy Text": 99,
     "Lombardic Capitals": null
@@ -127,21 +127,21 @@
     "Lettre Coupe": null,
     "Vogue": 99,
     "News Gothic": 99,
-    "Futura Condensed": 11
+    "Futura Condensed": 3
    }
   },
   {
    "use": "https://fontsinuse.com/uses/49916/la-vuelta-al-mundo-en-ochenta-dias-by-jules-v",
    "date": "2026-12-29",
    "typefaces": {
-    "Arnold Boecklin": 1
+    "Arnold Boecklin": 8
    }
   },
   {
    "use": "https://fontsinuse.com/uses/79386/emmylou-harris-and-rodney-crowell-old-yellow-",
    "date": "2026-12-29",
    "typefaces": {
-    "Baskerville Old Face": 99,
+    "Baskerville Old Face": 9,
     "Monotype Baskerville": null,
     "Adobe Wood Type Ornaments": null
    }
@@ -159,7 +159,7 @@
    "date": "2026-12-29",
    "typefaces": {
     "Futura Black Agency": null,
-    "Helvetica": 7
+    "Helvetica": 6
    }
   },
   {
@@ -167,7 +167,7 @@
    "date": "2026-12-28",
    "typefaces": {
     "The American Beauty": null,
-    "Helvetica": 3,
+    "Helvetica": 8,
     "News No 14": null,
     "Grande Nouveau Jlf": null
    }
@@ -179,7 +179,7 @@
     "Orient Express": 99,
     "News Gothic": 99,
     "West Italiano": null,
-    "Helvetica": 5,
+    "Helvetica": 99,
     "Optima": 99,
     "Futura": 99,
     "Windsor": 99,
@@ -374,7 +374,7 @@
    "date": "2026-12-01",
    "typefaces": {
     "Ktf Rublena": null,
-    "Neue Haas Grotesk": 6,
+    "Neue Haas Grotesk": 3,
     "Neue Haas Grotesk Mono": null,
     "Publico": null
    }

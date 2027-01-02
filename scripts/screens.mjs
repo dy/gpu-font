@@ -11,21 +11,23 @@ import { matchPhotos, rankOf, twinSets, catalogNames, normalize, accuracy } from
 
 const ROOT = '.data/screens', GOOGLE = 'google-fonts', DAFONT = 'dafont', { names: PUBLISHED, namesakes } = JSON.parse(readFileSync(new URL('../bench/drawn-names.json', import.meta.url)))
 // What a font file adds to its family's name: a weight, a width, a slant, an optical size ("Google Sans 18pt"), and the codes
-// foundries and web font services write for them ("Proxima Nova Rg", "Helvetica Neue LT W01", "Futura PT Web").
-const WORDS = 'hairline thin extra\\s?light ultra\\s?light light regular normal book roman medium semi\\s?bold demi\\s?bold demi bold extra\\s?bold ultra\\s?bold black heavy italic oblique condensed narrow cond rg lt th bk md bd sembd semibd smbld smbd medi blk extd it ' +
+// foundries and web font services write for them ("Proxima Nova Rg", "Helvetica Neue LT W01", "Futura PT Web"); in Persian fonts the
+// digits and letters a cut holds ("Vazirmatn FD": Farsi digits, "NL": no Latin, "Shabnam FD-WOL": without Latin).
+const WORDS = 'hairline thin extra\\s?light ultra\\s?light light regular normal book roman medium semi\\s?bold demi\\s?bold demi bold extra\\s?bold ultra\\s?bold black heavy italic oblique condensed narrow cond rg lt th bk md bd sembd semibd smbld smbd smbold sb medi medm med blk extd it fd nl rd wol fanum ' +
   'variable var vf gx web font std pro com lt mt cyr cyrl w1g w\\d\\d trial display text \\d+pt \\d{2,3}', LAST = new RegExp(`[\\s_-]+(${WORDS.replaceAll(' ', '|')})$`, 'i')
 // Joined to the name ("RobotoMedium"), a style word is told by its capital.
 const JOINED = /(?<=[a-z0-9])(Thin|ExtraLight|UltraLight|Light|Regular|Book|Medium|Semi[Bb]old|Demi[Bb]old|Demi|Bold|ExtraBold|Black|Heavy|Italic|Condensed|Display|Text|Web|Trial|Variable|VF|LT|LTStd|Std|Pro)$/
 
 // Nothing, or bytes or a full stop where a name should be, a tool's word for none (`false`), what the browser calls a file without
-// one (OTS, its sanitizer), or a notice set in the name's place: a web font stripped of its name.
-export const unnamed = name => !/\p{L}/u.test(name ?? '') || /[\x00-\x1f\x7f]/.test(name) || /^(false|null|undefined|my ?font|OTS derived font|WebSubsetFont|copyright\b.*|.*\bweb use only\b.*)$/i.test(name.trim())
-// macOS gives its Chinese typefaces by their Chinese names; Apple lists them by the Latin ones (support.apple.com/120414).
-const CHINESE = { '蘋方-簡': 'PingFang SC', '蘋方-繁': 'PingFang TC', '蘋方-港': 'PingFang HK' }
+// one (OTS, its sanitizer), or a notice set in the name's place: a web font stripped of its name. Emoji are pictures, in no typeface.
+export const unnamed = name => !/\p{L}/u.test(name ?? '') || /[\x00-\x1f\x7f]/.test(name) || /^(false|null|undefined|my ?font|unlicensed font|.*\bemoji|OTS derived font|WebSubsetFont|copyright\b.*|.*\bweb use only\b.*)$/i.test(name.trim())
+// macOS gives its Chinese typefaces by their Chinese names, and the cuts it sets its own windows in by hidden ones; Apple lists them by
+// the Latin ones (support.apple.com/120414).
+const SYSTEM = { '蘋方-簡': 'PingFang SC', '蘋方-繁': 'PingFang TC', '蘋方-港': 'PingFang HK', '.蘋方 UI-簡': 'PingFang SC', '.蘋方 UI-繁': 'PingFang TC', '.蘋方 UI-港': 'PingFang HK', '.ThonburiUI': 'Thonburi' }
 const TRIED = /^Test[\s_-]+(?=\p{Lu})/u  // a foundry's file for trying a font before it is bought: Test Söhne
 /** A drawn font's name and that name with its style words taken off the end, one more each time. */
 export function shorter(name) {
-  const names = [name = CHINESE[name.trim()] ?? name.trim()]
+  const names = [name = SYSTEM[name.trim()] ?? name.trim()]
   if (TRIED.test(name)) names.push(name = name.replace(TRIED, ''))
   for (let cut; (cut = name.replace(LAST, '') === name ? name.replace(JOINED, '') : name.replace(LAST, '')) !== name; ) names.push(name = cut)
   return names
@@ -94,14 +96,15 @@ export function sound(records, others = []) {
   return own.filter(r => siteRole(r.origin) === 'development' || !seen.has(host(r)))
 }
 /** The records whose picture shows their line: read back by scripts/web_seen.py, three in five of its letters and digits at least.
- * One it has not looked at, or in a script it cannot read, stays. */
+ * One it has not looked at, or in a script it cannot read, stays; five stars or a flag, no letter or digit in them, are no line of a font. */
 export const SEEN = .6
-export const shown = (records, looks) => { const seen = new Map(looks.map(l => [l.image, l.seen])); return records.filter(r => (seen.get(r.image) ?? 1) >= SEEN) }
+export const shown = (records, looks) => { const seen = new Map(looks.map(l => [l.image, l.seen])); return records.filter(r => /[\p{L}\p{N}]/u.test(r.text ?? 'a') && (seen.get(r.image) ?? 1) >= SEEN) }
 const rows = async (file, none) => (await readFile(file, 'utf8').catch(error => { if (none && error.code === 'ENOENT') return ''; throw error })).split('\n').filter(Boolean).map(line => JSON.parse(line))
-/** The websites' lines at one pixel a point, or at two as a Retina screen draws them (scripts/web_screens.mjs --scale 2). */
-export async function webRecords(scale = 1) {
-  const root = scale === 1 ? ROOT : `${ROOT}-${scale}x`, others = scale === 1 ? [] : await rows(`${ROOT}/records.jsonl`, true)
-  return shown(sound(await rows(`${root}/records.jsonl`, scale !== 1), others), await rows(`${root}/seen.jsonl`, true))
+/** Where scripts/web_screens.mjs keeps the websites' lines: at one pixel a point, at two as a Retina screen draws them (--scale 2), and those of the sites visited for a font seldom seen (--wanted). */
+export const WEB = { screens: ROOT, retina: `${ROOT}-2x`, wanted: `${ROOT}-wanted` }
+export async function webRecords(set = 'screens') {
+  const first = set === 'screens', others = first ? [] : await rows(`${ROOT}/records.jsonl`, true)
+  return shown(sound(await rows(`${WEB[set]}/records.jsonl`, !first), others), await rows(`${WEB[set]}/seen.jsonl`, true))
 }
 
 /** Records captured up to `until`, each with the catalog family of its font; the rest counted by why they were left. */
